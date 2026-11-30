@@ -1,0 +1,38 @@
+{
+  "templates/memory.html": {
+    "before": "3c148ce946516be75e2ac241fb15b76b317e28e23a1edd2b92244048aa3718ab",
+    "after": "6528648688248505c5eee7aeedc2ff528951171db1d721076e961eadec899565"
+  },
+  "blueprints/chat.py": {
+    "before": "1ca12655756a0a9d169d28864c05b8d97f1c0745315f4755cfac7db58c87b10f",
+    "after": "021336b2534f403f5624341dd805a75139be685a428c29e76ad2694b6c1d031d"
+  },
+  "services/milestones.py": {
+    "before": "011e87bff1e6e3e49d6b15b554fc22dc48d02cf3d06fab0cd7e9512caa19f634",
+    "after": "e009bd8af52000d28fff01cf3125a90728b32fda81017879e3cfc6fec7466909"
+  },
+  "static/locales/ui.json": {
+    "before": "697a05f8eeca30593cf23bdad1cef6fed96e462e2dc17f393931e20def8d1c43",
+    "after": "414b42970003400efd09a30aa249265010ea8327731979e692ec54c1187d1626"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "d20e8a16b29bc195e89cbfb62b676a6b59915387e8b8188280f9dfb75c002fe5",
+    "after": "5aa3641a0447402233f956aa0066334567de6be6358c6770b4817b40f090e8da"
+  },
+  "templates/guide/ja.html": {
+    "before": "92fa68f85208f607a8374675bc2af6c07cefc00fb0b379a76b97bc572e0cfc10",
+    "after": "dd5a853a481c274c4b25b7ee24048d78cff339f2a87107b385586c8e3f2d2dc3"
+  },
+  "templates/guide/en.html": {
+    "before": "dfd7a732de812619c2c84a406e6739b8d8ffa509f1acc53114df7cdb8b1053c8",
+    "after": "f9a9789b90b9826054a3e24c904a96059c2be458aa4b9e24f8c25008489ee495"
+  },
+  "CHANGELOG.md": {
+    "before": "5200942d0893ca99ac33ebcf533cd3f30943106064950c0581327c4351d12fb4",
+    "after": "80b13b678161949b66bda7e940eb69afc16945689c2028f9fa37211dae8186e7"
+  },
+  "docs/changes/CHG-20261126-010-milestone-memory-card.md": {
+    "before": null,
+    "after": "31cd85e21ab2ce1ad1ee00bc27b3366a1806b34b7956b79c4dfd2417d79a2761"
+  }
+}

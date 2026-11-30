@@ -55,16 +55,42 @@
     return result;
   }
 
+  function protectedTagEnd(text, start) {
+    if (text[start] !== '[') return 0;
+    var image = parseAt(text, start);
+    if (image) return image.end;
+
+    var tail = text.slice(start);
+    var voice = /^\[(voice|voice_message|voice_call)\]/i.exec(tail);
+    if (voice) {
+      var field = parseParenthesized(text, start + voice[0].length);
+      if (field && voice[1].toLowerCase() !== 'voice_call') {
+        field = parseParenthesized(text, field.end);
+      }
+      return field ? field.end : 0;
+    }
+    var transferOrVideo = /^\[(?:TRANSFER(?:_ACCEPT(?:ED)?|_RETURN(?:ED)?)?|VIDEO|转账|领取转账|退回转账|已领取转账|已退回转账|视频|ビデオ)(?:[:：（(][^\]\r\n]+)?\]/.exec(tail);
+    if (transferOrVideo) return start + transferOrVideo[0].length;
+
+    var filename = /^\[(?:FILE|File|文件|ファイル)\][ \t]*[^/\[\]\r\n]+?\.[a-z0-9]{1,10}(?![a-z0-9.])/i.exec(tail);
+    if (!filename) return 0;
+    var end = start + filename[0].length;
+    var description = parseParenthesized(text, end);
+    if (description) return description.end;
+    var fullWidth = /^（[^）\r\n]*）/.exec(text.slice(end));
+    return fullWidth ? end + fullWidth[0].length : end;
+  }
+
   function splitBubbles(text) {
     text = String(text || '');
     var parts = [];
     var current = '';
     var cursor = 0;
     while (cursor < text.length) {
-      var tag = parseAt(text, cursor);
-      if (tag) {
-        current += tag.raw;
-        cursor = tag.end;
+      var tagEnd = protectedTagEnd(text, cursor);
+      if (tagEnd) {
+        current += text.slice(cursor, tagEnd);
+        cursor = tagEnd;
         continue;
       }
       if (text[cursor] === '/') {
@@ -112,6 +138,7 @@
     parseAt: parseAt,
     findAll: findAll,
     splitBubbles: splitBubbles,
+    protectedTagEnd: protectedTagEnd,
     strip: strip,
     protect: protect
   };

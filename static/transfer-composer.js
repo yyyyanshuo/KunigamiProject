@@ -5,6 +5,26 @@
     const text = String(caption || '').trim();
     return text ? text + (text.endsWith('/') && !/https?:\/\/\S+$/.test(text) ? ' ' : ' / ') + tag : tag;
   }
+  // Stable message notation, independent of the UI language. Keep ambiguous
+  // or poorly supported symbols as codes so a transfer retains its currency.
+  const currencyNotation = Object.freeze({
+    CNY: ['¥', 'before'], USD: ['$', 'before'], JPY: ['円', 'after'],
+    EUR: ['€', 'before'], GBP: ['£', 'before'], HKD: ['HK$', 'before'],
+    TWD: ['NT$', 'before'], KRW: ['₩', 'before'], SGD: ['S$', 'before'],
+    AUD: ['A$', 'before'], CAD: ['CA$', 'before'], NZD: ['NZ$', 'before'],
+    MOP: ['MOP$', 'before'], THB: ['฿', 'before'], MYR: ['RM', 'before'],
+    IDR: ['Rp', 'before'], PHP: ['₱', 'before'], VND: ['₫', 'after'],
+    INR: ['₹', 'before'], RUB: ['₽', 'after'], BRL: ['R$', 'before'],
+    MXN: ['MX$', 'before'], TRY: ['₺', 'before'], ZAR: ['R', 'before']
+  });
+  function formatTransferAmount(amount, currency) {
+    const value = String(currency || '').trim();
+    const known = currencyNotation[value.toUpperCase()];
+    if (known) return known[1] === 'before' ? known[0] + amount : amount + known[0];
+    // User-supplied signs follow their normal side; custom codes keep the old suffix.
+    if (/^[\p{L}]*[\p{Sc}]+$/u.test(value) && !/^[₫₽]+$/u.test(value)) return value + amount;
+    return amount + value;
+  }
   // Same draft/translation contract as the image editor; no automatic send.
   function captionEditor(prefix, options) {
     const el = suffix => document.getElementById(prefix + suffix);
@@ -73,16 +93,31 @@
   function create(options) {
     const el = id => document.getElementById(id);
     const editor = captionEditor('transferSend', options);
+    const currencies = ['CNY','USD','JPY','EUR','GBP','HKD','TWD','KRW','SGD','AUD','CAD','NZD','CHF','MOP','THB','MYR','IDR','PHP','VND','INR','AED','SAR','RUB','BRL','MXN','TRY','ZAR','SEK','NOK','DKK'];
+    const currencySelect = el('transferSendCurrency');
+    const customField = el('transferCustomCurrencyField');
+    function populateCurrencies() {
+      let names;
+      try { names = new Intl.DisplayNames([document.documentElement.lang || 'zh-CN'], {type:'currency'}); } catch (_) {}
+      currencySelect.replaceChildren();
+      for (const code of currencies) currencySelect.add(new Option(names ? code + ' · ' + names.of(code) : code, code));
+      currencySelect.add(new Option(t('其他币种（自填写）'), '__custom__'));
+    }
+    currencySelect.onchange = () => {
+      customField.hidden = currencySelect.value !== '__custom__';
+      if (!customField.hidden) el('transferSendCustomCurrency').focus();
+    };
+    populateCurrencies();
     el('transferSendConfirm').onclick = async () => {
       if (!editor.canSubmit() || !options.canSend()) return;
       try {
         const amount = el('transferSendAmount').value.trim();
-        const currency = el('transferSendCurrency').value.trim();
+        const currency = currencySelect.value === '__custom__' ? el('transferSendCustomCurrency').value.trim() : currencySelect.value;
         const note = el('transferSendNote').value.trim();
         if (!/^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,2})?$/.test(amount) || Number(amount) <= 0) throw new Error(t('请输入有效的转账金额（最多两位小数）'));
         if (!/^[\p{L}\p{Sc}]{1,12}$/u.test(currency)) throw new Error(t('请输入币种代码或货币符号'));
         if (Array.from(note).length > 80 || /[\[\]|/\r\n]/.test(note)) throw new Error(t('转账备注最多80字，不能包含标签或分隔符'));
-        const tag = `[TRANSFER:${amount}${currency}${note ? '|'+note : ''}]`;
+        const tag = `[TRANSFER:${formatTransferAmount(amount, currency)}${note ? '|'+note : ''}]`;
         const message = compose(editor.caption(), tag), source = editor.source();
         editor.setBusy(true); options.lock(true);
         await options.send(message, () => {
@@ -93,9 +128,10 @@
     };
     return {open:()=>{
       if (!options.canSend() || editor.isOpen()) return;
-      el('transferSendAmount').value = ''; el('transferSendCurrency').value = 'CNY'; el('transferSendNote').value = '';
+      populateCurrencies(); currencySelect.value = 'CNY'; customField.hidden = true; el('transferSendCustomCurrency').value = '';
+      el('transferSendAmount').value = ''; el('transferSendNote').value = '';
       editor.open();
     }, isOpen:editor.isOpen};
   }
-  global.SakiTransferComposer = Object.freeze({compose, captionEditor, create});
+  global.SakiTransferComposer = Object.freeze({compose, formatTransferAmount, captionEditor, create});
 })(window);

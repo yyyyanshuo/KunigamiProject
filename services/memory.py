@@ -18,7 +18,7 @@ from core.utils import (
 from core.system_messages import is_system_prompt_message
 from core.memory_periods import parse_week_key_to_dates
 
-from services.ai_client import get_model_config, call_openrouter, call_gemini
+from services.ai_client import get_model_config, call_openrouter, call_gemini, is_ai_error_response
 from services.memory_store import (
     MemoryStoreBusy,
     MemoryStoreError,
@@ -275,6 +275,8 @@ def _get_memory_user_output_requirements(prompt_type: str, lang: str) -> str:
 
 
 def _is_memory_error_response(text):
+    if is_ai_error_response(text):
+        return True
     stripped = str(text or "").strip()
     return not stripped or stripped.startswith(MEMORY_ERROR_PREFIXES)
 
@@ -1079,6 +1081,11 @@ def generate_long_memory_for_week(
     batch_retry_delays=(),
 ):
     """Generate and atomically store one Monday-Sunday long-memory summary."""
+
+    from services.legacy_memory import long_memory_frozen_since
+
+    if long_memory_frozen_since():
+        return MemoryUpdateResult("frozen", message="长期记忆已冻结")
 
     date_range = parse_week_key_to_dates(week_key)
     if not date_range or "-Week" not in str(week_key):

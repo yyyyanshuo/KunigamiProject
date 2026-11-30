@@ -1,0 +1,106 @@
+{
+  "app.py": {
+    "before": "8c1a0fca1f7a7f3d8c1d0054cb1d347da3a4ff21eca8cf3ae0cad3c180e8e589",
+    "after": "d3b93048ee8d2ad61649e61908c82acf394561e67b7548c2e1e1203be7f3bcd2"
+  },
+  "memory_jobs.py": {
+    "before": "b5160225a424fc4e7e2da1f2eb6d3bb3b3fb69995e10f116f91d5f8af89c43ce",
+    "after": "e9a675b8d48d314034d425dd30d1609b85b440898bd02da038d8c3ad8bbcee6a"
+  },
+  "blueprints/chat.py": {
+    "before": "f89ed74d09b888875452b1b1922a68c4f7698209439d61fb95f0e3b3c0f7a9ee",
+    "after": "1ca12655756a0a9d169d28864c05b8d97f1c0745315f4755cfac7db58c87b10f"
+  },
+  "blueprints/views.py": {
+    "before": "061c5d827306ee100a1e4fbebdb2c49fe04b7391150c338514bf1cab057677f2",
+    "after": "f957d157c9a450ba2015656797cea48842d0b1aff6a4078b175e2a0a6b6a36c5"
+  },
+  "core/localization.py": {
+    "before": "9a101b3c9e2f84b2b91d8c46647c11147ae2454507179e28df5d793f0bc137e5",
+    "after": "af07dac273a4b064866fb9a6b3074d9a71e8dfebf01aa82fee2f7a09124d706c"
+  },
+  "services/ai_client.py": {
+    "before": "1e44381872e8d53ad437ffcc7074df7551ff6c3d7518329a7ae3260c69f9cae4",
+    "after": "331c65ea9b8a030bab00f4eaebd2bd2f4a4675470ee14cbd5fc81e8790aeeadc"
+  },
+  "services/bedtime_diary.py": {
+    "before": "080621d3d8aa732a6891baaddaa06bd144b2ca273b3522d15d17b8ebe6e6b58a",
+    "after": "aa96cdb62a2a5c554a791f144246bed7be0b88e4dc99aec3d88bfbd732a7ae9a"
+  },
+  "services/history_retrieval.py": {
+    "before": null,
+    "after": "8afc0ecc7033fb453aaced2d77c0904ae91d9eabcbee59a7a40a75f864e3204d"
+  },
+  "services/legacy_memory.py": {
+    "before": null,
+    "after": "1a37c909934dc8e5ae5321d3ab5da57051b01126b4c923b8a97bec732490b945"
+  },
+  "services/maintenance_recovery.py": {
+    "before": "402a0b6e345c41dcd82cee145c5fdb80280f76399898c86f1bb2ed96126f36d2",
+    "after": "9cb5bf3006b1400843896f9c006c6e7aa017bdb3ad1f905eb05306f8a6513745"
+  },
+  "services/memory.py": {
+    "before": "82fa2c4f5ff50a092246d6e71b94b27dece43b0906f52be98d31b97573f8339b",
+    "after": "1e3fa370c919130e1a1fdba8c55d8139edceb4ba8da0eb00803e75f320e9c1d0"
+  },
+  "services/milestones.py": {
+    "before": null,
+    "after": "77fd59aa6ee2d5c48e3a99fc625ce4c57378d8348defab60d48adc5676bfa47e"
+  },
+  "services/model_provider.py": {
+    "before": "6f4ac59c7a593d01bbd240f1c941e49a3a0f2055c99feb6123a865a7111f51e7",
+    "after": "3fba1ddf00984017d4c799213e231b506ecacb524d9ce586b7a45f226c560584"
+  },
+  "services/prompt_builder.py": {
+    "before": "706eb684407ac10302b65676dc42d876cc43bc4f23fc41816547f1f4810a341d",
+    "after": "1988d657a8c60866174732d4e91b531513f3494380ba70b91202e5b85941ae05"
+  },
+  "static/locales/ui.json": {
+    "before": "86dc79cd8700dc40a16b367c3253abe9817321aabe9920aa96ad8f6e258a63b2",
+    "after": "697a05f8eeca30593cf23bdad1cef6fed96e462e2dc17f393931e20def8d1c43"
+  },
+  "templates/chat.html": {
+    "before": "ab8dbebbdf75e10397f4f589953f2e6c95d3254a5cd0a3594aff36bd94a29fb5",
+    "after": "a6f47d4bb68d544cc04c71f53addf5d23b273b206ca1554370bd4457fbf968cb"
+  },
+  "templates/memory.html": {
+    "before": "a8c117e3c4f18fdcd8185fb288bffedeea245bb29ad1b38d9aec8da32f10ff52",
+    "after": "3c148ce946516be75e2ac241fb15b76b317e28e23a1edd2b92244048aa3718ab"
+  },
+  "templates/guide.html": {
+    "before": "9bca45521108c6e7d63042dd0316543140455ebdb46c8e25bc27b932aa61e382",
+    "after": "7bea2552f6d358ec778dc118767bee7bc7b77c81238438d1faa84cc6dd812697"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "1dc3ecfa34d0baa323ce0c9acfe253832371384d8451f859536af6cf27c75cc8",
+    "after": "588f9ee79db3a1b07d4f4c254e280f2f2596fb30be3f4855159538f6c8424424"
+  },
+  "templates/guide/ja.html": {
+    "before": "1b9b12662850d0a42b76d33e6a1d35f716596fcee746925369e9343848c5461f",
+    "after": "df4833b872dc6ace61b8e52e12840d7d0c3de2cdf797409d3590c92ccdd61776"
+  },
+  "templates/guide/en.html": {
+    "before": "4167618282167c8db18cd028963702832b96b95023703d7df2097de77e9c6f46",
+    "after": "e4deff56281b800377b3cdd42a27f49237f542b7f564049aaab1d9d32a00ff2a"
+  },
+  "CHANGELOG.md": {
+    "before": "2a080428a41bd0d4bf0e689a8a63335d7246fcc5ba6f2657e118731f9f5e1b1c",
+    "after": "85d90f4ff15061035d93db1d0eb845225d34047ef421964608febc82dbb08b0f"
+  },
+  "docs/changes/CHG-20261126-004-character-milestones.md": {
+    "before": null,
+    "after": "fbb2953b08131e5ad326dc248fbc95cba99e4d134377857c7236400151245c3e"
+  },
+  "docs/changes/CHG-20261126-005-direct-chat-history-recall.md": {
+    "before": null,
+    "after": "ffbb339577e29ee45b608261220d5a50db948ba9d93abb75d7ae42976a515421"
+  },
+  "docs/changes/CHG-20261126-006-long-memory-freeze.md": {
+    "before": null,
+    "after": "26cfa000c21c9ca93eb2047d82382f3fca527839c476deb6e92e576d3b5b6874"
+  },
+  "docs/changes/CHG-20261126-007-milestone-context-limit.md": {
+    "before": null,
+    "after": "789201682f5f5ec7d3abaeba2ea654faefc8c92f8227634e02ce471c36c99802"
+  }
+}

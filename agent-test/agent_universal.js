@@ -345,6 +345,90 @@ async function launchBrowser(proxy) {
     });
 }
 
+// ==================== 歌词抽取（无模型后台任务） ====================
+
+function getLyricsInboxPath(jobId) {
+    return path.join(ROOT_DIR, 'music_lyrics', 'inbox', `${jobId}.json`);
+}
+
+async function extractLyricsFromPage(page) {
+    // 部分歌曲页歌词默认折叠，先程序化点击“展开”类按钮。
+    for (let round = 0; round < 3; round++) {
+        const clicked = await page.evaluate(() => {
+            const targets = Array.from(document.querySelectorAll('button, a, [role="button"], [onclick], div, span'));
+            for (const el of targets) {
+                const text = (el.innerText || '').replace(/\s+/g, '').trim();
+                if (!text || text.length > 6) continue;
+                if (!text.includes('展开')) continue;
+                const style = window.getComputedStyle(el);
+                if (style.display === 'none' || style.visibility === 'hidden') continue;
+                el.click();
+                return true;
+            }
+            return false;
+        }).catch(() => false);
+        if (!clicked) break;
+        await page.waitForTimeout(800);
+    }
+    await page.waitForTimeout(500);
+
+    return await page.evaluate(() => {
+        const selectors = [
+            '.lyric-content', '.song-lyric', '.lyric-box', '.lyric', '[class*="lyric"]',
+            '[class*="Lyric"]', '.data__lyric', '#lrc_content'
+        ];
+        for (const selector of selectors) {
+            const blocks = Array.from(document.querySelectorAll(selector));
+            const text = blocks.map(el => (el.innerText || '').trim()).filter(Boolean).join('\n');
+            if (text && text.split('\n').length >= 4) return text;
+        }
+        // 兜底：取 body 文本中“短行最多”的连续段落。
+        const lines = (document.body ? document.body.innerText : '').split('\n')
+            .map(line => line.trim()).filter(Boolean);
+        let best = [], current = [];
+        for (const line of lines) {
+            if (line.length <= 60) { current.push(line); if (current.length > best.length) best = current.slice(); }
+            else current = [];
+        }
+        return best.join('\n');
+    }).catch(() => '');
+}
+
+async function runLyricsExtraction(job) {
+    const { id: jobId, url } = job;
+    if (!/^[a-f0-9]{32}$/.test(String(jobId || ''))) throw new Error('Invalid job');
+    if (!/^http:\/\/127\.0\.0\.1:[0-9]+$/.test(BASE_URL)) throw new Error('Invalid internal API');
+    validateTarget(url, messages('zh-CN'));
+    let browser;
+    const result = { job_id: jobId, share_url: url, songmid: '', lyric: '', status: 'failed' };
+    try {
+        browser = await launchBrowser(job.proxy);
+        const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: false, serviceWorkers: 'block' });
+        await context.route('**/*', async route => {
+            try { validateTarget(route.request().url(), messages('zh-CN')); } catch (_) { await route.abort(); return; }
+            await route.continue();
+        });
+        const page = await context.newPage();
+        context.on('page', popup => { if (popup !== page) popup.close().catch(() => {}); });
+        page.setDefaultTimeout(15000);
+        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+        await waitForPageSettled(page);
+
+        const midMatch = String(page.url() || '').match(/(?:songDetail\/|songmid=|songmid%3D)([0-9A-Za-z]{14})/);
+        if (midMatch) result.songmid = midMatch[1];
+
+        const lyric = (await extractLyricsFromPage(page)).trim();
+        if (lyric && lyric.split('\n').length >= 4) {
+            result.lyric = lyric.substring(0, 8000);
+            result.status = 'ok';
+        }
+    } finally {
+        if (browser) await browser.close().catch(() => {});
+        // 无论成败都落盘，由后端回收进缓存库（失败也会阻止 24h 内反复重试）。
+        writeJsonFile(getLyricsInboxPath(jobId), result);
+    }
+}
+
 async function runUniversalAgent(job) {
     const { user_id: uid, char_id: charId, url, cookie, ui_language: lang, output_language: output } = job;
     if (!Number.isSafeInteger(uid) || uid <= 0 || !/^[A-Za-z0-9_]+$/.test(charId) || !cookie) throw new Error('Invalid job');
@@ -412,7 +496,7 @@ async function runUniversalAgent(job) {
 }
 
 module.exports = { captureSnapshot, chatViaCharApi, executeCommands, findClickableByText,
-    hasWebCommands, normalizeClickableText, runUniversalAgent, validateTarget, launchBrowser };
+    hasWebCommands, normalizeClickableText, runUniversalAgent, runLyricsExtraction, validateTarget, launchBrowser };
 
 if (require.main === module) {
     (async () => {
@@ -433,6 +517,8 @@ if (require.main === module) {
                 if (!blocked) throw new Error('Private network is reachable');
                 console.log('PASS: Chromium launched; private network request blocked');
             } finally { await browser.close(); }
+        } else if (job.task === 'extract_lyrics') {
+            await runLyricsExtraction(job);
         } else { await runUniversalAgent(job); }
     })().catch(() => {
         console.error('[Agent] Task or browser check failed');

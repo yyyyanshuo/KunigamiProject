@@ -22,15 +22,17 @@ def test_duplicate_requests_replay_one_reply(tmp_path, monkeypatch):
     monkeypatch.setattr(chat, 'build_messages_for_chat_v2', lambda *a, **kw: [])
     monkeypatch.setattr(chat, 'get_model_config', lambda *a, **kw: ('gemini','fake'))
     monkeypatch.setattr(chat, 'get_circuit_breaker_info', lambda: None)
-    monkeypatch.setattr(chat, 'process_agent_actions', lambda *a, **kw: ('reply',None,None,[]))
-    monkeypatch.setattr(application,'process_ai_media_tags', lambda text,*a,**kw:text)
+    reply = '你好[STICKER]开心这是语音[voice](甲/乙)(开心地)再见'
+    monkeypatch.setattr(chat, 'process_agent_actions', lambda *a, **kw: (reply,None,None,[]))
+    monkeypatch.setattr(application, '_get_sticker_allowed_descriptions', lambda: ['开心'])
+    monkeypatch.setattr(application, '_resolve_sticker_name_to_path', lambda name: 'official:pack:happy.gif' if name == '开心' else '')
     entered, release = threading.Event(), threading.Event()
     calls=[]
     def fake(*a, **kw):
         calls.append(True)
         entered.set()
         assert release.wait(8)
-        return 'reply'
+        return reply
     monkeypatch.setattr(chat, 'call_gemini', fake)
     payload=dict(message='hello',request_id='0123456789abcdef')
     def send(route, data):
@@ -48,10 +50,15 @@ def test_duplicate_requests_replay_one_reply(tmp_path, monkeypatch):
             release.set()
         result=pending.result().json
     replay=send('chat_v2',body).json
+    bubbles = [reply['content'] for reply in result['replies']]
+    assert bubbles == ['你好', '[STICKER]official:pack:happy.gif', '这是语音',
+                       '[voice](甲/乙)(开心地)', '再见']
     assert replay['replayed'] and replay['id']==result['id']
     assert len(calls)==1
     with sqlite3.connect(db) as conn:
         assert conn.execute('SELECT role FROM messages ORDER BY id').fetchall()==[('user',),('assistant',)]
+        assert conn.execute("SELECT content FROM messages WHERE role = 'assistant'").fetchone() == (
+            '/'.join(bubbles),)
 
 
 def test_uncertain_and_refused_attempts(tmp_path):

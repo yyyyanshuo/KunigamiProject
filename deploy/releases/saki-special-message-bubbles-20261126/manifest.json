@@ -1,0 +1,46 @@
+{
+  "CHANGELOG.md": {
+    "before": "21ab3c1fccb4ea4f820e201ab7cc7c0670c1c2c5f630470571692bf5a8c81471",
+    "after": "2a080428a41bd0d4bf0e689a8a63335d7246fcc5ba6f2657e118731f9f5e1b1c"
+  },
+  "app.py": {
+    "before": "2305c9e5978b7f3ba54fc614654d33f6ecb704e2ec464d292cb9be97bb7d5cc9",
+    "after": "8c1a0fca1f7a7f3d8c1d0054cb1d347da3a4ff21eca8cf3ae0cad3c180e8e589"
+  },
+  "blueprints/chat.py": {
+    "before": "95c94532fab7e6001ee7d37770e2547115ebc7088da6fc1da6b2fedf9d26b0af",
+    "after": "f89ed74d09b888875452b1b1922a68c4f7698209439d61fb95f0e3b3c0f7a9ee"
+  },
+  "blueprints/group.py": {
+    "before": "4b8afa54d470e8b7336525e248720a12806f5a7ab3cd856b2987260859914cfc",
+    "after": "d60d8a3b852ec454010a9bd31938b54cf43f4151aad00f611193b4ee91f797fe"
+  },
+  "docs/changes/CHG-20261126-003-special-message-bubbles.md": {
+    "before": null,
+    "after": "92d5348fa959456e8259a2ad58220a0142a339f090ca610f56a260348b91d518"
+  },
+  "services/image_tags.py": {
+    "before": "f57edac9722125e1dca11f24e8cf1b21e15405b07a2269d65780e9174c3f541d",
+    "after": "f877d339eaf21f4ff5541cd437c87ec3e5b93e6dd7abc6a5411606876f160044"
+  },
+  "static/image-tags.js": {
+    "before": "0c6559b01ed805de243ca666c14bed946754bd0f9eb0e3cb106a655a4ac09818",
+    "after": "df0735d2597d063555e966a3fec997bce304211f483ca4d0ff4f8b9e40c2e2c1"
+  },
+  "templates/chat.html": {
+    "before": "1a4e7a0d2784be92055cf90e134a0c1749b04aac95813ac2507fbced77791e67",
+    "after": "ab8dbebbdf75e10397f4f589953f2e6c95d3254a5cd0a3594aff36bd94a29fb5"
+  },
+  "templates/guide/en.html": {
+    "before": "ed4e7ea353b510669b823579ecef1e85ee602ede9dde6b4aebc5e88406742ef7",
+    "after": "4167618282167c8db18cd028963702832b96b95023703d7df2097de77e9c6f46"
+  },
+  "templates/guide/ja.html": {
+    "before": "a5ab9c72f62f31565e8b528c5a3ce730ae2bb45b9bc661a921f6a21a01b0c650",
+    "after": "1b9b12662850d0a42b76d33e6a1d35f716596fcee746925369e9343848c5461f"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "0412bfa2e6380b10b70d158ee35563ec306df8d633f4fde00bdd4d3999a94c3f",
+    "after": "1dc3ecfa34d0baa323ce0c9acfe253832371384d8451f859536af6cf27c75cc8"
+  }
+}

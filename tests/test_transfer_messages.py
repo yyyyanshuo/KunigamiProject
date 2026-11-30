@@ -365,3 +365,22 @@ def test_multiple_transfer_decisions_rejected_before_mutation():
     with pytest.raises(TransferActionError):
         apply_transfer_action(conn.cursor(), {'transfer_action':'accept', 'transfer_source_id':1},
                               '[TRANSFER_ACCEPT:1USD] / [TRANSFER_ACCEPT:1USD]')
+
+
+@pytest.mark.parametrize('amount', [
+    '¥88.00', '$88.00', '88.00円', '€88.00', '£88.00', 'HK$88.00',
+    'NT$88.00', '₩88.00', 'S$88.00', 'A$88.00', 'CA$88.00', 'NZ$88.00',
+    'MOP$88.00', '฿88.00', 'RM88.00', 'Rp88.00', '₱88.00', '88.00₫',
+    '₹88.00', '88.00₽', 'R$88.00', 'MX$88.00', '₺88.00', 'R88.00',
+    '88.00CHF', '88.00AED', '88.00SAR', '88.00SEK', '88.00NOK', '88.00DKK',
+])
+def test_currency_selector_notation_survives_transfer_resolution(amount):
+    conn = _messages_db()
+    cur = conn.execute('INSERT INTO messages(role,content,timestamp) VALUES(?,?,?)',
+                       ('assistant', f'[TRANSFER:{amount}|Note]', '2026-11-20 12:00:00'))
+    source = cur.lastrowid
+    message,event = apply_transfer_action(conn.cursor(), {'transfer_action':'accept','transfer_source_id':source},
+                                          f'Thanks / [TRANSFER_ACCEPT:{amount}]')
+    assert message == f'Thanks / [TRANSFER_ACCEPT:{amount}]'
+    assert event['amount'] == amount
+    assert event['content'] == f'[TRANSFER_ACCEPTED:{amount}|Note]'

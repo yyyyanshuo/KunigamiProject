@@ -76,6 +76,19 @@
         .btn-save { background: #e8f5e9; color: #2e7d32; display: none; }
         .btn-cancel { background: #ffebee; color: #c62828; display: none; }
 
+        .frozen-memory-notice {
+            margin: 0; padding: 10px 16px; border-bottom: 1px solid #eee;
+            background: #f6f7fa; color: #505975; font-size: 12px;
+            display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+        }
+        .frozen-memory-download { background: #e3f2fd; color: #1565c0; text-decoration: none; }
+        .milestone-copy { margin-top: 8px; background: #e3f2fd; color: #1565c0; }
+        #module-milestones .input-key {
+            min-width: 0; border: 1px solid #ddd; border-radius: 6px;
+            padding: 6px; background: #fff; font-family: inherit; box-sizing: border-box;
+        }
+        #module-milestones .input-key:focus { border-color: var(--primary-color); }
+
         /* 内容区 */
         .content-box { padding: 0; background: #fafafa; }
         .empty-state { padding: 20px; text-align: center; color: #bbb; font-style: italic; font-size: 13px; }
@@ -1013,6 +1026,8 @@
     <!-- 3. 长期记忆 (JSON, 全部, KV编辑) -->
     <div id="module-long" class="module" data-type="long"></div>
 
+    <div id="module-milestones" class="module" data-type="milestones"></div>
+
     <!-- 4. 日程 (JSON, 全部, KV编辑) -->
     <div id="module-schedule" class="module" data-type="schedule"></div>
 
@@ -1102,6 +1117,97 @@
 
     const pathParts = window.location.pathname.split('/').filter(Boolean);
     const charId = pathParts[pathParts.length - 1];
+    const milestoneEndpoint = `/api/${encodeURIComponent(charId)}/memory/milestones`;
+    let milestoneData = null;
+
+    async function loadMilestones(module) {
+        const edit = module.querySelector('.btn-edit');
+        edit.disabled = true;
+        try {
+            const response = await fetchWithAuthGuard(milestoneEndpoint, {cache: 'no-store'});
+            if (handleApiUnauthorized(response)) return;
+            if (!response.ok) throw new Error(response.status);
+            milestoneData = await response.json();
+            renderView('milestones', milestoneData.records);
+            edit.disabled = false;
+        } catch {
+            module.querySelector('.view-mode').textContent =
+                SakiI18n.t('无法加载里程碑，请刷新页面后重试。');
+        }
+    }
+
+    function addMilestoneRow(list, record = {}) {
+        const row = document.createElement('div');
+        row.className = 'input-group';
+        if (record.id) row.dataset.id = record.id;
+        row.innerHTML = SakiI18n.ui`
+            <div class="mem-meta-col"><input class="input-key" type="date" aria-label="日期" required></div>
+            <textarea class="input-val" rows="3" maxlength="240" aria-label="内容" required></textarea>
+            <button type="button" class="btn-del" aria-label="删除">×</button>`;
+        row.querySelector('input').value = record.day || '';
+        row.querySelector('textarea').value = record.content || '';
+        row.querySelector('button').onclick = () => row.remove();
+        list.appendChild(row);
+        return row.querySelector('input');
+    }
+
+    async function saveMilestones(module) {
+        const editor = module.querySelector('.edit-mode');
+        const notice = editor.querySelector('.memory-save-notice');
+        const remaining = new Map(milestoneData.records.map(record => [String(record.id), record]));
+        const changes = [];
+        for (const row of editor.querySelectorAll('.input-group')) {
+            const dateField = row.querySelector('input');
+            const textField = row.querySelector('textarea');
+            const content = textField.value.trim();
+            if (!dateField.reportValidity() || !textField.reportValidity()) return;
+            if (!content || content.length > 240) {
+                notice.textContent = SakiI18n.t('请填写事件日期，并将内容整理到 240 字以内再保存。');
+                textField.focus();
+                return;
+            }
+            const day = dateField.value;
+            const previous = remaining.get(row.dataset.id);
+            remaining.delete(row.dataset.id);
+            if (!previous) changes.push({action: 'add', day, content});
+            else if (day !== previous.day || content !== previous.content) {
+                changes.push({action: 'edit', id: previous.id, previous, day, content});
+            }
+        }
+        for (const previous of remaining.values()) changes.unshift({action: 'delete', id: previous.id, previous});
+
+        module.inert = true;
+        try {
+            if (changes.length) {
+                const response = await fetchWithAuthGuard(milestoneEndpoint, {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({changes, owner: milestoneData.owner}),
+                });
+                if (handleApiUnauthorized(response)) return;
+                if (!response.ok) throw new Error(response.status);
+                milestoneData = await response.json();
+                renderView('milestones', milestoneData.records);
+            }
+            module.classList.remove('editing');
+        } catch {
+            notice.textContent = SakiI18n.t('无法保存里程碑，请检查内容或刷新页面后重试。');
+        } finally {
+            module.inert = false;
+        }
+    }
+
+    async function copyToMilestone(button) {
+        const module = document.getElementById('module-milestones');
+        if (!milestoneData || module.inert) return;
+        const entry = button.closest('.input-group, .mem-item');
+        const content = entry.querySelector('.input-val')?.value ?? entry.querySelector('.mem-text').textContent;
+        if (!module.classList.contains('editing')) await toggleEdit(module.querySelector('.btn-edit'));
+        module.querySelector('details').open = true;
+        const editor = module.querySelector('.edit-mode');
+        addMilestoneRow(editor.querySelector('.edit-list-container'), {content}).focus();
+        editor.querySelector('.memory-save-notice').textContent =
+            SakiI18n.t('请填写事件日期，并将内容整理到 240 字以内再保存。');
+    }
 
     // 【新增】用于缓存浅睡眠的原始状态
     let cachedLightSleep = true;
@@ -1418,6 +1524,7 @@
         'short': { title: SakiI18n.t('短期记忆 (Short-term / Recent 1 Day)'), method: 'renderShort' },
         'medium': { title: SakiI18n.t('中期记忆 (Medium-term / Recent 1 Week)'), method: 'renderKV' },
         'long': { title: SakiI18n.t('长期记忆 (Long-term)'), method: 'renderKV' },
+        'milestones': { title: SakiI18n.t('里程碑') },
         'schedule': { title: SakiI18n.t('近期日程 (Schedule)'), method: 'renderKV' },
         'relation': { title: SakiI18n.t('关系图谱 (Relationship)'), method: 'renderRelation' },
         'base': { title: SakiI18n.t('角色人设 (Base Persona)'), method: 'renderMD' },
@@ -1904,6 +2011,27 @@
 
         tpl.querySelector('.mod-title').textContent = CONFIG[key].title;
         container.appendChild(tpl);
+        if (key === 'milestones') {
+            loadMilestones(container);
+            return;
+        }
+        if (key === 'long' && GLOBAL_DATA._long_frozen_since) {
+            const frozen = document.createElement('div');
+            frozen.className = 'frozen-memory-notice';
+            const date = document.createElement('span');
+            date.textContent = SakiI18n.t('长期记忆已于 {date} 冻结', {date: GLOBAL_DATA._long_frozen_since});
+            frozen.append(date);
+            if (GLOBAL_DATA._long_archive_available) {
+                const download = document.createElement('a');
+                download.className = 'btn frozen-memory-download';
+                download.href = `/api/${encodeURIComponent(charId)}/memory/long/download`;
+                download.textContent = SakiI18n.t('下载 JSON');
+                frozen.append(download);
+            }
+            container.querySelector('.action-bar').replaceWith(frozen);
+            renderView(key, data);
+            return;
+        }
         if (SakiMemoryEditor.handles(key)) {
             const notice = document.createElement('p');
             notice.className = 'memory-save-notice';
@@ -1931,6 +2059,15 @@
         }
 
         const container = document.querySelector(`#module-${key} .view-mode`);
+
+        if (key === 'milestones') {
+            const records = [...data].reverse();
+            container.innerHTML = records.map(record => `<div class="mem-item">
+                <div class="mem-header">📌 ${escapeRelationHtml(record.day)}</div>
+                <div class="mem-text">${escapeRelationHtml(record.content)}</div>
+            </div>`).join('') || SakiI18n.fragment('<div class="empty-state">暂无数据</div>');
+            return;
+        }
 
         if (key === 'base') {
             try {
@@ -2119,7 +2256,9 @@
             const sortedKeys = Object.keys(data).sort().reverse();
             let html = '';
             sortedKeys.forEach(k => {
-                html += `<div class="mem-item"><div class="mem-header">📌 ${escapeRelationHtml(k)}</div><div class="mem-text">${escapeRelationHtml(data[k])}</div></div>`;
+                const copy = key === 'long'
+                    ? SakiI18n.ui`<button type="button" class="btn milestone-copy" onclick="copyToMilestone(this)">复制到里程碑</button>` : '';
+                html += `<div class="mem-item"><div class="mem-header">📌 ${escapeRelationHtml(k)}</div><div class="mem-text">${escapeRelationHtml(data[k])}</div>${copy}</div>`;
             });
             container.innerHTML = html;
 
@@ -2264,6 +2403,17 @@
         const module = container.closest('.module');
         const viewMode = module.querySelector('.view-mode');
         container.innerHTML = ''; // 清空
+
+        if (key === 'milestones') {
+            container.innerHTML = SakiI18n.ui`
+                <div class="edit-list-container"></div>
+                <button type="button" class="btn-add">+ 添加里程碑</button>
+                <p class="memory-save-notice" role="status"></p>`;
+            const list = container.querySelector('.edit-list-container');
+            for (const record of [...milestoneData.records].reverse()) addMilestoneRow(list, record);
+            container.querySelector('.btn-add').onclick = () => addMilestoneRow(list).focus();
+            return;
+        }
 
         // 1. Markdown 编辑器 (包括 Base)
         if(CONFIG[key].method === 'renderMD') {
@@ -2502,6 +2652,7 @@
                           <div class="meta-right-side">
                               ${rangeHtml} <!-- 日期放中间(PC) 或 右侧(Mobile) -->
                               ${regenBtn}
+                              ${key === 'long' ? SakiI18n.ui`<button type="button" class="btn milestone-copy" onclick="copyToMilestone(this)">复制到里程碑</button>` : ''}
                           </div>
                       </div>
 
@@ -3440,6 +3591,8 @@
         const module = btn.closest('.module');
         const key = module.id.replace('module-', '');
         const container = module.querySelector('.edit-mode');
+
+        if (key === 'milestones') return saveMilestones(module);
 
         if (SakiMemoryEditor.handles(key)) {
             return SakiMemoryEditor.save(btn, module, key, GLOBAL_DATA[key], GLOBAL_DATA._editor_user,

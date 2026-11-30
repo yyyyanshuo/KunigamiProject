@@ -2,6 +2,7 @@ from core.runtime import DATA_ROOT, LOCAL_TEST
 import os
 import json
 import random
+import re
 import time
 import requests
 import traceback
@@ -92,6 +93,29 @@ def ai_error_text(
 
 def is_ai_error_response(value):
     return bool(getattr(value, "error_code", ""))
+
+
+def context_limit_error(status, body, provider):
+    """Recognize input-length rejections without exposing upstream text."""
+    if status not in (400, 413, 422):
+        return None
+    try:
+        data = json.loads(body)
+    except (ValueError, TypeError):
+        return None
+    error = data.get("error") if isinstance(data, dict) else None
+    if not isinstance(error, dict):
+        return None
+    code = error.get("code")
+    message = str(error.get("message") or "").lower()
+    if code in ("context_length_exceeded", "context_window_exceeded") or re.search(
+        r"maximum context length|context window.{0,60}(?:exceed|too (?:long|large))|"
+        r"(?:exceed|larger than).{0,60}context window|"
+        r"input token count.{0,60}exceeds|prompt is too long",
+        message,
+    ):
+        return ai_error_text("", code="context_length_exceeded", provider=provider, status_code=status)
+    return None
 
 
 def ai_error_payload(value):
@@ -316,6 +340,9 @@ def call_openrouter(
 
         if r.status_code != 200:
             log_api_error(f"OpenRouter ({model_name})", r.status_code, r.text, messages=messages)
+            context_error = context_limit_error(r.status_code, r.text, "relay")
+            if context_error:
+                return context_error
 
             if r.status_code in RELAY_FATAL_CODES:
                 mark_api_fatal_error("relay", r.status_code)
@@ -516,6 +543,9 @@ def call_gemini(
 
             # 对于其它不可恢复的状态码（如 400, 403, 429）或已达到最大重试次数，执行以下退出逻辑
             log_api_error(f"Gemini {model_name}", r.status_code, r.text, messages=messages)
+            context_error = context_limit_error(r.status_code, r.text, "gemini")
+            if context_error:
+                return context_error
 
             if r.status_code in GEMINI_FATAL_CODES:
                 mark_api_fatal_error("gemini", r.status_code)

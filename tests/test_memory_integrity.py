@@ -256,6 +256,29 @@ def test_memory_output_retry_does_not_retry_api_errors(monkeypatch):
     assert len(calls) == 1
 
 
+def test_localized_provider_error_skips_short_memory_format_retries(monkeypatch):
+    calls = []
+
+    def unavailable(*args, **kwargs):
+        calls.append(1)
+        return AIResponseText(
+            "（システム：サービスを一時的に利用できません。）",
+            error_code="provider_http_error",
+            status_code=503,
+            provider="custom",
+            retryable=True,
+        )
+
+    monkeypatch.setattr(memory, "get_model_config", lambda *a, **kw: ("custom", "test-model"))
+    monkeypatch.setattr(memory, "call_gemini", unavailable)
+    result = memory._summary_with_output_retries(
+        "素材", "short", "rin", language="ja", validator=memory._parse_short_summary_detailed
+    )
+
+    assert result.status == "api_error"
+    assert len(calls) == 1
+
+
 def test_short_summary_quality_rejects_line_by_line_transcript_copy():
     rows = [
         (1, "2026-08-07 00:00:00", "assistant", "食い終わったか/味はどうだった"),

@@ -1,0 +1,13 @@
+Result=success
+ExecMainStatus=0
+ActiveState=inactive
+SubState=dead
+Started saki-memory-provider-errors-20261126.service - /usr/bin/python3 -I -B /home/ubuntu/saki-releases/saki-memory-provider-errors-20261126/install.py.
+--- Memory Summary (short) [Lang:ja] ---
+PROBE_OK installed memory code classifies localized HTTP 503 without format retry
+active
+active
+active
+RELEASE_OK public login and three guides; installed hashes match
+saki-memory-provider-errors-20261126.service: Deactivated successfully.
+saki-memory-provider-errors-20261126.service: Consumed 1.202s CPU time.

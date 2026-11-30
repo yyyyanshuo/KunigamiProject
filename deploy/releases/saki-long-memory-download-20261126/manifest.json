@@ -1,0 +1,34 @@
+{
+  "templates/memory.html": {
+    "before": "6528648688248505c5eee7aeedc2ff528951171db1d721076e961eadec899565",
+    "after": "b091c27c02017e6452387dc239bae5f169b53e0fcc9c946512f0739e2062519b"
+  },
+  "blueprints/chat.py": {
+    "before": "021336b2534f403f5624341dd805a75139be685a428c29e76ad2694b6c1d031d",
+    "after": "0cd2e0f79d5fc7511c258d2febefc50311892b25877b3d1380d90974fa088184"
+  },
+  "static/locales/ui.json": {
+    "before": "414b42970003400efd09a30aa249265010ea8327731979e692ec54c1187d1626",
+    "after": "681159254489037dab201ce8eae8a1a56f66fe1eff45cef2d74a3a5563ec8c91"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "5aa3641a0447402233f956aa0066334567de6be6358c6770b4817b40f090e8da",
+    "after": "8d12236277b59a9d4cd67edd777e483c8241bc9917361e5427efc6989081bbc0"
+  },
+  "templates/guide/ja.html": {
+    "before": "dd5a853a481c274c4b25b7ee24048d78cff339f2a87107b385586c8e3f2d2dc3",
+    "after": "b9338ccf6be171762423e29422a87de3162e5cd9c89cbc078a7dc8170a82ad86"
+  },
+  "templates/guide/en.html": {
+    "before": "f9a9789b90b9826054a3e24c904a96059c2be458aa4b9e24f8c25008489ee495",
+    "after": "50c0b0f6d85ddc1aca6e8de1f4b460d88f88941164676a1913c104191472c39d"
+  },
+  "CHANGELOG.md": {
+    "before": "80b13b678161949b66bda7e940eb69afc16945689c2028f9fa37211dae8186e7",
+    "after": "b1d274da3766ec4d40c2c34dba197cb01ff15be0db7de6d182d078f0be475288"
+  },
+  "docs/changes/CHG-20261126-011-long-memory-download.md": {
+    "before": null,
+    "after": "19f371d0feec22597bad18c06fb20a05cba59c7028cff3e51703bd9024fb3c0f"
+  }
+}

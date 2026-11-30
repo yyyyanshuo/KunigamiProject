@@ -1,0 +1,54 @@
+{
+  "blueprints/chat.py": {
+    "before": "2881f25026b0c797582bc8d55f039dc6322bedb9419f6a291d11d01e24c18dc2",
+    "after": "95c94532fab7e6001ee7d37770e2547115ebc7088da6fc1da6b2fedf9d26b0af"
+  },
+  "blueprints/group.py": {
+    "before": "1d08d8619e645c8f1e453fadeb109028272062eed22972f1cc4f548e21afbb63",
+    "after": "4b8afa54d470e8b7336525e248720a12806f5a7ab3cd856b2987260859914cfc"
+  },
+  "core/web_agent.py": {
+    "before": "d44c9588b7b0bdf828a3eda8a7df4e79bda5498e8e281a9092c3fdc3965b7899",
+    "after": "3bc5433a3047c5a281decf37fdf9e9cd83f532e4b7f6f217554e27e3e1762be5"
+  },
+  "run_agent.py": {
+    "before": "24e427e0a5fa3f8645667b4eb83beed56f84ec7bbfbe671dfc9bb334112b311e",
+    "after": "ae0bccc2d36d8d199669e5997e9100eedabd8b7197ff72413a10bd7604142c72"
+  },
+  "agent-test/agent_universal.js": {
+    "before": "71fc8b729a15db2802a79ece7e8ab965458a35e7f1b526550a494fd29993e2db",
+    "after": "ce9c235af20bba07a292207697ce9a4461d9e51547f853bad3c183a6aac03e42"
+  },
+  "services/prompt_builder.py": {
+    "before": "45a00f52d8e06533cbfebed4df95edd5af4588af4fe81364d2fdaa4a9b84244a",
+    "after": "706eb684407ac10302b65676dc42d876cc43bc4f23fc41816547f1f4810a341d"
+  },
+  "templates/chat.html": {
+    "before": "7bb98bff65ef3daff01f38a10448ca9aa9908bb6a8b4f90c16966508a8c84668",
+    "after": "bce2793d303701278f8c43effc44c64cee73197e430cfa7a72534249316c87a3"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "b15b58be9f1c199a5f773baca9417b9760cb2b34a28ab76d1389a90b4fcf736f",
+    "after": "282a05e6ead5ce9c60d84d209296056d4962aec53928b4400d7054096ffa0551"
+  },
+  "templates/guide/ja.html": {
+    "before": "c476d34436740fa7e69d722eb3ccc8385ca62ba539a94361e217f859c6c6e89c",
+    "after": "3c1b0b7f63b347dd1a752c06a0881817a0e105734cf60fa9178ebc7eb60d1bdf"
+  },
+  "templates/guide/en.html": {
+    "before": "728c783db8593893403024c25aaf1b4455786c89771ff8819a5a7558f926abb4",
+    "after": "ed15f16ae910b04909284db2dc8fb468f231a149b22333dbb0d4bbf2424581f7"
+  },
+  "CHANGELOG.md": {
+    "before": "d68b43e39dff3e8d545ba3f434dee42ce2749ef1fa1793e4324e20ecd411d370",
+    "after": "b2f809e9d3897d8bc00ef8a249bbee5c293944fbe8bd20fc618abe42e58b2dfd"
+  },
+  "services/qq_music.py": {
+    "before": null,
+    "after": "7ebf0bab0cc61034c50af128bd7570d7b6406178132638c0e1b40faa7ba487ee"
+  },
+  "docs/changes/CHG-20261119-006-qq-music-share-bubble.md": {
+    "before": null,
+    "after": "b41cc0dc6d080e8247a8a3833f977889e7d5503e99ea444c98e7166824ba63c4"
+  }
+}

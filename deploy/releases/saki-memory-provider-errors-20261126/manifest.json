@@ -1,0 +1,26 @@
+{
+  "services/memory.py": {
+    "before": "ebbff5c9c17e452f10d8e12d4a6c1ec105edf3474a45ec3e9fb07fdbbdb0d944",
+    "after": "82fa2c4f5ff50a092246d6e71b94b27dece43b0906f52be98d31b97573f8339b"
+  },
+  "CHANGELOG.md": {
+    "before": "28aeea5b26498790b102107763ea42d9d13f995f9a0a68b205ef5a094bb3a23b",
+    "after": "79336a8aca23b03e89f645f4ee7c377ce87ded89923693ea7559b4b2633ead90"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "c86a6ac0b5ceac816f53d78f3fa278df3733d801c77c5a7c10b72dc35db9fd07",
+    "after": "476f0c0d43601bce5dd0c30623f9afbf2fe3b9141c37da5a415ed03a490722d5"
+  },
+  "templates/guide/ja.html": {
+    "before": "a1d33ba6b38c08e578d1a2ac9a1c7fe1ff7c8f4d13085fbefcdfb15daf8f89cf",
+    "after": "5d4c8afbf6d301842ecca002fd010a89e7e25f8c97eed533104c2bd7bfb28a7b"
+  },
+  "templates/guide/en.html": {
+    "before": "3fd7d08562d2d8dc117d53f7c73cb4f3f6027eace59bbd462d28cd03f734280a",
+    "after": "301e6403f24e815e86693a46686270c6b78c905e24f3b76b51e0d95794aba77a"
+  },
+  "docs/changes/CHG-20261126-001-memory-provider-errors.md": {
+    "before": null,
+    "after": "be9e937ec2d8fc4ee445ea483a5b6d53a5472ee5ada74850f7380878c89a43e3"
+  }
+}

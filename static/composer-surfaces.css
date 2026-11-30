@@ -1,5 +1,6 @@
 /* Small control refinements; retain each editor's original white surface and colors. */
-.vision-prompt-tools select {
+.vision-prompt-tools select,
+#transferSendCurrency {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -17,7 +18,8 @@
 .image-composer-fields textarea:not(.send-translation-input):focus,
 #momentModal .moment-compose-text:focus,
 #momentModal .moment-vision-prompt:focus,
-.vision-prompt-tools select:focus {
+.vision-prompt-tools select:focus,
+#transferSendCurrency:focus {
   outline: none;
   border-color: #e7a1bc;
   box-shadow: 0 0 0 2px rgba(231, 161, 188, .13);

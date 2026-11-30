@@ -1,0 +1,13 @@
+Result=success
+ExecMainStatus=0
+ActiveState=inactive
+SubState=dead
+Starting saki-transfer-currencies-release-20261119.service - /usr/bin/python3 -I -B /home/ubuntu/saki-releases/saki-transfer-currencies-20261119/install.py...
+ISOLATED_RENDER_OK three-language guides/chat pages; 30 currencies/custom entry; dynamic panel layout; saved-prompt compatibility
+active
+active
+active
+RELEASE_OK public login and three guides; installed hashes match
+saki-transfer-currencies-release-20261119.service: Deactivated successfully.
+Finished saki-transfer-currencies-release-20261119.service - /usr/bin/python3 -I -B /home/ubuntu/saki-releases/saki-transfer-currencies-20261119/install.py.
+saki-transfer-currencies-release-20261119.service: Consumed 2.205s CPU time.

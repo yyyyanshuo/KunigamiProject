@@ -61,7 +61,7 @@ from services.bedtime_diary import (
     build_bedtime_diary_trigger,
     parse_bedtime_diary_output,
 )
-from services.image_tags import build_image_tag, protect_image_tags, split_message_bubbles
+from services.image_tags import build_image_tag, join_message_bubbles, protect_image_tags, split_message_bubbles
 from services.voice_calls import consume_call_user_tag, parse_voice_call_tag
 
 # Core utilities re-exported for blueprint compatibility
@@ -1175,7 +1175,8 @@ def _strip_consecutive_tickle(text):
     """从 AI 回复中移除连续重复的 [tickle] 或 [tickle_user]。同目标连续出现则删后者。"""
     if not text:
         return text
-    parts = split_message_bubbles(text)
+    descriptions = _get_sticker_allowed_descriptions() if re.search(r"\[(?:STICKER|Sticker|表情|絵文字)\]", text) else ()
+    parts = split_message_bubbles(text, sticker_descriptions=descriptions)
     last_tickle_target = None
     result = []
     for p in parts:
@@ -1189,7 +1190,7 @@ def _strip_consecutive_tickle(text):
         else:
             last_tickle_target = None
         result.append(p)
-    return '/'.join(result)
+    return join_message_bubbles(result)
 
 # --- 【新增】AI 媒体标签处理流水线 ---
 # --- 【新增】AI 媒体标签处理流水线 ---
@@ -1422,7 +1423,13 @@ def process_ai_media_tags(text, char_id, user_id=None):
     text = re.sub(gen_pattern, replace_gen, text, flags=re.IGNORECASE | re.DOTALL)
     text = re.sub(search_pattern, replace_search, text, flags=re.IGNORECASE | re.DOTALL)
 
-    return text
+    descriptions = _get_sticker_allowed_descriptions() if re.search(r"\[(?:STICKER|Sticker|表情|絵文字)\]", text) else ()
+    parts = split_message_bubbles(text, sticker_descriptions=descriptions)
+    return join_message_bubbles([
+        _sticker_content_from_ai(part) if part.startswith(("[STICKER]", "[Sticker]", "[表情]", "[絵文字]"))
+        else canonicalize_message_tags(part)
+        for part in parts
+    ])
 
 def get_paths(char_id, user_id=None):
     from core.user_resources import character_paths
@@ -4735,8 +4742,6 @@ def trigger_active_chat(char_id, user_id=None):
         # --- 【关键修复】拦截器顺序调整 ---
         if cleaned_reply:
             cleaned_reply = process_ai_media_tags(cleaned_reply, char_id, user_id=user_id)
-            # 写时随机：将 [表情]名称 替换为 [表情]path 再入库，避免历史变脸
-            cleaned_reply = _sticker_content_from_ai(cleaned_reply)
 
         # 6. 存库
         # now 是角色当地时间，仅供 Prompt；记录时间统一使用北京时间。
@@ -4888,7 +4893,7 @@ def trigger_bedtime_diary(char_id, user_id=None, diary_date=None, *, attempt=Non
     try:
         short_result = update_short_memory_for_date(
             char_id,
-            memory_now(user_id).strftime("%Y-%m-%d"),
+            today_str,
             user_id=user_id,
         )
         if not short_result.ok:
@@ -4900,7 +4905,7 @@ def trigger_bedtime_diary(char_id, user_id=None, diary_date=None, *, attempt=Non
         print(f"🌙 [Diary] 今日短期记忆总结异常: {e}，暂不生成")
         return False
 
-    if not _has_short_memory_events_for_date(char_id, memory_now(user_id).strftime("%Y-%m-%d"), user_id=user_id):
+    if not _has_short_memory_events_for_date(char_id, today_str, user_id=user_id):
         _set_bedtime_diary_status("skipped", "no_short_memory_today")
         print(f"🌙 [Diary] 用户 {effective_user_id} {char_id} 今天没有短期记忆，跳过睡前日记")
         return False
@@ -4990,7 +4995,7 @@ def trigger_bedtime_diary(char_id, user_id=None, diary_date=None, *, attempt=Non
 
             _, _, _, action_events = process_agent_actions(
                 char_id,
-                normalized_reply,
+                parsed_diary.action_text,
                 effective_user_id,
                 return_events=True,
             )
@@ -5014,12 +5019,13 @@ def trigger_bedtime_diary(char_id, user_id=None, diary_date=None, *, attempt=Non
 
             # 4. 仅保存 THOUGHTS；检查清单和动作标签不会进入聊天记录。
             ai_ts = beijing_now().strftime('%Y-%m-%d %H:%M:%S')
-            conn = sqlite3.connect(db_path)
-            cursor = conn.cursor()
-            cursor.execute("INSERT INTO messages (role, content, timestamp) VALUES (?, ?, ?)",
-                           ("assistant", cleaned_reply, ai_ts))
-            conn.commit()
-            conn.close()
+            from contextlib import closing
+            from services.milestones import save_diary_milestones
+
+            with closing(sqlite3.connect(db_path)) as conn, conn:
+                conn.execute("INSERT INTO messages (role, content, timestamp) VALUES (?, ?, ?)",
+                             ("assistant", cleaned_reply, ai_ts))
+                save_diary_milestones(conn, today_str, parsed_diary.milestones)
 
             _set_bedtime_diary_status("success")
 
@@ -5244,7 +5250,6 @@ def trigger_group_active_chat(group_id, user_id=None):
                     break
 
                 cleaned_reply = process_ai_media_tags(cleaned_reply, speaker_id, user_id=user_id)
-                cleaned_reply = _sticker_content_from_ai(cleaned_reply)
 
                 # --- E. 存档 ---
                 ai_ts = beijing_now().strftime('%Y-%m-%d %H:%M:%S')

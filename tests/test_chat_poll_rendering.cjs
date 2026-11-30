@@ -201,6 +201,7 @@ async function checkHeaderLayout(page, groupMode) {
             await page.evaluate(() => { failPersist = true; input.value = 'failed'; return sendMessage(); });
             assert.equal(await page.locator('.message-group.user').count(), 2);
             assert.equal(await page.evaluate(() => btn.disabled), false);
+            assert.equal(await page.evaluate(() => input.value), 'failed');
             await page.close();
         }
         console.log('PASS: private/group send-poll races, first message in empty chat, single bubble, real-ID translation/reload, duplicate-submit guard and failure paths');

@@ -1,0 +1,46 @@
+{
+  "templates/chat.html": {
+    "before": "2558481243d53c62af99746600e471e384ef10fcf472226244400c2523c8ffd0",
+    "after": "4ca78123ea83bd4008eaa851c1e71bfb4c6293afb6ec60ab0434c8c40c276e40"
+  },
+  "templates/moments.html": {
+    "before": "a3a9f9eee7204db9f7fbdeb22387a3cd469a09d3f1c973f4f59c252a65bc15a5",
+    "after": "47b76a587622622fd221343629283a2d2153286dbe3653d3b36bcaa4e16d9f10"
+  },
+  "static/transfer-composer.js": {
+    "before": "3a475c66e9e5437f8790cdf0710760ccdc269a78944bc516b307cf84b7f539f5",
+    "after": "95cf4fb13864103f80a4196f5563d9c25089628a5e20fd79bcc0b5d82305fa84"
+  },
+  "static/more-panel-layout.js": {
+    "before": null,
+    "after": "5ed3812eef9c89b3d773483bc2f58dbf446a41e834296c83ad07730e99feb6db"
+  },
+  "static/composer-surfaces.css": {
+    "before": "eed6aa2b7f252cc1ba2643fb1ca1a9112c2089cf5af9b6c89afb5dfe55d7b667",
+    "after": "52dba94d01387541614e361e7a55967759b0b05cf04e1e4fa81948317fbfb8f2"
+  },
+  "static/locales/ui.json": {
+    "before": "baccf009b4783ba1ea5d921e2d43436de7a2b06507e586bdd70b02a81c9e8649",
+    "after": "86dc79cd8700dc40a16b367c3253abe9817321aabe9920aa96ad8f6e258a63b2"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "282a05e6ead5ce9c60d84d209296056d4962aec53928b4400d7054096ffa0551",
+    "after": "220f58498f67bec45e75920ae677ea08db8372393a68147854057b8396c7edb5"
+  },
+  "templates/guide/en.html": {
+    "before": "ed15f16ae910b04909284db2dc8fb468f231a149b22333dbb0d4bbf2424581f7",
+    "after": "260a158c152e22f5b0c45f50b240d7db3a1b17f46663df06e75a37ef0bdf98bc"
+  },
+  "templates/guide/ja.html": {
+    "before": "3c1b0b7f63b347dd1a752c06a0881817a0e105734cf60fa9178ebc7eb60d1bdf",
+    "after": "0a2b6ab58e7b43b570827b503e1ea4eb77816c1ea626ff5da1c7c23996232801"
+  },
+  "docs/changes/CHG-20261119-020-transfer-panel-currencies.md": {
+    "before": null,
+    "after": "c87f57a3bb0e20eb3104e1987eda74e11ff16388e9415be5fe58fd705a3ced5b"
+  },
+  "CHANGELOG.md": {
+    "before": "953a8f09af89816b02e0615fe6a6caf11511c1a05226c38c56d1add4862b20da",
+    "after": "ad502b8b9f5f41ab892ef092fa2ee239197a693aba5bea67b1430804963d7b16"
+  }
+}

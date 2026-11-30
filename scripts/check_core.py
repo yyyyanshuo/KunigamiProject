@@ -18,6 +18,10 @@ CORE = (
     "test_state_batch_recovery.py", "test_maintenance_recovery.py",
     "test_forum_concurrent_append.py", "test_forum_task_recovery.py",
     "test_shared_save_concurrency.py", "test_chat_user_furigana.py",
+    "test_qq_music_shares.py",
+    "test_bedtime_diary_maintenance.py",
+    "test_history_retrieval.py",
+    "test_legacy_memory_freeze.py",
 )
 
 

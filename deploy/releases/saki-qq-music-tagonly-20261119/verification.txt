@@ -1,0 +1,28 @@
+RELEASE RECEIPT — saki-qq-music-tagonly-20261119
+Date: 2026-11-19 (Asia/Shanghai)
+Server: ubuntu@43.160.218.82 (hellosaki.com)
+
+1. Preflight (workstation, WSL venv)
+   - check-release.py: PASS — offline core regression 195 passed + 32 subtests; payload SHA-256 verified for 7 files; production baseline (before hashes) matched via SSH.
+2. Upload & payload integrity (server)
+   - scp -r to /home/ubuntu/saki-releases/saki-qq-music-tagonly-20261119
+   - Remote re-hash of all payload files against manifest after values: PAYLOAD_OK 7 files.
+3. Install
+   - sudo -n python3 install.py
+   - Backup: /var/backups/sakiglobal/saki-qq-music-tagonly-20261119 (prior hashes verified)
+   - Isolated probe: ISOLATED_PROBE_OK tag-only roundtrip, legacy tag compat, raw-text fallback, injection, imports, three guide locales
+   - systemctl restart sakiglobal.service sakiglobal-task.service (agent service untouched)
+   - Health: RELEASE_OK public login and three guides; installed hashes match
+4. Post-install verification
+   - check-release.py --installed: PASS (offline regression + payload + production hashes, 7 files)
+   - journalctl last 3 min (web + task services): no error/traceback/exception lines
+   - systemctl is-active: sakiglobal.service active, sakiglobal-task.service active, sakiglobal-agent.service active; NRestarts=0 / 0
+   - Production functional check (venv):
+     TAG: [MUSIC_SHARE:{"a": "NINE PERCENT", "t": "Good Things", "u": "https://c6.y.qq.com/base/fcgi-bin/u?__=AyGAdnMtqBDR", "s": "qq"}]
+     PURE_TAG_OK — pure tag rewrite (no trailing original text), tag roundtrip parse, tag/raw-text extract parity
+
+Not verified: end-to-end with a real account sending a share (card rendering + character lyric reply in live chat). Suggested as final check.
+5. Post-release doc sync
+   - CHG-20261119-011 final version (release section filled, status 已发布已验收)
+     copied to /var/www/sakiglobal/docs/changes/; hash fa242ecf9b10074ea1ed75f1b89ecb64fbe485ab440258f780387835fafe3c58
+     (replaces pre-fill copy installed by install.py; content-only update to the release record)

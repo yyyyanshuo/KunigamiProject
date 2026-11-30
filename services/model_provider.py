@@ -148,7 +148,7 @@ def _image_bytes(encoded):
 
 
 def call_provider(messages, char_id='unknown', model_name='', user_id=None, max_tokens=4096, temperature=1):
-    from services.ai_client import AIResponseText, ai_error_text
+    from services.ai_client import AIResponseText, ai_error_text, context_limit_error
     if LOCAL_TEST:
         return AIResponseText('【本地模拟回复 MOCK】已收到消息；未调用真实模型。')
     route = ''
@@ -165,6 +165,14 @@ def call_provider(messages, char_id='unknown', model_name='', user_id=None, max_
         url, headers, payload = build_request(protocol, base, key, model_name, messages, max_tokens, temperature)
         with _model_response(route, url, headers, payload) as response:
             if response.status_code != 200:
+                if response.status_code in (400, 413, 422):
+                    try:
+                        body = b"".join(public_https.limited_chunks(response, 64 * 1024))
+                    except (ValueError, requests.RequestException):
+                        body = b""
+                    context_error = context_limit_error(response.status_code, body, route)
+                    if context_error:
+                        return context_error
                 if response.status_code in (400, 401, 402, 403):
                     mark_api_fatal_error(route, response.status_code)
                     if uid:

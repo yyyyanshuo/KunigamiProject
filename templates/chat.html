@@ -11,11 +11,12 @@
   <link rel="apple-touch-icon" href="/static/logo.png">
   <script src="/static/auth-guard.js"></script>
   <script src="/static/read-receipts.js?v=20260905-2"></script>
-  <script src="/static/image-tags.js"></script>
+  <script src="/static/image-tags.js?v=special-message-bubbles-20261126"></script>
   <script src="/static/vision-prompts.js?v=20261118-1"></script>
   <script src="/static/composer-viewport.js?v=20261118-1"></script>
   <script src="/static/image-composer.js?v=20261118-1"></script>
-  <script src="/static/transfer-composer.js?v=20261118-1"></script>
+  <script src="/static/more-panel-layout.js?v=20261119-1"></script>
+  <script src="/static/transfer-composer.js?v=20261120-1"></script>
   <script src="/static/safe-chat-renderer.js?v=20261016"></script>
   <script src="/static/ai-disclosure.js"></script>
   <script defer src="/static/voice-call-incoming.js"></script>
@@ -936,12 +937,14 @@
       transition: height 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
     }
     .more-panel.open {
-      height: 132px;
+      height: var(--more-panel-height, 204px);
+      max-height: 45dvh;
       overflow-y: auto;
     }
     .more-panel-inner {
       display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+      grid-auto-rows: 86px;
       align-items: start;
       gap: 8px;
       padding: 12px 10px;
@@ -957,7 +960,7 @@
     .more-item:active { transform: scale(0.95); }
     .more-btn {
       box-sizing: border-box;
-      width: min(48px, 100%);
+      width: 48px;
       height: 48px;
       border-radius: 12px;
       background: #f5f5f5;
@@ -1201,6 +1204,64 @@
     }
     .transfer-card.resolved { background: linear-gradient(145deg, #efb866, #dda04c); }
 
+    /* QQ音乐分享卡片 */
+    .bubble.bubble-music {
+      padding: 0;
+      border: 0 !important;
+      background: transparent !important;
+      box-shadow: 0 2px 8px rgba(20, 120, 90, 0.16) !important;
+      overflow: hidden;
+    }
+    .music-share-card {
+      display: block;
+      width: min(248px, 68vw);
+      color: #fff;
+      background: linear-gradient(145deg, #35c28f, #1fae7a);
+      text-decoration: none;
+    }
+    .music-share-card:active { filter: brightness(0.96); }
+    .music-share-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px 12px;
+    }
+    .music-share-icon {
+      width: 42px;
+      height: 42px;
+      border: 2px solid rgba(255,255,255,0.92);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      font-size: 22px;
+      line-height: 1;
+    }
+    .music-share-copy { min-width: 0; text-align: left; }
+    .music-share-title {
+      font-size: 16px;
+      font-weight: 650;
+      line-height: 1.3;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .music-share-artist {
+      margin-top: 3px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.9);
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .music-share-footer {
+      padding: 7px 12px;
+      background: #eafaf3;
+      color: #2c8a67;
+      font-size: 11px;
+      text-align: left;
+    }
+
     .transfer-action-overlay {
       display: none;
       position: fixed;
@@ -1220,10 +1281,11 @@
     }
     .transfer-action-dialog { max-height: 100%; overflow-y: auto; box-sizing: border-box; overscroll-behavior: contain; }
     .transfer-editor-field { display: block; margin-top: 14px; text-align: left; font-size: 13px; }
-    .transfer-editor-field input, .transfer-editor-field textarea {
+    .transfer-editor-field input, .transfer-editor-field textarea, .transfer-editor-field select {
       display: block; box-sizing: border-box; width: 100%; margin-top: 6px; padding: 10px;
       border: 1px solid #ddd; border-radius: 8px; font: inherit; font-size: 16px;
     }
+    .transfer-editor-field[hidden] { display: none; }
     .transfer-editor-field textarea { min-height: 90px; resize: vertical; }
     .transfer-action-cancel { margin-top: 12px; padding: 8px 16px; border: 0; border-radius: 8px; }
     .vision-prompt-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -1298,6 +1360,8 @@
     }
     .send-translation-button:disabled { opacity: .6; cursor: wait; }
     .image-caption-translation { margin-bottom: 12px; padding: 0; background: transparent; border: 0; }
+    .transfer-editor-field .image-caption-translation { margin: 8px 0 12px; }
+    .transfer-editor-field .send-translation-input { margin-top: 0; }
     .image-composer-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .image-composer-tools button, .image-composer-fallback {
       min-height: 36px; border: 1px solid #e1e4e9; border-radius: 8px; background: #fff;
@@ -2132,7 +2196,7 @@
   </style>
   <!-- 【新增】引入 html2canvas 库用于生成聊天记录图片 -->
   {% if not SAKI_LOCAL_TEST %}<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>{% endif %}
-  <link rel="stylesheet" href="/static/composer-surfaces.css?v=20261118-3">
+  <link rel="stylesheet" href="/static/composer-surfaces.css?v=20261119-1">
 </head>
 <body>
 
@@ -2347,9 +2411,9 @@
     <div class="transfer-action-amount" id="transferActionAmount"></div>
     <div class="transfer-action-note" id="transferActionNote"></div>
     <div class="transfer-editor-field"><label for="transferActionCaption">附加文字（可选）</label>
-      <div id="transferActionTranslationRow" class="send-translation-row" hidden>
-        <textarea id="transferActionTranslationInput" rows="1" aria-label="输入要翻译的内容"></textarea>
-        <button type="button" id="transferActionTranslationButton">翻译</button>
+      <div id="transferActionTranslationRow" class="send-translation-row image-caption-translation" hidden>
+        <textarea id="transferActionTranslationInput" class="send-translation-input" rows="1" aria-label="输入要翻译的内容"></textarea>
+        <button type="button" id="transferActionTranslationButton" class="send-translation-button">翻译</button>
       </div>
       <textarea id="transferActionCaption" placeholder="想对 TA 说些什么…"></textarea>
     </div>
@@ -2367,12 +2431,13 @@
   <div class="transfer-action-dialog" role="dialog" aria-modal="true" aria-labelledby="transferSendTitle" tabindex="-1">
     <div class="transfer-action-title" id="transferSendTitle">转账</div>
     <label class="transfer-editor-field" for="transferSendAmount">金额<input id="transferSendAmount" type="text" inputmode="decimal" maxlength="12" placeholder="0.00"></label>
-    <label class="transfer-editor-field" for="transferSendCurrency">币种<input id="transferSendCurrency" type="text" maxlength="12" placeholder="CNY / USD / JPY"></label>
+    <label class="transfer-editor-field" for="transferSendCurrency">币种<select id="transferSendCurrency"></select></label>
+    <label class="transfer-editor-field" id="transferCustomCurrencyField" for="transferSendCustomCurrency" hidden>自定义币种<input id="transferSendCustomCurrency" type="text" maxlength="12" placeholder="币种代码或货币符号，如 USD、元、€"></label>
     <label class="transfer-editor-field" for="transferSendNote">备注（可选）<input id="transferSendNote" type="text" maxlength="80"></label>
     <div class="transfer-editor-field"><label for="transferSendCaption">附加文字（可选）</label>
-      <div id="transferSendTranslationRow" class="send-translation-row" hidden>
-        <textarea id="transferSendTranslationInput" rows="1" aria-label="输入要翻译的内容"></textarea>
-        <button type="button" id="transferSendTranslationButton">翻译</button>
+      <div id="transferSendTranslationRow" class="send-translation-row image-caption-translation" hidden>
+        <textarea id="transferSendTranslationInput" class="send-translation-input" rows="1" aria-label="输入要翻译的内容"></textarea>
+        <button type="button" id="transferSendTranslationButton" class="send-translation-button">翻译</button>
       </div>
       <textarea id="transferSendCaption" placeholder="想对 TA 说些什么…"></textarea>
     </div>
@@ -3468,6 +3533,12 @@
     let current = '';
     let inHtmlTag = false;
     for (let i = 0; i < source.length; i++) {
+      const tagEnd = window.KunigamiImageTags?.protectedTagEnd?.(source, i);
+      if (tagEnd) {
+        current += source.slice(i, tagEnd);
+        i = tagEnd - 1;
+        continue;
+      }
       const char = source[i];
       // 只有完整标签才保护斜杠；颜文字/比较符中的 < 仍然是普通文本。
       if (char === '<') inHtmlTag = /^<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s+[^<>]*?)?\s*\/?>/.test(source.slice(i));
@@ -4168,11 +4239,14 @@
       if (_htmlRangeEnd !== -1) _htmlRangeEnd += 7;
     }
 
+    // QQ音乐分享标签/原文分享整体保护：JSON 值或歌手名里的 “/” 不能拆散分享
+    var _musicTagRanges = findMusicShareRanges(rest);
+
     for (let i = 0; i < rest.length; i++) {
-      const imageTag = window.KunigamiImageTags && window.KunigamiImageTags.parseAt(rest, i);
-      if (imageTag) {
-        current += imageTag.raw;
-        i = imageTag.end - 1;
+      const tagEnd = window.KunigamiImageTags?.protectedTagEnd?.(rest, i);
+      if (tagEnd) {
+        current += rest.slice(i, tagEnd);
+        i = tagEnd - 1;
         continue;
       }
       // 不让颜文字中未闭合的 < 吞掉后续所有分段符。
@@ -4181,8 +4255,9 @@
 
       const isInsideUrl = urlMatches.some(match => i >= match.start && i < match.end);
       const insideHtmlBlock = _htmlRangeStart !== -1 && _htmlRangeEnd !== -1 && i >= _htmlRangeStart && i < _htmlRangeEnd;
+      const insideMusicTag = _musicTagRanges.some(range => i >= range.start && i < range.end);
 
-      if (rest[i] === '/' && !inTag && !isInsideUrl && !insideHtmlBlock) {
+      if (rest[i] === '/' && !inTag && !isInsideUrl && !insideHtmlBlock && !insideMusicTag) {
         rawParts.push(current);
         current = '';
       } else {
@@ -4401,6 +4476,164 @@
       if (s) groupEl.dataset.resolvedFulltext = SakiMessageTags.canonical(s);
     }
 
+    function parseMusicSharePayload(jsonStr) {
+      try {
+        const payload = JSON.parse(jsonStr);
+        if (payload && typeof payload === 'object' && payload.u) {
+          return {
+            artist: String(payload.a || ''),
+            title: String(payload.t || ''),
+            url: String(payload.u || ''),
+            rest: ''
+          };
+        }
+      } catch (e) { /* 解析失败回落纯文本 */ }
+      return null;
+    }
+
+    // QQ音乐分享区间（标签 + 原文分享，含歌手段内斜杠）：分段时整体保护
+    function findMusicShareRanges(text) {
+      const ranges = [];
+      const marker = /\[MUSIC_SHARE:\{/g;
+      let match;
+      while ((match = marker.exec(text)) !== null) {
+        const jsonStart = match.index + '[MUSIC_SHARE:'.length;
+        const close = text.indexOf('}]', jsonStart);
+        if (close === -1) break;
+        ranges.push({ start: match.index, end: close + 2 });
+        marker.lastIndex = close + 2;
+      }
+      const tailRe = /《([^《》\n]+)》\s*(https:\/\/c6\.y\.qq\.com\/base\/fcgi-bin\/u\?__=\S+?)\s*@QQ音乐(?=[/\n]|$)/g;
+      while ((match = tailRe.exec(text)) !== null) {
+        let boundary = -1;
+        for (let i = match.index - 1; i >= 0; i--) {
+          if (text[i] === '/' || text[i] === '\n') { boundary = i; break; }
+        }
+        let start = boundary + 1;
+        // 歌手段内的斜杠不拆段：向左拼回 “AC/DC” 这类纯西文艺人片段
+        while (start >= 2 && text[start - 1] === '/') {
+          let prevBoundary = -1;
+          for (let i = start - 2; i >= 0; i--) {
+            if (text[i] === '/' || text[i] === '\n') { prevBoundary = i; break; }
+          }
+          const fragment = text.slice(prevBoundary + 1, start - 1);
+          if (!/^[A-Za-z0-9.&+'\-]{1,20}$/.test(fragment)) break;
+          start = prevBoundary + 1;
+        }
+        ranges.push({ start, end: tailRe.lastIndex });
+      }
+      return ranges;
+    }
+
+    // 原文分享尾锚识别（短链内部含“/”，不能按分隔符切段）：
+    // 用《歌名》短链@QQ音乐 定位尾部，歌手取最近的“/”、换行之后到歌名前的部分。
+    function splitRawMusicShares(segText) {
+      const segments = [];
+      const tailRe = /《([^《》\n]+)》\s*(https:\/\/c6\.y\.qq\.com\/base\/fcgi-bin\/u\?__=\S+?)\s*@QQ音乐(?=[/\n]|$)/g;
+      let cursor = 0;
+      let match;
+      while ((match = tailRe.exec(segText)) !== null) {
+        const tailIndex = match.index;
+        let boundary = -1;
+        for (let i = tailIndex - 1; i >= 0; i--) {
+          if (segText[i] === '/' || segText[i] === '\n') { boundary = i; break; }
+        }
+        let start = boundary + 1;
+        // 歌手段内的斜杠不拆段：向左拼回 “AC/DC” 这类纯西文艺人片段
+        while (start >= 2 && segText[start - 1] === '/') {
+          let prevBoundary = -1;
+          for (let i = start - 2; i >= 0; i--) {
+            if (segText[i] === '/' || segText[i] === '\n') { prevBoundary = i; break; }
+          }
+          const fragment = segText.slice(prevBoundary + 1, start - 1);
+          if (!/^[A-Za-z0-9.&+'\-]{1,20}$/.test(fragment)) break;
+          start = prevBoundary + 1;
+        }
+        const artist = segText.slice(start, tailIndex).trim();
+        if (artist.indexOf('《') !== -1 || artist.indexOf('》') !== -1) continue;
+        if (start > cursor) segments.push({ type: 'text', text: segText.slice(cursor, start) });
+        segments.push({ type: 'music', info: { artist, title: match[1].trim(), url: match[2], rest: '' } });
+        cursor = tailRe.lastIndex;
+      }
+      if (!segments.length) return null;
+      if (cursor < segText.length) segments.push({ type: 'text', text: segText.slice(cursor) });
+      return segments;
+    }
+
+    // QQ音乐分享切分：标签（可与其他文字混排）优先；文本段再做原文尾锚兜底。
+    // 返回 null 表示不含分享；否则返回 [{type:'text', text} | {type:'music', info}] 序列。
+    function splitMusicShareSegments(text) {
+      if (!text) return null;
+      const segments = [];
+      const marker = /\[MUSIC_SHARE:\{/g;
+      let cursor = 0;
+      let match;
+      while ((match = marker.exec(text)) !== null) {
+        const jsonStart = match.index + '[MUSIC_SHARE:'.length;
+        const close = text.indexOf('}]', jsonStart);
+        if (close === -1) break;
+        const info = parseMusicSharePayload(text.slice(jsonStart, close + 1));
+        if (!info) { marker.lastIndex = jsonStart; continue; }
+        if (match.index > cursor) segments.push({ type: 'text', text: text.slice(cursor, match.index) });
+        segments.push({ type: 'music', info });
+        cursor = close + 2;
+        marker.lastIndex = cursor;
+      }
+      if (cursor < text.length) segments.push({ type: 'text', text: text.slice(cursor) });
+      if (!segments.length) segments.push({ type: 'text', text });
+      const expanded = [];
+      let found = false;
+      for (const segment of segments) {
+        if (segment.type === 'music') { expanded.push(segment); found = true; continue; }
+        const rawSegments = splitRawMusicShares(segment.text);
+        if (!rawSegments) { expanded.push(segment); continue; }
+        found = true;
+        for (const part of rawSegments) {
+          if (part.type === 'text' && !part.text) continue;
+          expanded.push(part);
+        }
+      }
+      return found ? expanded : null;
+    }
+
+    function appendMusicShareCard(bubble, info) {
+      const card = document.createElement('a');
+      card.className = 'music-share-card';
+      let cardUrl = info.url || '';
+      if (!/^https?:\/\//i.test(cardUrl)) {
+        const restUrlMatch = info.rest && info.rest.match(/https?:\/\/[^\s]+/);
+        cardUrl = restUrlMatch ? restUrlMatch[0] : '';
+      }
+      if (cardUrl) {
+        card.href = cardUrl;
+        card.target = '_blank';
+        card.rel = 'noopener noreferrer';
+      }
+      const main = document.createElement('div');
+      main.className = 'music-share-main';
+      const icon = document.createElement('div');
+      icon.className = 'music-share-icon';
+      icon.textContent = '♪';
+      const copy = document.createElement('div');
+      copy.className = 'music-share-copy';
+      const titleEl = document.createElement('div');
+      titleEl.className = 'music-share-title';
+      titleEl.textContent = info.title || SakiI18n.t('QQ音乐分享');
+      const artistEl = document.createElement('div');
+      artistEl.className = 'music-share-artist';
+      artistEl.textContent = info.artist || SakiI18n.t('未知歌手');
+      copy.appendChild(titleEl);
+      copy.appendChild(artistEl);
+      main.appendChild(icon);
+      main.appendChild(copy);
+      const footer = document.createElement('div');
+      footer.className = 'music-share-footer';
+      footer.textContent = cardUrl ? SakiI18n.t('QQ音乐 · 点击打开') : 'QQ音乐';
+      card.appendChild(main);
+      card.appendChild(footer);
+      bubble.appendChild(card);
+    }
+
     function addBubbleToStack(st, text, opts) {
       const { isLastInGroup = false, attachControls = false } = opts || {};
       const shouldAttachControls = attachControls && !isSystemPrompt;
@@ -4414,11 +4647,12 @@
       const imageMatchOld = text && !imageMatchNew && text.match(/^\[(?:图片|IMAGE)\](.+)$/);
       const isImage = !!(imageMatchNew || imageMatchOld);
       const imagePath = imageMatchNew ? imageMatchNew.path.trim() : (imageMatchOld ? imageMatchOld[1].trim() : '');
-      const voiceMatch = text && text.match(/^\[voice\]\(([^)]+)\)\(([\s\S]*)\)$/i);
+      const voiceMatch = text && text.match(/^\[voice\]\(([^)]+)\)\(([\s\S]*)\)$/);
       const isVoice = !!voiceMatch;
       const voiceMessageMatch = text && text.match(/^\[voice_message\]\(([A-Za-z0-9_-]+\.(?:webm|m4a|mp4|ogg|wav))\)\(([\s\S]*)\)$/i);
       const voiceCallMatch = text && text.match(/^\[voice_call\]\((call_[a-f0-9]{32})\)$/i);
       const transferInfo = parseTransferMessageSegment(text);
+      const musicShareSegments = splitMusicShareSegments(text);
 
       // 【论坛体】检测纯占位令牌
       const forumPlaceholderMatch = text && text.match(/^\[__FORUM_BLOCK_(\d+)__\]$/);
@@ -5360,6 +5594,23 @@
             durationEl.textContent = SakiI18n.t('无法播放录音');
           }
         });
+      } else if (musicShareSegments) {
+        const onlyMusic = musicShareSegments.length === 1 && musicShareSegments[0].type === 'music';
+        if (onlyMusic) {
+          bubble.classList.add('bubble-music');
+        } else {
+          // 与普通文字混排：保留普通气泡样式，文字与卡片按序混排
+          bubble.setAttribute('data-furigana-output', '');
+        }
+        musicShareSegments.forEach(segment => {
+          if (segment.type === 'music') {
+            appendMusicShareCard(bubble, segment.info);
+          } else if (SakiSafeChat && typeof SakiSafeChat.appendProse === 'function') {
+            SakiSafeChat.appendProse(bubble, segment.text, {onAgent: url => triggerAgent(url)});
+          } else {
+            bubble.appendChild(document.createTextNode(segment.text));
+          }
+        });
       } else if (transferInfo) {
         bubble.classList.add('bubble-transfer');
         const card = document.createElement('div');
@@ -6192,32 +6443,56 @@
 
     async function sendMessage() {
         if (btn.disabled) return;
-        let originalText = input.value.trim();
+        const draftBeforeSend = input.value;
+        let originalText = draftBeforeSend.trim();
         if (!originalText) return;
+
+        const clearSentDraft = () => {
+            if (input.value === draftBeforeSend) {
+                input.value = '';
+                if (typeof autoResizeTextarea === 'function') {
+                    autoResizeTextarea(input, MESSAGE_INPUT_MAX_HEIGHT, MESSAGE_INPUT_MIN_HEIGHT);
+                } else {
+                    input.style.height = 'auto';
+                }
+                pendingUserTransSource = null;
+            }
+        };
 
         // 【Agent】检测 [STOP] 指令 —— 拦截并停止 agent
         if (/\[STOP\]/i.test(originalText)) {
-            input.value = '';
             btn.disabled = true; btn.textContent = SakiI18n.t("停止中…");
             try {
-                await fetch('/api/agent/stop', {
+                const stopResponse = await fetch('/api/agent/stop', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ user_id: currentUserId })
                 });
+                if (!stopResponse.ok) throw new Error('Agent stop failed: HTTP ' + stopResponse.status);
+                clearSentDraft();
+                pendingFailedDelivery = null;
                 renderSystemMessage(SakiI18n.t('已发送停止请求。'));
                 agentIsRunning = false;
                 agentIsWaiting = false;
                 if (agentPollTimer) { clearInterval(agentPollTimer); agentPollTimer = null; }
                 updateAgentUI();
-            } catch (e) { console.error('[Agent] STOP failed:', e); }
-            btn.disabled = false; btn.textContent = SakiI18n.t('发送');
+            } catch (e) {
+                console.error('[Agent] STOP failed:', e);
+                renderMessageGroup({
+                    content: input.value === draftBeforeSend
+                        ? SakiI18n.t('[消息发送失败，内容已保留在输入框，请稍后重试]')
+                        : SakiI18n.t('[消息发送失败，请稍后重试]'),
+                    role: 'assistant',
+                    timestamp: new Date()
+                }, 'append');
+            } finally {
+                btn.disabled = false; btn.textContent = SakiI18n.t('发送');
+            }
             return;
         }
 
         // 【Agent】如果 agent 正在等待用户回复 → 把回复转给 agent（无论是否含网页指令），并跳过普通聊天
         if (agentIsWaiting) {
-            input.value = ''; input.style.height = 'auto';
             btn.disabled = true; btn.textContent = SakiI18n.t("发送中…");
             try {
                 // 写入 IPC + 存用户消息到 DB，唤醒等待中的 Agent 继续操作
@@ -6227,6 +6502,8 @@
                     body: JSON.stringify({ user_id: currentUserId, char_id: charId, message: originalText })
                 });
                 if (!agentReplyResponse.ok) throw new Error('Agent reply failed');
+                clearSentDraft();
+                pendingFailedDelivery = null;
                 // 若用户消息本身含网页指令，额外下发给 Agent 立即执行
                 if (hasWebCommands(originalText)) {
                     const tags = (originalText.match(/\[(?:CLICK_REF|CLICK|TYPE|GOTO):.+?\]|\[BACK\]|\[FINISH\]/gi) || []);
@@ -6236,33 +6513,90 @@
                         body: JSON.stringify({ user_id: currentUserId, char_id: charId, tags, source: 'user' })
                     });
                 }
-            } catch (e) { input.value = originalText; renderSystemMessage(SakiI18n.t('网页浏览已中断，请重新发起。')); await checkAgentState(); }
-            btn.disabled = false; btn.textContent = SakiI18n.t('发送');
-            await pollNewMessages();
+            } catch (e) {
+                renderSystemMessage(SakiI18n.t('网页浏览已中断，请重新发起。'));
+                await checkAgentState();
+            } finally {
+                btn.disabled = false; btn.textContent = SakiI18n.t('发送');
+                await pollNewMessages();
+            }
             return;
         }
 
         // 按钮变灰，提示正在抽取表情
         btn.disabled = true; btn.textContent = SakiI18n.t("处理中…");
 
-        // 检查是否由翻译输入框直发（未修改过译文）
+        // 检查是否由翻译输入框直发（未修改过译文），落库成功后再清空输入和原文关联
         const pendingSource = pendingUserTransSource;
-        pendingUserTransSource = null;
-        // 【新增】拦截并随机替换输入框里的 [表情]开心
-        originalText = await randomizeStickersInText(originalText);
+        const reusableDelivery = !isGroupMode && pendingFailedDelivery
+            && pendingFailedDelivery.draft === draftBeforeSend
+            ? pendingFailedDelivery
+            : null;
+        if (!reusableDelivery) pendingFailedDelivery = null;
+        try {
+            // 【新增】拦截并随机替换输入框里的 [表情]开心；单聊重试沿用上次消息保证 request_id 幂等
+            originalText = reusableDelivery
+                ? reusableDelivery.message
+                : await randomizeStickersInText(originalText);
+        } catch (e) {
+            console.error('[Sticker] randomize failed:', e);
+            renderMessageGroup({
+                content: input.value === draftBeforeSend
+                    ? SakiI18n.t('[消息发送失败，内容已保留在输入框，请稍后重试]')
+                    : SakiI18n.t('[消息发送失败，请稍后重试]'),
+                role: 'assistant',
+                timestamp: new Date()
+            }, 'append');
+            btn.disabled = false; btn.textContent = SakiI18n.t('发送');
+            return;
+        }
 
-        input.value = ''; input.style.height = 'auto';
         btn.textContent = SakiI18n.t("发送中…");
 
-      await sendChatContent(originalText, pendingSource);
+      await sendChatContent(originalText, pendingSource, () => {
+        pendingFailedDelivery = null;
+        clearSentDraft();
+      }, {
+        rethrowOnPersistFailure: false,
+        requestId: reusableDelivery ? reusableDelivery.requestId : null,
+        onPersistFailure: (error, info) => {
+          const status = info && info.status;
+          if (!isGroupMode && info && info.requestId && !(status >= 400 && status < 500)) {
+            pendingFailedDelivery = {
+              draft: draftBeforeSend,
+              message: originalText,
+              requestId: info.requestId
+            };
+          } else {
+            pendingFailedDelivery = null;
+          }
+        },
+        failureMessage: () => (
+          input.value === draftBeforeSend
+            ? SakiI18n.t('[消息发送失败，内容已保留在输入框，请稍后重试]')
+            : SakiI18n.t('[消息发送失败，请稍后重试]')
+        )
+      });
     }
 
     // Shared by text and image messages; onPersist closes the image editor only after saving.
-    async function sendChatContent(originalText, pendingSource = null, onPersist = null) {
+    async function sendChatContent(originalText, pendingSource = null, onPersist = null, options = null) {
       // User bubbles are rendered only by history polling after persistence.
       chatContainer.scrollTop = chatContainer.scrollHeight;
 
+      const rethrowOnPersistFailure = options && typeof options.rethrowOnPersistFailure === 'boolean'
+        ? options.rethrowOnPersistFailure
+        : Boolean(onPersist);
+      const onPersistFailure = options && typeof options.onPersistFailure === 'function'
+        ? options.onPersistFailure
+        : null;
+      const requestedDeliveryId = !isGroupMode && options && typeof options.requestId === 'string' && options.requestId
+        ? options.requestId
+        : null;
+
       let persistedUserId = null;
+      let persistRequestId = null;
+      let persistStatus = null;
       const generationUserContent = originalText;
       try {
           if (isBrowsingHistory && !(await returnToLatestMessages())) {
@@ -6273,8 +6607,11 @@
             ? `/api/group/${encodeURIComponent(currentId)}/messages`
             : `/api/${encodeURIComponent(charId)}/messages`;
           const delivery = {message: originalText};
-          if (!isGroupMode) delivery.request_id = Array.from(crypto.getRandomValues(new Uint8Array(16)),
-            byte => byte.toString(16).padStart(2, '0')).join('');
+          if (!isGroupMode) {
+            persistRequestId = requestedDeliveryId || Array.from(crypto.getRandomValues(new Uint8Array(16)),
+              byte => byte.toString(16).padStart(2, '0')).join('');
+            delivery.request_id = persistRequestId;
+          }
           const persist = () => fetchWithTimeout(persistEndpoint, {
             method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(delivery)
           });
@@ -6284,6 +6621,7 @@
             if (!delivery.request_id) throw networkError;
             persistRes = await persist();
           }
+          persistStatus = persistRes.status;
           const persistData = await persistRes.json();
           if (!persistRes.ok || persistData.user_id == null) {
             throw new Error(persistData.message || persistData.error || '消息落库失败');
@@ -6351,9 +6689,13 @@
           }
         } catch (e) { console.error(e);
           if (persistedUserId == null) {
-            if (onPersist) throw e; // Keep the editor, uploaded image and caption available for retry.
+            if (onPersistFailure) onPersistFailure(e, { requestId: persistRequestId, status: persistStatus });
+            if (rethrowOnPersistFailure) throw e; // Keep the editor, uploaded image and caption available for retry.
+            const failureText = typeof (options && options.failureMessage) === 'function'
+              ? options.failureMessage(e)
+              : (options && options.failureMessage) || SakiI18n.t('[消息发送失败，请稍后重试]');
             renderMessageGroup({
-              content: '[消息发送失败，请稍后重试]',
+              content: failureText,
               role: 'assistant',
               timestamp: new Date()
             }, 'append');
@@ -6373,6 +6715,8 @@
         }
         chatContainer.scrollTop = chatContainer.scrollHeight;
     }
+
+    let pendingFailedDelivery = null;
 
     // ==============================
     // 用户语音消息：长按录音 -> STT -> 自动发送
@@ -6400,7 +6744,12 @@
       voiceHoldBtn.style.display = voiceInputMode ? 'block' : 'none';
       voiceHoldBtn.textContent = SakiI18n.t('按住说话');
       voiceHoldBtn.classList.remove('recording', 'canceling', 'processing');
-      if (!voiceInputMode) hideVoiceLivePanel();
+      if (!voiceInputMode) {
+        hideVoiceLivePanel();
+        if (typeof autoResizeTextarea === 'function') {
+          autoResizeTextarea(input, MESSAGE_INPUT_MAX_HEIGHT, MESSAGE_INPUT_MIN_HEIGHT);
+        }
+      }
     }
 
     function preferredVoiceMimeType() {
@@ -7008,6 +7357,7 @@
           if ((input.value || input.value !== draftBeforeTranslation) && !confirm(SakiI18n.t('用翻译结果替换当前草稿？'))) return;
           input.value = result;
           pendingUserTransSource = txt;
+          if (typeof pendingFailedDelivery !== 'undefined') pendingFailedDelivery = null;
           autoResizeTextarea(input, MESSAGE_INPUT_MAX_HEIGHT, MESSAGE_INPUT_MIN_HEIGHT);
           if (transInput.value.trim() === txt) transInput.value = '';
           autoResizeTextarea(transInput, TRANS_INPUT_MAX_HEIGHT, TRANS_INPUT_MIN_HEIGHT);
@@ -7031,6 +7381,9 @@
     input.addEventListener('input', () => {
       if (pendingUserTransSource !== null) {
         pendingUserTransSource = null;
+      }
+      if (typeof pendingFailedDelivery !== 'undefined') {
+        pendingFailedDelivery = null;
       }
       autoResizeTextarea(input, MESSAGE_INPUT_MAX_HEIGHT, MESSAGE_INPUT_MIN_HEIGHT);
     });
@@ -8264,6 +8617,7 @@
     let quickPhrases = []; // 本地缓存
 
     const morePanel = document.getElementById('morePanel');
+    SakiMorePanelLayout.attach(morePanel);
     const stickerPanel = document.getElementById('stickerPanel');
 
     function isAnyPanelOpen() {
@@ -8301,6 +8655,7 @@
         if (input.value === original) {
           input.value = ''; input.style.height = 'auto';
           pendingUserTransSource = null;
+          if (typeof pendingFailedDelivery !== 'undefined') pendingFailedDelivery = null;
         }
       },
       canSend: () => !btn.disabled,
@@ -8315,7 +8670,7 @@
       getDraftSource: () => pendingUserTransSource,
       translationSettings: getSendTranslationSettings,
       translate: requestSendTranslation,
-      clearDraft: original => { if (input.value === original) { input.value = ''; input.style.height = 'auto'; pendingUserTransSource = null; } },
+      clearDraft: original => { if (input.value === original) { input.value = ''; input.style.height = 'auto'; pendingUserTransSource = null; if (typeof pendingFailedDelivery !== 'undefined') pendingFailedDelivery = null; } },
       canSend: () => !btn.disabled,
       lock: value => { btn.disabled = value; btn.textContent = SakiI18n.t(value ? '发送中…' : '发送'); },
       send: (message, onPersist, source) => sendChatContent(SakiMessageTags.canonical(message), source, onPersist)
@@ -8963,7 +9318,7 @@
         // 1. 移除旧的整组消息
         if (messageGroup) messageGroup.remove();
       } else {
-        alert(SakiI18n.t("重生成失败: ") + data.error);
+        alert(SakiI18n.t("重生成失败: ") + (data.message || data.error));
         if(messageGroup) {
           messageGroup.style.opacity = '1';
           messageGroup.style.cursor = 'default';

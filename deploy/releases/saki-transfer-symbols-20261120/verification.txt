@@ -1,0 +1,8 @@
+active
+active
+active
+PUBLIC_GUIDE_OK zh-CN
+PUBLIC_GUIDE_OK en
+PUBLIC_GUIDE_OK ja
+PUBLIC_ASSET_OK static/transfer-composer.js
+HASHES_OK 8 BACKUP_OK SERVICES_OK

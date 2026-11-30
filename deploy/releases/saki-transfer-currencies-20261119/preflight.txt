@@ -1,0 +1,13 @@
+........................................................................ [ 34%]
+........................................................................ [ 68%]
+........................................ [ 87%]
+...........................                                              [100%]
+211 passed, 32 subtests passed in 33.38s
+test_forum_task_owner_lifecycle_and_error_branches (test_security_boundaries.SecurityBoundaryTests.test_forum_task_owner_lifecycle_and_error_branches) ... ok
+test_user_resource_isolation_and_creation (test_security_boundaries.SecurityBoundaryTests.test_user_resource_isolation_and_creation) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 22.090s
+
+OK
+Release preflight failed: Command '['ssh', '-i', '/tmp/saki-release-ssh-nqetefpb/identity', '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'UserKnownHostsFile=/mnt/c/Users/96980/.ssh/known_hosts', '-o', 'ConnectTimeout=8', 'ubuntu@43.160.218.82', 'sudo -n /usr/bin/python3 -I -B -c \'\nimport hashlib, json\nfrom pathlib import Path\n\nroot = Path(\'"\'"\'/var/www/sakiglobal\'"\'"\')\nresult = {}\nfor name in json.load(__import__(\'"\'"\'sys\'"\'"\').stdin):\n    path = root / name\n    if not path.is_relative_to(root) or path.resolve() != path:\n        raise ValueError(\'"\'"\'Unexpected production path\'"\'"\')\n    if path.exists() and not path.is_file():\n        raise ValueError(\'"\'"\'Expected a regular production file\'"\'"\')\n    result[name] = hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None\nprint(json.dumps(result))\n\'']' timed out after 60 seconds

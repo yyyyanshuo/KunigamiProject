@@ -121,7 +121,9 @@ def profile_view():
 @views_bp.route("/guide")
 def guide_view():
     """Public getting-started guide. This page intentionally requires no login."""
-    return render_template("guide.html")
+    from services.legacy_memory import long_memory_frozen_since
+
+    return render_template("guide.html", long_frozen_since=long_memory_frozen_since())
 
 
 @views_bp.route("/terms")

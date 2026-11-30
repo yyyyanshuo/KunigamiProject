@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const context={window:{SakiI18n:{t:value=>value}}};vm.createContext(context);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../static/transfer-composer.js'),'utf8'),context);
+const format=context.window.SakiTransferComposer.formatTransferAmount;
+const cases={CNY:'¥88.00',USD:'$88.00',JPY:'88.00円',EUR:'€88.00',HKD:'HK$88.00',CAD:'CA$88.00',VND:'88.00₫',RUB:'88.00₽',MYR:'RM88.00',IDR:'Rp88.00',CHF:'88.00CHF',AED:'88.00AED',SAR:'88.00SAR',SEK:'88.00SEK',NOK:'88.00NOK',DKK:'88.00DKK','$':'$88.00','€':'€88.00','元':'88.00元','円':'88.00円','₽':'88.00₽','HK$':'HK$88.00','ABC':'88.00ABC'};
+for(const [currency,expected] of Object.entries(cases))assert.equal(format('88.00',currency),expected,currency);
+assert.equal(format('0.01','USD'),'$0.01');assert.equal(format('999999999.99','CNY'),'¥999999999.99');
+assert.equal(format('88','usd'),'$88');
+console.log('PASS: symbol placement, qualified dollar signs, custom signs/codes, fallback codes, decimals and boundaries');

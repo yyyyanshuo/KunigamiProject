@@ -1,4 +1,79 @@
 {
+  "下载 JSON": {
+    "zh-CN": "下载 JSON",
+    "en": "Download JSON",
+    "ja": "JSON をダウンロード"
+  },
+  "+ 添加里程碑": {
+    "zh-CN": "+ 添加里程碑",
+    "en": "+ Add milestone",
+    "ja": "＋ マイルストーンを追加"
+  },
+  "当前内容超出所选模型的上下文上限。请在角色记忆中精简里程碑，或换用支持更长上下文的模型。": {
+    "zh-CN": "当前内容超出所选模型的上下文上限。请在角色记忆中精简里程碑，或换用支持更长上下文的模型。",
+    "en": "This request exceeds the selected model’s context limit. Shorten your milestones in Character memory or switch to a model with a longer context window.",
+    "ja": "このリクエストは選択したモデルのコンテキスト上限を超えています。キャラクターの記憶でマイルストーンを短くするか、より長いコンテキストに対応したモデルに切り替えてください。"
+  },
+  "长期记忆已于 {date} 冻结": {
+    "zh-CN": "长期记忆已于 {date} 冻结",
+    "en": "Long-term memory frozen on {date}",
+    "ja": "長期記憶は {date} に凍結されました"
+  },
+  "里程碑": {
+    "zh-CN": "里程碑",
+    "en": "Milestones",
+    "ja": "マイルストーン"
+  },
+  "日期": {
+    "zh-CN": "日期",
+    "en": "Date",
+    "ja": "日付"
+  },
+  "内容": {
+    "zh-CN": "内容",
+    "en": "Content",
+    "ja": "内容"
+  },
+  "保存里程碑": {
+    "zh-CN": "保存里程碑",
+    "en": "Save milestone",
+    "ja": "マイルストーンを保存"
+  },
+  "清空表单": {
+    "zh-CN": "清空表单",
+    "en": "Clear form",
+    "ja": "フォームをクリア"
+  },
+  "复制到里程碑": {
+    "zh-CN": "复制到里程碑",
+    "en": "Copy to milestones",
+    "ja": "マイルストーンにコピー"
+  },
+  "删除这条里程碑？": {
+    "zh-CN": "删除这条里程碑？",
+    "en": "Delete this milestone?",
+    "ja": "このマイルストーンを削除しますか？"
+  },
+  "里程碑已更新": {
+    "zh-CN": "里程碑已更新",
+    "en": "Milestones updated",
+    "ja": "マイルストーンを更新しました"
+  },
+  "无法保存里程碑，请检查内容或刷新页面后重试。": {
+    "zh-CN": "无法保存里程碑，请检查内容或刷新页面后重试。",
+    "en": "Could not save the milestone. Check the entry or refresh and try again.",
+    "ja": "保存できませんでした。内容を確認するか、再読み込みしてお試しください。"
+  },
+  "请填写事件日期，并将内容整理到 240 字以内再保存。": {
+    "zh-CN": "请填写事件日期，并将内容整理到 240 字以内再保存。",
+    "en": "Enter the event date and shorten the entry to 240 characters before saving.",
+    "ja": "日付を入力し、240文字以内にまとめてから保存してください。"
+  },
+  "无法加载里程碑，请刷新页面后重试。": {
+    "zh-CN": "无法加载里程碑，请刷新页面后重试。",
+    "en": "Could not load milestones. Refresh and try again.",
+    "ja": "読み込めませんでした。再読み込みしてお試しください。"
+  },
   "朋友圈已更新，请刷新后重试。": {
     "zh-CN": "朋友圈已更新，请刷新后重试。",
     "en": "Moments has changed. Refresh and try again.",
@@ -9459,5 +9534,10 @@
   "备注（可选）": {"zh-CN": "备注（可选）", "en": "Note (optional)", "ja": "メモ（任意）"},
   "想对 TA 说些什么…": {"zh-CN": "想对 TA 说些什么…", "en": "What would you like to say…", "ja": "伝えたいことを入力…"},
   "识图附加提示词（本条朋友圈共用）": {"zh-CN": "识图附加提示词（本条朋友圈共用）", "en": "Image recognition instructions (shared across this post)", "ja": "画像認識の追加指示（この投稿で共通）"},
-  "只用于本条朋友圈中启用 AI 识图的图片，不作为正文发布。": {"zh-CN": "只用于本条朋友圈中启用 AI 识图的图片，不作为正文发布。", "en": "Used only for AI-recognized images in this post; not published as post text.", "ja": "この投稿でAI認識を使う画像にのみ適用され、本文には掲載されません。"}
+  "只用于本条朋友圈中启用 AI 识图的图片，不作为正文发布。": {"zh-CN": "只用于本条朋友圈中启用 AI 识图的图片，不作为正文发布。", "en": "Used only for AI-recognized images in this post; not published as post text.", "ja": "この投稿でAI認識を使う画像にのみ適用され、本文には掲載されません。"},
+  "其他币种（自填写）": {"zh-CN": "其他币种（自填写）", "en": "Other currency (custom)", "ja": "その他の通貨（手入力）"},
+  "自定义币种": {"zh-CN": "自定义币种", "en": "Custom currency", "ja": "通貨を手入力"},
+  "币种代码或货币符号，如 USD、元、€": {"zh-CN": "币种代码或货币符号，如 USD、元、€", "en": "Currency code or symbol, e.g. USD, ¥, €", "ja": "通貨コードや記号（USD、円、€など）"},
+  "[消息发送失败，请稍后重试]": {"zh-CN": "[消息发送失败，请稍后重试]", "en": "[Failed to send message. Please try again later.]", "ja": "[メッセージを送信できませんでした。しばらくしてから再試行してください]"},
+  "[消息发送失败，内容已保留在输入框，请稍后重试]": {"zh-CN": "[消息发送失败，内容已保留在输入框，请稍后重试]", "en": "[Failed to send message. Your text was kept in the input box; please try again later.]", "ja": "[メッセージを送信できませんでした。入力内容は入力欄に残っているため、しばらくしてから再試行してください]"}
 }

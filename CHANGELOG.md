@@ -7,6 +7,207 @@
 
 ## [Unreleased] - 未发布
 
+- 口袋版加入角色里程碑、本地单聊历史召回和记忆时间线，移除长期记忆与按周整理。[记录](docs/changes/CHG-20261130-003-pocket-memory-timeline.md)
+
+- 口袋版单聊可在聊天内总结和保存短期记忆，补齐特殊消息气泡分隔并收紧分享预览的可见区布局。[记录](docs/changes/CHG-20261130-002-pocket-inline-summary.md)
+
+- 口袋版修复首页遮挡，移除下线的关注弹窗，记忆整理提醒改为页内显示并可按日收起。[记录](docs/changes/CHG-20261130-001-pocket-home-overlay.md)
+
+- 单聊和群聊的角色回复会自动分隔紧贴正文的表情、语音、图片等特殊消息。[记录](docs/changes/CHG-20261126-003-special-message-bubbles.md)
+
+- 将旧站的「呆猫八条」和「线条小狗」迁入花期的聊天表情包列表。[记录](docs/changes/CHG-20261126-002-official-stickers.md)
+
+- 修复记忆整理把模型服务错误误判为输出格式错误并重复请求的问题。[记录](docs/changes/CHG-20261126-001-memory-provider-errors.md)
+
+- 口袋版区分静态标签与可点击控件，群开关支持整行点击，无未读时隐藏全部已读，并复查受影响交互。[记录](docs/changes/CHG-20261122-008-pocket-affordance-review.md)
+
+- 口袋版按审核反馈排查页面功能，修复新建提示不可见、底栏遮挡、弹窗兼容、关注检查卡住及联系人刷新干扰点击；补73项浏览器、169处命中与官方模拟器验收记录。[记录](docs/changes/CHG-20261122-007-pocket-functional-review.md)
+
+- 口袋版分享图片姓名改为相对整张图片居中，平衡两侧按钮占位。[记录](docs/changes/CHG-20261122-006-pocket-export-name-center.md)
+
+- 口袋版修正分享图头部单行按钮，增加切页绘制保护和图标固有尺寸约束，并以延迟样式生效验证。[记录](docs/changes/CHG-20261122-005-pocket-capture-header-and-paint.md)
+
+- 口袋版修复切页样式闪烁与失败重试，调整个人页、角色资料、聊天搜索／导出及三语文档排版，深睡眠简化为手动开关。[记录](docs/changes/CHG-20261122-004-pocket-page-layout-fixes.md)
+
+- 口袋版按小红书 Skill 1.11.1 生成提交 ZIP，修复启动首屏、移除正式包开发预览入口并完成离线资源校验。[记录](docs/changes/CHG-20261122-003-pocket-submission-package.md)
+
+- 口袋版所有角色年龄＋1，以及4点后提醒的手动分层记忆整理、额度确认、深睡眠参与和暂停续整。[记录](docs/changes/CHG-20261122-002-pocket-age-and-manual-maintenance.md)
+
+- 口袋版页面入口复查、朋友圈／表情三语及转账类型显示修复，图片清理确认丢失保护。[记录](docs/changes/CHG-20261122-001-pocket-controls-and-language-review.md)
+
+- 口袋版共享图片手动检查、引用保护与失败重试。[记录](docs/changes/CHG-20261121-021-pocket-shared-image-cleanup.md)
+
+- 口袋版普通系统提示词逐块闭合及原NONE／文字状态格式。[记录](docs/changes/CHG-20261121-020-pocket-normal-prompt-parity.md)
+
+- 口袋版完整聊天资料超限提示自行整理，保留原消息重试。[记录](docs/changes/CHG-20261121-019-pocket-complete-required-context.md)
+
+- 口袋版原三语界面资源及本机语言选择，保护用户原文。[记录](docs/changes/CHG-20261121-018-pocket-interface-languages.md)
+
+- 口袋版原线上／线下特殊格式提示补齐。[记录](docs/changes/CHG-20261121-017-pocket-mode-message-guidance.md)
+
+- 口袋版原API日志位置改本机平台调用记录，不保存对话正文。[记录](docs/changes/CHG-20261121-016-pocket-local-ai-call-records.md)
+
+- 口袋版原协议隐私页面、三语数据说明及本机阅读记录。[记录](docs/changes/CHG-20261121-015-pocket-legal-information.md)
+
+- 口袋版容器窗口安全区与原生按钮避让。[记录](docs/changes/CHG-20261121-014-pocket-container-window-layout.md)
+
+- 口袋版原论坛内容展示与安全提示。[记录](docs/changes/CHG-20261121-013-pocket-forum-safety-display.md)
+
+- 口袋版普通聊天语言与时间上下文。[记录](docs/changes/CHG-20261121-012-pocket-prompt-context.md)
+
+- 口袋版原普通聊天短句、斜杠格式与线上括号规则。[记录](docs/changes/CHG-20261121-011-pocket-reply-format.md)
+
+- 口袋版普通聊天提示词差异与容量核对。[记录](docs/changes/CHG-20261121-010-pocket-prompt-parity-audit.md)
+
+- 口袋版原聊天发送／阅读翻译、原句缓存及图片／虚拟转账配文翻译。[记录](docs/changes/CHG-20261121-009-pocket-chat-translations.md)
+
+- 口袋版删除角色后的明确关系关联清理。[记录](docs/changes/CHG-20261121-008-pocket-delete-related-relationships.md)
+
+- 口袋版原128字符角色群ID与派生存档键。[记录](docs/changes/CHG-20261121-007-pocket-long-resource-ids.md)
+
+- 口袋版原群转向成员集合与用户在场。[记录](docs/changes/CHG-20261121-006-pocket-group-redirection-parity.md)
+
+- 口袋版接回原手动睡前日记维护审核，完整本人资料容量检查、keep/change与资料动作校验及THOUGHTS正文；错误结果不保存，不恢复自动任务。[记录](docs/changes/CHG-20261121-005-pocket-manual-diary-review.md)
+
+- 口袋版恢复前台底部已显示消息的已读边界，持久阅读快照支持联系人页恢复，避免未显示新消息和重建会话被误标已读。[记录](docs/changes/CHG-20261121-004-pocket-displayed-read-boundary.md)
+
+- 口袋版恢复原朋友圈阅读与发送前翻译，复用原提示词、译文来源缓存及只重试保存；译文不改原文，发送结果只填草稿。[记录](docs/changes/CHG-20261121-003-pocket-moments-translations.md)
+
+- 口袋版接回原朋友圈@角色菜单与作者头像资料导航，保留资料往返的筛选、加载数量、滚动和个人草稿。[记录](docs/changes/CHG-20261121-002-pocket-moments-mentions-navigation.md)
+
+- 口袋版接回朋友圈角色动态／评论来源记忆与重新记忆，保存失败可独立重试、不重复调用AI；单聊总结保留来源。[记录](docs/changes/CHG-20261121-001-pocket-moments-memory.md)
+
+- 口袋版恢复朋友圈指定角色评论／回复和评论重新生成，稳定目标快照、只重试保存及可见范围／睡眠保护。[记录](docs/changes/CHG-20261120-013-pocket-moments-selected-replies.md)
+
+- 口袋版恢复原“让角色发”与角色动态重新生成，接原任务／可见范围、本人已保存短中期素材和只重试保存；无后台互动，记忆写回等继续待接。[记录](docs/changes/CHG-20261120-012-pocket-moments-role-post.md)
+
+- 口袋版朋友圈接原多图预览、手填描述和九宫格，支持图片单发；平台原图／小预览先保存后发布，失败复用和去重，原图改页内查看。[记录](docs/changes/CHG-20261120-011-pocket-moments-local-images.md)
+
+- 口袋版接回原朋友圈文字页、可见范围与评论操作，发布后独立手动触发亲密度互动，失败保留重试及去重；图片、角色发帖和记忆等继续待接。[记录](docs/changes/CHG-20261120-010-pocket-original-moments-text-round.md)
+
+- 口袋版接回聊天移动／探索及原三语位置指令，地图与资料动作一次保存、失败可独立重试，旧地图基线阻止迟到操作。[记录](docs/changes/CHG-20261120-009-pocket-world-chat-actions.md)
+
+- 口袋版接回原世界地图画布、地点／认知／批量移动弹窗和手动移动；离线手填时区，保留资料草稿，移除天气与定时刷新。[记录](docs/changes/CHG-20261120-008-pocket-original-world-page.md)
+
+- 口袋版新增世界页本地状态接口，保留手动移动、认知、时区及单聊模式规则；批量移动原子保存，地图界面尚待接入。[记录](docs/changes/CHG-20261120-007-pocket-world-local-state.md)
+
+- 口袋版接通原聊天记录图片预览、隐藏姓名与分张PNG；原下载改平台相册，图片复制入口改发小红书，失败保留预览及确认进度。[记录](docs/changes/CHG-20261120-006-pocket-record-image-export.md)
+
+
+
+- 口袋版接回原虚拟转账发送、币种、卡片及领取／退回，源卡片与处理消息采用单一历史清单发布；确认丢失重试去重。[记录](docs/changes/CHG-20261120-004-pocket-virtual-transfers.md)
+
+- 口袋版接通原本地表情上传、喜欢、搜索、发送及详情，编辑名称转稳定ID并恢复转发记录的媒体显示；公共表情包改本地库。[记录](docs/changes/CHG-20261120-003-pocket-local-stickers.md)
+
+- 口袋版接通原聊天图片的手填描述、配文位置与预览、平台文件保存、原气泡及详情；发送确认丢失重试去重，文件回收暂保守保留。[记录](docs/changes/CHG-20261120-002-pocket-chat-images.md)
+
+- 口袋版接回原人设与关系描述增删改重写、LOCK保护和完整三语维护协议；原文精确匹配与不完整上下文重写拦截，手动草稿保存增加冲突保护。[记录](docs/changes/CHG-20261120-001-pocket-document-actions.md)
+
+- 口袋版接回原亲密度／心情／单聊模式／关系指数与计划增删改，同轮资料及转向原子保存，失败可无AI重试并保护手动新资料。[记录](docs/changes/CHG-20261119-036-pocket-state-plan-actions.md)
+
+- 口袋版迁入原使用文档页、离线三语目录搜索与返回保留草稿；反馈邮箱按平台约束改为选中文字手动复制。[记录](docs/changes/CHG-20261119-035-pocket-guide-feedback.md)
+
+- 口袋版迁入原五色主题与全局默认背景，恢复预览／保存、上传即保存、删除草稿及专属背景优先级。[记录](docs/changes/CHG-20261119-034-pocket-theme-global-background.md)
+
+- 口袋版迁入原“我的”基础资料、用户头像及全局人设，接后缀／时区／默认语言和资料入口；其他个人页模块继续按清单搬。[记录](docs/changes/CHG-20261119-033-pocket-user-profile.md)
+
+- 口袋版接回原头像双击拍一拍、居中事件行和菜单，保留原后缀、单双击区分与防重复规则。[记录](docs/changes/CHG-20261119-032-pocket-tickle.md)
+
+- 口袋版照搬角色／群头像与专属背景控件，接平台持久文件、跨页显示及失败保护清理。[记录](docs/changes/CHG-20261119-031-pocket-local-images.md)
+
+- 口袋版恢复原手动群整理与带来源个人分发，新增多成员目录原子发布；个人单聊重总结保留群事件。[记录](docs/changes/CHG-20261119-030-pocket-group-memory-distribution.md)
+
+- 口袋版迁入原群设置与共享记忆编辑，保留用户在场情境并接手动一轮互聊，去掉定时主动任务；本块完成后按要求停止。[记录](docs/changes/CHG-20261119-029-pocket-group-settings-manual-round.md)
+
+- 口袋版原人设生成与预览。[记录](docs/changes/CHG-20261119-026-pocket-persona-ai.md)
+
+- 口袋版手动记忆重新总结与重写。[记录](docs/changes/CHG-20261119-027-pocket-memory-ai.md)
+
+- 口袋版双向关系AI预览应用。[记录](docs/changes/CHG-20261119-028-pocket-relation-ai.md)
+
+- 口袋版接回双向关系草稿跨页／重开恢复、无效JSON及半填卡片保留、原修改圆点；正式保存原子清除缓存。[记录](docs/changes/CHG-20261119-025-pocket-relationship-draft-cache.md)
+
+- 口袋版迁入原手动日程：无时间／日期列表、JSON、复制及原子保存同步，接当前角色计划上下文，不自动执行。[记录](docs/changes/CHG-20261119-024-pocket-manual-schedules.md)
+
+- 口袋版接回关系他人视角、双向卡片／JSON编辑、来源角色选择及全部关系原子保存，保护并发草稿和对方其他关系。[记录](docs/changes/CHG-20261119-023-pocket-relationship-perspectives.md)
+
+- 口袋版恢复亲密度原控件与存档：它控制用户朋友圈互动概率，不随自动任务移除。[记录](docs/changes/CHG-20261119-022-pocket-retain-intimacy.md)
+
+- 口袋版迁入原角色状态区的单聊模式、时区和深睡眠，以及关系我的视角手动卡片；自动概率指数按用户选择暂时隐藏。[记录](docs/changes/CHG-20261119-021-pocket-role-status-relations.md)
+
+
+- 口袋版接入关注后使用、每次启动的免费及完整版购买说明、平台缓存与一次旧存档迁移；新增三语入门说明。[记录](docs/changes/CHG-20261119-019-pocket-platform-entry-storage.md)
+
+- QQ 音乐分享按“/”气泡位渲染：分享段所在气泡显示为分享卡片（卡片绿），同组其他气泡保持原气泡色；歌手段内斜杠不再拆段（AC/DC 完整）。[记录](docs/changes/CHG-20261119-018-qq-music-bubble-slots.md)
+
+- 口袋版恢复原群聊随机回应、@所有人顺序及睡眠点名回退，固定每轮名单防重复。[记录](docs/changes/CHG-20261119-017-pocket-group-responders.md)
+
+- 口袋版删除数据清理完成后释放角色／群ID，保留失败占位并防止旧清理误删复用ID的新记录。[记录](docs/changes/CHG-20261119-016-pocket-deleted-id-reuse.md)
+
+- QQ 音乐分享与普通文字混排（“/”或换行分隔）时自动识别并内联为分享卡片，多歌手卡片歌手行完整换行展示，混排消息同样注入歌词。[记录](docs/changes/CHG-20261119-015-qq-music-mixed-share.md)
+
+- 口袋版迁入原角色资料页首批：元数据、LOCK人设、手动三层记忆与删除；补整层保存冲突保护。[记录](docs/changes/CHG-20261119-012-pocket-original-role-page.md)
+
+- 口袋版批量恢复安全注音、撤回与原菜单、系统及旧失败显示、姓名宽度和输入视口监听。[记录](docs/changes/CHG-20261119-014-pocket-safe-display-compatibility.md)
+
+- QQ 音乐分享改为纯 `MUSIC_SHARE` 标签存储（不再附带原始文案），前端同时兼容识别已入库的旧分享原文消息，渲染同款卡片并照常注入歌词。[记录](docs/changes/CHG-20261119-011-qq-music-tag-only.md)
+
+- 口袋版接通备注显示搜索、多目标内部转发、失败安全重试及原CHATLOG卡片展开。[记录](docs/changes/CHG-20261119-010-pocket-remarks-forwarding.md)
+
+- 口袋版批量恢复文字记录原格式、其他会话未读、日期语言、睡眠确认，并保留删除角色后的空群及记录。[记录](docs/changes/CHG-20261119-009-pocket-records-contacts-batch.md)
+
+- 口袋版恢复发送按钮阶段反馈，区分保存失败与列表刷新失败，防止误导重发。[记录](docs/changes/CHG-20261119-008-pocket-send-feedback.md)
+
+- 口袋版接通向下追加历史，读到末尾退出浏览模式，补删除空档与过期分页保护。[记录](docs/changes/CHG-20261119-007-pocket-forward-history.md)
+
+- 口袋版恢复搜索关键词与定位高亮，接上翻自动加载及过期分页保护；向下自动追加仍待搬。[记录](docs/changes/CHG-20261119-013-pocket-search-highlight-history.md)
+
+- 聊天页识别 QQ 音乐分享文案并显示为专属分享卡片（可点开原链接），发送时自动抓取歌词注入角色上下文；单聊群聊均生效，抓取失败时仅注入歌曲信息。[记录](docs/changes/CHG-20261119-006-qq-music-share-bubble.md)
+
+- 口袋版恢复Shift／触摸长按范围选择，补触摸去重与离页清理，并按原版保留多选时输入区。[记录](docs/changes/CHG-20261119-005-pocket-range-selection.md)
+
+- 口袋版恢复原常用语面板过渡、控件与保存反馈，以及单条删除动画和日期清理。[记录](docs/changes/CHG-20261119-004-pocket-panels-delete-animation.md)
+
+- 口袋版恢复单聊重新生成图标，成功后替换正文、失败保留原回复，防止并发覆盖。[记录](docs/changes/CHG-20261119-003-pocket-regenerate.md)
+
+- 口袋版恢复原错误气泡及失败专用重试，复用用户消息并避免重复群成员回复；普通重新生成仍待搬。[记录](docs/changes/CHG-20261119-002-pocket-generation-retry.md)
+
+- 口袋版恢复联系人时间、群标题及@交互、原输入高度与常用语处理；标记页面依赖，使用时长提醒按授权不保留。[记录](docs/changes/CHG-20261119-001-pocket-original-interactions.md)
+
+- 审计口袋版联系人／聊天与原版的100项差异，明确改动、删除、待搬及待决策；本轮仅文档。[记录](docs/changes/CHG-20261118-016-pocket-difference-audit.md)
+
+- 口袋版补齐原THOUGHTS前置解析、黄色内心独白卡片及展开弹窗，块内斜杠不拆普通气泡。[记录](docs/changes/CHG-20261118-015-pocket-thoughts-card.md)
+
+- 口袋版直接迁移原斜杠分割代码，补齐原编辑弹窗、单条及多选删除，建立逐行来源索引；未发布。[记录](docs/changes/CHG-20261118-014-pocket-original-message-port.md)
+
+- 口袋版移除自行添加的消息姓名日期行，按原版恢复日期分隔、气泡下方时间及复制图标。[记录](docs/changes/CHG-20261118-013-pocket-message-structure.md)
+
+
+- 口袋版长气泡恢复原版头像宽度留白，移除每条用户消息下的常驻重试按钮。[记录](docs/changes/CHG-20261118-012-pocket-bubble-spacing.md)
+
+- 口袋版聊天接入全历史搜索、按日期定位、消息复制与多选文字记录导出；未发布。[记录](docs/changes/CHG-20261118-011-pocket-chat-history-tools.md)
+
+
+
+- 口袋版恢复原版在线／睡眠状态显示，睡前日记常用语改用原版三语触发提示词。[记录](docs/changes/CHG-20261118-010-pocket-status-diary.md)
+
+- 口袋版沿用原版聊天布局，接入基础文字流程、常用语和平台AI适配代码；P02仍在迁移，未发布。[记录](docs/changes/CHG-20261118-009-pocket-original-chat.md)
+
+- 按原版模板直接适配口袋版联系人页面，接入本地新建、搜索、批量操作与删除；未发布，平台验收待完成。[记录](docs/changes/CHG-20261118-008-pocket-original-contacts.md)
+
+- 按用户要求删除口袋版联系人开发前端，保留业务模块，前端改由用户找 Kimi 生成。[记录](docs/changes/CHG-20261118-007-remove-pocket-contact-ui.md)
+
+- 清理口袋版旧前端交接安排，统一由 Codex 实现并使用中性参考材料名称。[记录](docs/changes/CHG-20261118-006-pocket-implementation-owner.md)
+
+- 口袋版新增联系人开发页面及批量置顶、已读、深睡眠接口；P01仍在实现，未发布。[变更记录](docs/changes/CHG-20261118-005-pocket-contacts-preview.md)
+
+- 口袋版测试改用已校验的 Linux Node，修复当前 WSL 无法启动 Windows node.exe 的运行阻塞。[记录](docs/changes/CHG-20261118-004-pocket-linux-node.md)
+
+- 口袋版新增手填ID的角色／群聊创建接口及冲突校验；未发布，运行验证待完成。[变更记录](docs/changes/CHG-20261118-003-pocket-contact-create.md)
+
+- 建立口袋版逐页功能对照及进度台账，完成联系人首轮盘点；仅设计记录，未发布。[变更记录](docs/changes/CHG-20261118-002-pocket-page-parity.md)
+
+
 - 新增统一发布前检查，校验离线回归、发布包及生产基线。[A12 变更记录](docs/changes/CHG-20261115-003-release-preflight.md)
 
 - 降低单聊和群聊历史接口的消息总数及边界统计成本。[A14 性能测量](docs/changes/CHG-20261115-002-chat-history-cost.md)
@@ -92,6 +293,39 @@
   - **长期记忆时间算法修正**: 重构 `parse_week_key_to_dates`，将 `WeekN` 的排序基准点修正为该周真实的**周日 23:59**（或月底），显著提升了时间线的逻辑严密性。
 - **群聊系统增强**:
   - 修复了群聊接口 `group_chat` 未能正确包含全局格式规范（Global Format）的问题。
+
+## 2026-11-30 · 聊天发送失败保留输入框（已上线并验收）
+
+- 花期聊天发送消息在落库失败、表情处理异常或 Agent 停止/回复失败时，将未发送内容及未修改译文的原文关联保留在输入框，并补齐单聊重试幂等保护。[记录](docs/changes/CHG-20261130-004-chat-send-failure-keep-input.md)
+
+## 2026-11-26 · 下载长期记忆档案
+
+- 可在长期记忆冻结提示旁下载角色的旧档原始 JSON。[记录](docs/changes/CHG-20261126-011-long-memory-download.md)
+
+## 2026-11-26 · 里程碑卡片与冻结提示
+
+- 里程碑采用与其他记忆一致的折叠卡片和编辑模式，长期记忆的冻结日期显示在卡片内。[记录](docs/changes/CHG-20261126-010-milestone-memory-card.md)
+
+## 2026-11-26 · 统一记忆时间线与睡前日记修复
+
+- 修复跨日重试睡前日记时误用执行日短期记忆的问题。[记录](docs/changes/CHG-20261126-009-bedtime-diary-milestone-write.md)
+- 里程碑与召回记录按日期并入角色的统一记忆时间线。[记录](docs/changes/CHG-20261126-008-unified-memory-timeline.md)
+
+## 2026-11-26 · 角色里程碑与历史召回
+
+- 新增角色里程碑。睡前日记可记录重大事件，用户可在记忆页维护。[记录](docs/changes/CHG-20261126-004-character-milestones.md)
+- 私聊可从更早的中期、短期记忆和聊天中找回相关内容。[记录](docs/changes/CHG-20261126-005-direct-chat-history-recall.md)
+- 旧长期记忆冻结为只读档案，可复制内容到里程碑。[记录](docs/changes/CHG-20261126-006-long-memory-freeze.md)
+- 模型明确拒绝超出上下文上限的请求时，提示精简里程碑或更换模型。[记录](docs/changes/CHG-20261126-007-milestone-context-limit.md)
+
+## 2026-11-20 · 转账翻译栏与币种符号（已上线并验收）
+
+- 修复转账附言翻译栏，复用图片编辑器的紧凑圆角输入框和黄色翻译按钮。[变更记录](docs/changes/CHG-20261120-005-transfer-translation-style.md)
+- 常用转账币种改用符号并适配金额前后位置，旧转账写法保持兼容。[变更记录](docs/changes/CHG-20261120-006-transfer-currency-symbols.md)
+
+## 2026-11-19 · 转账面板与币种（已上线并验收）
+
+- 聊天扩展面板保持按钮大小并自动换行增高；转账增加30种带本地化名称的币种和自定义输入。[变更记录](docs/changes/CHG-20261119-020-transfer-panel-currencies.md)
 
 ## 2026-11-18 · 转账与识图提示词（已上线并验收）
 

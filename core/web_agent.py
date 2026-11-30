@@ -75,9 +75,14 @@ def validate_url(value):
     return value
 
 
-def enqueue(data_root, *, user_id, char_id, url, cookie, ui_language, output_language):
+def enqueue(data_root, *, user_id, char_id, url, cookie, ui_language, output_language,
+            task='browse'):
     uid = int(user_id)
-    if uid <= 0 or not re.fullmatch(r'[A-Za-z0-9_]+', str(char_id)) or not cookie:
+    if task == 'extract_lyrics':
+        # 系统后台任务：不带用户浏览器会话，也不需要角色上下文。
+        if not re.fullmatch(r'[A-Za-z0-9_]+', str(char_id)):
+            raise ValueError('invalid_job')
+    elif uid <= 0 or not re.fullmatch(r'[A-Za-z0-9_]+', str(char_id)) or not cookie:
         raise ValueError('invalid_job')
     validate_url(url)
     root = runtime_root(data_root)
@@ -89,13 +94,16 @@ def enqueue(data_root, *, user_id, char_id, url, cookie, ui_language, output_lan
             raise AgentBusy()
         job = {'id': uuid.uuid4().hex, 'created': time.time(), 'user_id': uid,
                'char_id': char_id, 'url': url, 'cookie': cookie,
-               'ui_language': ui_language, 'output_language': output_language}
+               'ui_language': ui_language, 'output_language': output_language,
+               'task': task if task == 'extract_lyrics' else 'browse'}
         user_root = Path(data_root) / 'users' / str(uid)
         (user_root / 'agent_input.json').unlink(missing_ok=True)
-        atomic_json(user_root / 'agent_state.json', {
-            'running': True, 'char_id': char_id, 'status': 'queued', 'question': '',
-            'job_id': job['id'], 'last_activity': time.time(),
-        })
+        if job['task'] != 'extract_lyrics':
+            # 后台歌词抽取不触碰用户 agent 状态，避免前端误显示“浏览中”。
+            atomic_json(user_root / 'agent_state.json', {
+                'running': True, 'char_id': char_id, 'status': 'queued', 'question': '',
+                'job_id': job['id'], 'last_activity': time.time(),
+            })
         try:
             atomic_json(root / 'pending.json', job)
         except Exception:
@@ -123,14 +131,15 @@ def take_job(root):
 def finish_job(data_root, root, job, status='stopped'):
     with slot_lock(root):
         uid = job.get('user_id')
-        from core.account_lifecycle import pending
-        if isinstance(uid, int) and uid > 0 and not pending(uid, data_root):
-            folder = Path(data_root) / 'users' / str(uid)
-            atomic_json(folder / 'agent_state.json', {
-                'running': False, 'status': status, 'char_id': job.get('char_id', ''),
-                'question': '', 'last_activity': time.time(),
-            })
-            (folder / 'agent_input.json').unlink(missing_ok=True)
+        if job.get('task') != 'extract_lyrics':
+            from core.account_lifecycle import pending
+            if isinstance(uid, int) and uid > 0 and not pending(uid, data_root):
+                folder = Path(data_root) / 'users' / str(uid)
+                atomic_json(folder / 'agent_state.json', {
+                    'running': False, 'status': status, 'char_id': job.get('char_id', ''),
+                    'question': '', 'last_activity': time.time(),
+                })
+                (folder / 'agent_input.json').unlink(missing_ok=True)
         (Path(root) / 'active.json').unlink(missing_ok=True)
 
 def discard_account_jobs(data_root, uid):

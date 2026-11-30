@@ -1,0 +1,14 @@
+Result=success
+ExecMainStatus=0
+ActiveState=inactive
+SubState=dead
+Starting saki-transfer-symbols-release-20261120.service - /usr/bin/python3 -I -B /home/ubuntu/saki-releases/saki-transfer-symbols-20261120/install.py...
+PASS: symbol placement, qualified dollar signs, custom signs/codes, fallback codes, decimals and boundaries
+ISOLATED_PROBE_OK actual three-language pages; compact transfer translation classes; 30 currency notations and legacy USD accepted/returned without losing captions
+active
+active
+active
+RELEASE_OK public login and three guides; installed hashes match
+saki-transfer-symbols-release-20261120.service: Deactivated successfully.
+Finished saki-transfer-symbols-release-20261120.service - /usr/bin/python3 -I -B /home/ubuntu/saki-releases/saki-transfer-symbols-20261120/install.py.
+saki-transfer-symbols-release-20261120.service: Consumed 2.274s CPU time.

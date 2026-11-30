@@ -1,0 +1,18 @@
+批次：saki-transfer-currencies-20261119
+变更：CHG-20261119-020-transfer-panel-currencies
+状态：已发布、已验收
+验收时间（Asia/Shanghai）：2026-11-19T15:52:25+08:00
+站点：https://hellosaki.com
+发布包SHA-256：068fe6fa264493be9e53817bd8b19370a758666009d5b1d3646cb0dcc32a6477
+生产备份：/var/backups/sakiglobal/saki-transfer-currencies-20261119
+远程批次：/home/ubuntu/saki-releases/saki-transfer-currencies-20261119
+文件：manifest.json，共11个文件；保留线上原翻译及无关代码。
+预检：preflight-resume.txt，211 passed、32 subtests passed、2项隔离安全测试通过；包哈希及当前生产before哈希一致。
+实际包浏览器：browser-tests.txt，通过320/390/844px行数与48×48px按钮尺寸、30种币种的三语名称、自定义币种发送，以及原转账/识图/朋友圈交互回归。
+安装：install-result.txt，Result=success，ExecMainStatus=0；临时合成账号实际渲染三语聊天/指南、币种及动态布局检查通过；保留旧预设接口。
+独立公网验收：verification.txt，11个安装文件和备份哈希一致；中/日/英指南语言、章节与新增说明通过；3个实际公网JS/CSS哈希一致；三个服务active。
+重启：仅sakiglobal.service。定时任务和Agent服务未重启。
+回滚：未触发；安装器失败会恢复备份、删除新增文件并重启网页服务。
+先前阻塞：preflight.txt、preflight-retry.txt及receipt-blocked-attempt.txt记录SSH握手超时，期间无生产写入。本次连接恢复后完整重跑预检通过才上传安装；未跳过任何检查。
+数据边界：无生产用户数据迁移、密钥修改、真实模型或支付调用；手机布局使用浏览器视口模拟。
+包内变更文档为安装前快照，本回执与本地变更文档记录最终状态。

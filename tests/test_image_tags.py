@@ -9,6 +9,7 @@ from PIL import Image
 from services.image_tags import (
     build_image_tag,
     iter_image_tags,
+    join_message_bubbles,
     normalize_image_description,
     parse_image_tag_at,
     protect_image_tags,
@@ -34,6 +35,25 @@ def test_bubble_split_only_uses_slashes_outside_image_tags():
     text = f"前一条 / {COMPLEX_TAG} / 后一条"
 
     assert split_message_bubbles(text) == ["前一条", COMPLEX_TAG, "后一条"]
+
+
+def test_adjacent_special_messages_keep_their_payloads_and_get_own_bubbles():
+    parts = [
+        "先看 https://example.test/a/b", COMPLEX_TAG, "[STICKER]开心",
+        "这是语音", "[voice](甲/乙)(轻声 (A/B))",
+        "[FILE]report.v1.txt(A/B)", "[TRANSFER:100|A/B]",
+        '[MUSIC_SHARE:{"title":"A/B","url":"https://example.test/a/b"}]',
+        "[STICKER]official:pack:happy.gif", "晚点见",
+    ]
+    source = "".join(parts)
+    expected = split_message_bubbles(source, sticker_descriptions=["开心", "开心大笑"])
+    assert expected == parts
+    assert split_message_bubbles(join_message_bubbles(expected)) == expected
+
+
+def test_control_blocks_are_not_split_at_embedded_tags():
+    block = "[FORUM:title][voice](A/B)(tone)[/FORUM]"
+    assert split_message_bubbles(f"{block}[recall]后文") == [block, "[recall]", "后文"]
 
 
 def test_find_strip_and_protect_multiple_complex_tags():

@@ -1,0 +1,32 @@
+RELEASE RECEIPT — saki-qq-music-bubbles-20261119
+Date: 2026-11-19 (Asia/Shanghai)
+Server: ubuntu@43.160.218.82 (hellosaki.com)
+
+1. Preflight (workstation, WSL venv)
+   - check-release.py: PASS — offline core regression 211 passed + 32 subtests; payload SHA-256 verified for 5 files; production baseline matched via SSH (fresh before hashes from server).
+2. Upload & payload integrity (server)
+   - scp -r to /home/ubuntu/saki-releases/saki-qq-music-bubbles-20261119
+   - Remote re-hash vs manifest after: PAYLOAD_OK 5 files.
+3. Install
+   - sudo -n python3 install.py
+   - Backup: /var/backups/sakiglobal/saki-qq-music-bubbles-20261119 (prior hashes verified)
+   - Isolated probe: ISOLATED_PROBE_OK slash-artist whole, mixed rewrite, boundary, injection, imports, three guide locales
+   - systemctl restart sakiglobal.service sakiglobal-task.service (agent untouched)
+   - Health: RELEASE_OK public login and three guides; installed hashes match
+4. Post-install verification
+   - check-release.py --installed: PASS
+   - journalctl last 3 min (web + task): 0 error lines; all three services active
+   - Production functional check (venv):
+     rewrite('AC/DC《Back In Black》… @QQ音乐') keeps artist "AC/DC" intact
+     rewrite('蔡琴、苏芮《明天会更好》… @QQ音乐/おはよう！') -> inline tag + '/おはよう！' tail: PROD_OK
+   - Frontend flow (workstation Node, production-identical split/classify code, 6 real-text cases):
+     上线案例 -> [card bubble 5 artists][text bubble おはよう！]
+     前缀 -> [text][card]; AC/DC -> single [card AC/DC]
+     tag mixed -> [card][text]; tag with slash artist/title -> [text hi][card AC/DC 《N/A》][text yo]
+     non-share single segment -> plain text
+   - Render check: headless Chrome per chat.html styles (tmp/music_card_render.png):
+     card bubble keeps card green; sibling text bubbles keep user/character colors; groups of 1-3 bubbles as expected
+
+Not verified: end-to-end with a real account in live chat.
+5. Post-release doc sync
+   - CHG-20261119-018 final version (release section filled, status 已发布已验收) copied to production docs/changes/.

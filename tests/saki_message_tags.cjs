@@ -23,5 +23,7 @@ assert.equal(SakiMessageTags.canonical(old),canonical);
 assert.equal(SakiMessageTags.legacy(canonical),old);
 assert.deepEqual(KunigamiImageTags.splitBubbles(old+' / '+canonical),[old,canonical]);
 assert.equal(KunigamiImageTags.findAll(canonical)[0].path,'a/b(1).png');
+const protectedParts = ['plain', '[voice](A/B)(tone (A/B))', '[FILE]report.v1.txt(A/B)', '[TRANSFER:100|A/B]'];
+assert.deepEqual(KunigamiImageTags.splitBubbles(protectedParts.join('/')), protectedParts);
 assert.equal(SakiMessageTags.canonical('[constructor]'),'[constructor]');
 console.log('PASS browser protocol aliases, canonical output, balanced images and opaque descriptions');

@@ -1,0 +1,18 @@
+{
+  "services/qq_music.py": {
+    "before": "efb88db6ad2f6fc0bb6c5d55a908a909365e655f0a02d927728ad71290c9765c",
+    "after": "b2fbfd0c8c0840125d0d0dd55f7b552f74b69112ef86f16313d8b0f3e081ce29"
+  },
+  "templates/chat.html": {
+    "before": "89d021711d60c82fdbbdb506dfee63729c55f44595fa4b33be31c2a27feadb2f",
+    "after": "0ac56ccd4b9bfe096ea4b7bb1fe7f08b680ad9e47b326c022c7438fd8cd571cb"
+  },
+  "CHANGELOG.md": {
+    "before": "6069326f0ea7d1a4c8624435de04fc74505761c3744aa2af4a12e5a001b3ad50",
+    "after": "f9801a552f521f206c1712b047ec8f78861cb109d8761e953ba68210ab6eb291"
+  },
+  "docs/changes/CHG-20261119-015-qq-music-mixed-share.md": {
+    "before": null,
+    "after": "a845f2b93b4309934ae506e44b1f2de1374366a3a4dd37efa8451c0519394c4b"
+  }
+}

@@ -49,6 +49,7 @@ def process_user(db, day, uid):
     from core.context import set_background_user, clear_background_user
     from services.memory import update_short_memory_for_date, generate_medium_memory_for_date, generate_long_memory_for_week
     from services.memory_store import load_json_object
+    from services.legacy_memory import long_memory_frozen_since
 
     stamp = day.isoformat()
     owner = str(uid)
@@ -82,7 +83,7 @@ def process_user(db, day, uid):
             if not attempt(db, (stamp, owner, "daily", char), lambda: daily(char)):
                 ok = False
                 continue
-            if day.weekday() == 6:
+            if day.weekday() == 6 and not long_memory_frozen_since():
                 monday = (day - timedelta(days=6)).isoformat()
                 pending = db.execute("""SELECT 1 FROM work WHERE owner=? AND day BETWEEN ? AND ?
                     AND done=0 AND (kind='group' OR (kind='daily' AND entity=?)) LIMIT 1""",

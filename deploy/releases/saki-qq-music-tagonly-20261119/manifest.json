@@ -1,0 +1,30 @@
+{
+  "services/qq_music.py": {
+    "before": "7ebf0bab0cc61034c50af128bd7570d7b6406178132638c0e1b40faa7ba487ee",
+    "after": "efb88db6ad2f6fc0bb6c5d55a908a909365e655f0a02d927728ad71290c9765c"
+  },
+  "blueprints/chat.py": {
+    "before": "95c94532fab7e6001ee7d37770e2547115ebc7088da6fc1da6b2fedf9d26b0af",
+    "after": "95c94532fab7e6001ee7d37770e2547115ebc7088da6fc1da6b2fedf9d26b0af"
+  },
+  "blueprints/group.py": {
+    "before": "4b8afa54d470e8b7336525e248720a12806f5a7ab3cd856b2987260859914cfc",
+    "after": "4b8afa54d470e8b7336525e248720a12806f5a7ab3cd856b2987260859914cfc"
+  },
+  "templates/chat.html": {
+    "before": "bce2793d303701278f8c43effc44c64cee73197e430cfa7a72534249316c87a3",
+    "after": "89d021711d60c82fdbbdb506dfee63729c55f44595fa4b33be31c2a27feadb2f"
+  },
+  "CHANGELOG.md": {
+    "before": "b2f809e9d3897d8bc00ef8a249bbee5c293944fbe8bd20fc618abe42e58b2dfd",
+    "after": "6069326f0ea7d1a4c8624435de04fc74505761c3744aa2af4a12e5a001b3ad50"
+  },
+  "docs/changes/CHG-20261119-006-qq-music-share-bubble.md": {
+    "before": "b41cc0dc6d080e8247a8a3833f977889e7d5503e99ea444c98e7166824ba63c4",
+    "after": "eb8ac54d38bff518856ce47ab2da3ef0201cc7267abb6bda6294bc876999b3f6"
+  },
+  "docs/changes/CHG-20261119-011-qq-music-tag-only.md": {
+    "before": null,
+    "after": "4118af4c18a02bd81015e98ac76dff39fa8506f9d2a09e38bbba6d2eed081af3"
+  }
+}

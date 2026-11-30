@@ -1,0 +1,24 @@
+RELEASE RECEIPT — saki-qq-music-mixed-20261119
+Date: 2026-11-19 (Asia/Shanghai)
+Server: ubuntu@43.160.218.82 (hellosaki.com)
+
+1. Preflight (workstation, WSL venv)
+   - check-release.py: PASS — offline core regression 209 passed + 32 subtests; payload SHA-256 verified for 4 files; production baseline matched via SSH (before = tagonly batch after values, taken fresh from server).
+2. Upload & payload integrity (server)
+   - scp -r to /home/ubuntu/saki-releases/saki-qq-music-mixed-20261119
+   - Remote re-hash vs manifest after: PAYLOAD_OK 4 files.
+3. Install
+   - sudo -n python3 install.py
+   - Backup: /var/backups/sakiglobal/saki-qq-music-mixed-20261119 (prior hashes verified)
+   - Isolated probe: ISOLATED_PROBE_OK mixed rewrite, multi-artist, boundary, injection, imports, three guide locales
+   - systemctl restart sakiglobal.service sakiglobal-task.service (agent untouched)
+   - Health: RELEASE_OK public login and three guides; installed hashes match
+4. Post-install verification
+   - check-release.py --installed: PASS
+   - journalctl last 3 min (web + task): 0 error lines; all three services active
+   - Production functional check (venv):
+     rewrite('蔡琴、苏芮、甄妮、黄莺莺、齐秦《明天会更好》https://…jIGxk4UKquxX @QQ音乐/おはよう！')
+       -> '[MUSIC_SHARE:{"a": "蔡琴、苏芮、甄妮、黄莺莺、齐秦", "t": "明天会更好", "u": "…", "s": "qq"}]/おはよう！'
+     artist list intact (4 "、"), no @QQ音乐 remnant, mixed AI injection expands in place: MIXED_OK
+
+Not verified: end-to-end with a real account sending a mixed share message (card + character lyric reply in live chat).

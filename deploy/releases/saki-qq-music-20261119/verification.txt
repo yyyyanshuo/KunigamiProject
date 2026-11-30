@@ -1,0 +1,32 @@
+saki-qq-music-20261119 发布回执（Asia/Shanghai）
+
+## 批次
+- 变更：CHG-20261119-006 聊天页 QQ 音乐分享专属气泡与歌词上下文注入
+- 服务器：ubuntu@43.160.218.82（VM-0-10-ubuntu，hostname 已核验）
+- 服务状态（发布后）：sakiglobal.service / sakiglobal-task.service / sakiglobal-agent.service 均 active，NRestarts=0
+
+## 文件清单（13 个）
+blueprints/chat.py, blueprints/group.py, core/web_agent.py, run_agent.py,
+agent-test/agent_universal.js, services/prompt_builder.py, services/qq_music.py（新增）,
+templates/chat.html, templates/guide/zh-CN.html, templates/guide/ja.html, templates/guide/en.html,
+CHANGELOG.md, docs/changes/CHG-20261119-006-qq-music-share-bubble.md（新增）
+
+## 检查结果
+- 发布前：deploy/check-release.py 通过（离线核心回归 191 项、载荷 SHA-256、生产 before 基线一致）
+- 安装器：隔离探针通过（识别/标签往返/注入降级/三语指南标记），三服务重启后健康检查通过，公网登录页 200
+- 安装后：deploy/check-release.py --installed 通过（线上哈希与清单 after 一致）
+- 服务日志：发布后 3 分钟内无 error/traceback
+- 备份：/var/backups/sakiglobal/saki-qq-music-20261119（含 manifest.json 与 11 个被替换文件，属主 root、0700；chat.html 备份哈希 7bb98bff65ef3daf 与 before 一致）
+
+## 线上功能验收（合成数据，未用真实用户内容）
+- 生产 venv 直接调用 services/qq_music：示例分享链接解析出 songmid 0043gtZI0gBtlo，歌词接口返回 79 行《离不开》歌词，注入文本 1278 字符（含 [分享歌曲] 事实行与歌词正文），缓存写入 /var/lib/sakiglobal/music_shares.sqlite 正常
+- 三语指南公网验收：安装器按中/日/英 Accept-Language 核对 /guide 均含 id="chat-music-share" 及对应语言小节标题
+- 前端卡片渲染：发布前已在本地用与线上一致的 DOM/CSS 无头 Chrome 截图核对（左右气泡、长文本截断）
+
+## 发布前基线修正
+生产 templates/chat.html 较仓库 HEAD 多一处未入库热修（[voice] 正则去除 i 标志，大小写敏感）。
+本次已把该热修同步进工作区与发布包，未覆盖丢失；其余 10 个被替换文件与仓库 HEAD 一致。
+
+## 回滚
+sudo python3 /home/ubuntu/saki-releases/saki-qq-music-20261119/install.py 的异常分支已演示自动回滚逻辑；
+手动回滚：从 /var/backups/sakiglobal/saki-qq-music-20261119 恢复对应文件并 systemctl restart 三服务。

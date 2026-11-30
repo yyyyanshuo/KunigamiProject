@@ -217,6 +217,10 @@ def _process_single_user_weekly_rollovers(user_id):
 def run_all_weekly_rollovers(*, local_calendar_only=False):
     """【入口】按 user_id 遍历，为每个用户的每个角色执行周结（多用户并行）"""
     from app import list_all_user_ids
+    from services.legacy_memory import long_memory_frozen_since
+
+    if long_memory_frozen_since():
+        return
 
     print("⏰ [定时任务] 开始全员周结...")
 

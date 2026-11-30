@@ -25,7 +25,8 @@ const markup=section('<div id="transferActionModal"','<!-- 【新增】底部多
   });
   await page.goto('http://saki.test/');
   await page.evaluate(()=>{window.SakiI18n={t:key=>key};window.failSend=false;window.sent=[];window.incomingRequests=[];window.translationResult='Translated text';});
-  for(const file of ['image-tags.js','image-composer.js','vision-prompts.js','composer-viewport.js','transfer-composer.js'])await page.addScriptTag({path:path.join(root,'static',file)});
+  for(const file of ['image-tags.js','image-composer.js','vision-prompts.js','composer-viewport.js','more-panel-layout.js','transfer-composer.js'])await page.addScriptTag({path:path.join(root,'static',file)});
+  await page.evaluate(()=>SakiMorePanelLayout.attach(document.getElementById('morePanel')));
   await page.addScriptTag({content:`
    const input=document.getElementById('draft'),btn=document.getElementById('sendBtn');
    let activeTransferAction=null; const isGroupMode=false,charId='fixture',currentId='fixture';
@@ -46,16 +47,39 @@ const markup=section('<div id="transferActionModal"','<!-- 【新增】底部多
   `});
   await page.setViewportSize({width:320,height:568});
   await page.evaluate(()=>document.getElementById('morePanel').classList.add('open'));
-  await page.waitForFunction(()=>document.getElementById('morePanel').getBoundingClientRect().height>=131);
+  await page.waitForFunction(()=>Math.abs(document.getElementById('morePanel').offsetHeight-document.querySelector('#morePanel .more-panel-inner').offsetHeight)<=1);
   assert.equal(await page.locator('#morePanel .more-item').count(),6);
   const panelFits=await page.locator('#morePanel').evaluate(e=>Array.from(e.querySelectorAll('.more-item')).every(item=>{const b=item.getBoundingClientRect(),p=e.getBoundingClientRect();return b.left>=p.left&&b.right<=p.right&&b.bottom<=p.bottom;}));assert(panelFits);
+  for(const [width,rows] of [[390,2],[844,1],[320,2]]){
+   await page.setViewportSize({width,height:844});
+   await page.waitForFunction(()=>Math.abs(document.getElementById('morePanel').offsetHeight-document.querySelector('#morePanel .more-panel-inner').offsetHeight)<=1);
+   const measured=await page.locator('#morePanel .more-panel-inner').evaluate(e=>({rows:new Set(Array.from(e.children,c=>Math.round(c.getBoundingClientRect().top))).size,sizes:Array.from(e.querySelectorAll('.more-btn'),b=>[b.offsetWidth,b.offsetHeight])}));
+   assert.equal(measured.rows,rows);assert(measured.sizes.every(([w,h])=>w===48&&h===48));
+  }
   await page.locator('#draft').fill('My draft');await page.locator('#morePanel [data-action="transfer"]').click();
   assert.equal(await page.locator('#transferSendCaption').inputValue(),'My draft');
+  const translationStylesMatch=await page.evaluate(()=>{
+   const image=getComputedStyle(document.getElementById('imageCaptionTranslationInput'));
+   return ['transferSend','transferAction'].every(prefix=>{
+    const input=getComputedStyle(document.getElementById(prefix+'TranslationInput'));
+    return ['fontSize','lineHeight','minHeight','height','padding','borderRadius','borderColor'].every(key=>input[key]===image[key]);
+   });
+  });assert(translationStylesMatch,'Both transfer translation inputs reuse the image editor styles');
   await page.locator('#transferSendAmount').fill('-1');await page.locator('#transferSendConfirm').click();assert.equal(await page.evaluate(()=>sent.length),0);
-  await page.locator('#transferSendAmount').fill('12.50');await page.locator('#transferSendCurrency').fill('USD');await page.locator('#transferSendNote').fill('Lunch');
+  await page.locator('#transferSendAmount').fill('12.50');await page.locator('#transferSendCurrency').selectOption('USD');await page.locator('#transferSendNote').fill('Lunch');
   await page.evaluate(()=>window.failSend=true);await page.locator('#transferSendConfirm').click();assert(await page.locator('#transferSendModal').isVisible());assert.equal(await page.locator('#draft').inputValue(),'My draft');
   await page.evaluate(()=>window.failSend=false);await page.locator('#transferSendConfirm').click();
-  assert.equal(await page.evaluate(()=>sent[0].message),'My draft / [TRANSFER:12.50USD|Lunch]');assert.equal(await page.locator('#draft').inputValue(),'');
+  assert.equal(await page.evaluate(()=>sent[0].message),'My draft / [TRANSFER:$12.50|Lunch]');assert.equal(await page.locator('#draft').inputValue(),'');
+  for(const [lang,label] of [['zh-CN','人民币'],['en','US Dollar'],['ja','日本円']]){
+   await page.evaluate(lang=>document.documentElement.lang=lang,lang);await page.evaluate(()=>openTransfer());
+   assert.equal(await page.locator('#transferSendCurrency option').count(),31);
+   assert((await page.locator('#transferSendCurrency').innerText()).includes(label));
+   await page.locator('#transferSendCancel').click();
+  }
+  await page.evaluate(()=>document.documentElement.lang='zh-CN');await page.evaluate(()=>openTransfer());
+  await page.locator('#transferSendAmount').fill('8');await page.locator('#transferSendCurrency').selectOption('__custom__');
+  assert(await page.locator('#transferSendCustomCurrency').isVisible());await page.locator('#transferSendCustomCurrency').fill('€');
+  await page.locator('#transferSendConfirm').click();assert.equal(await page.evaluate(()=>sent.at(-1).message),'[TRANSFER:€8]');
   await page.locator('#draft').fill('Keep on cancel');await page.evaluate(()=>openTransfer());await page.locator('#transferSendCancel').click();assert.equal(await page.locator('#draft').inputValue(),'Keep on cancel');
   for(const action of ['accept','return']){
    await page.evaluate(()=>openIncoming());await page.locator('#transferActionCaption').fill('Thank you / extra');

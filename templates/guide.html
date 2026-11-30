@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   {% include "ui_language_head.html" %}
-  {% import 'guide/' ~ ui_language ~ '.html' as guide %}
+  {% import 'guide/' ~ ui_language ~ '.html' as guide with context %}
   <title>{{ guide.ui.title }} | {{ saki_brand }}</title>
   <link rel="stylesheet" href="/static/guide.css">
   <script defer src="/static/guide.js"></script>

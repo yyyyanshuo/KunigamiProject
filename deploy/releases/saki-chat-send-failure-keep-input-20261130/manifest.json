@@ -1,0 +1,30 @@
+{
+  "templates/chat.html": {
+    "before": "a6f47d4bb68d544cc04c71f53addf5d23b273b206ca1554370bd4457fbf968cb",
+    "after": "ba2f9b4f680da4ca9920bdfe64561a816452632939fb8317d2185c14869628b7"
+  },
+  "static/locales/ui.json": {
+    "before": "681159254489037dab201ce8eae8a1a56f66fe1eff45cef2d74a3a5563ec8c91",
+    "after": "905d3ef1001d5c07947deae6628cf6f0688837b6dc4b1b4908ef49b1d2c68b98"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "8d12236277b59a9d4cd67edd777e483c8241bc9917361e5427efc6989081bbc0",
+    "after": "d7ab7b514ef0174239ecffeec5c15d3ccb3c7dd6876de17c241bd615152dbb7c"
+  },
+  "templates/guide/ja.html": {
+    "before": "b9338ccf6be171762423e29422a87de3162e5cd9c89cbc078a7dc8170a82ad86",
+    "after": "5821339d7ce1619ea6c39ebac33013e88f5b291a30e34409aeac6fb27888fa70"
+  },
+  "templates/guide/en.html": {
+    "before": "50c0b0f6d85ddc1aca6e8de1f4b460d88f88941164676a1913c104191472c39d",
+    "after": "1607a79f42728205c25252e50da69b06100f710e5dd9ba61fb1b598a0e3142b0"
+  },
+  "CHANGELOG.md": {
+    "before": "b1d274da3766ec4d40c2c34dba197cb01ff15be0db7de6d182d078f0be475288",
+    "after": "a4cf8607783ac4de5f8152550711cd246d4d95a1353ec696d3d5544d6de3c92a"
+  },
+  "docs/changes/CHG-20261130-004-chat-send-failure-keep-input.md": {
+    "before": null,
+    "after": "65b64cdd1c35377aeed856e2e21210b8849a4125a47f385430932941e6ee4e22"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "services/qq_music.py": {
+    "before": "b2fbfd0c8c0840125d0d0dd55f7b552f74b69112ef86f16313d8b0f3e081ce29",
+    "after": "95285db8e2627bbb50c8fbd90242408b83a82415effc57ffe08c0c7aa82dabb3"
+  },
+  "templates/chat.html": {
+    "before": "0ac56ccd4b9bfe096ea4b7bb1fe7f08b680ad9e47b326c022c7438fd8cd571cb",
+    "after": "2558481243d53c62af99746600e471e384ef10fcf472226244400c2523c8ffd0"
+  },
+  "CHANGELOG.md": {
+    "before": "f9801a552f521f206c1712b047ec8f78861cb109d8761e953ba68210ab6eb291",
+    "after": "953a8f09af89816b02e0615fe6a6caf11511c1a05226c38c56d1add4862b20da"
+  },
+  "docs/changes/CHG-20261119-015-qq-music-mixed-share.md": {
+    "before": "753561dd8a3eb5742082ece2ef7ef613b2843be8056a4af2117abcd9a7006f3d",
+    "after": "65ca485476f15062a1d58d4ed4107250e8afd2aec5adc8d8b9c8afdf8058473c"
+  },
+  "docs/changes/CHG-20261119-018-qq-music-bubble-slots.md": {
+    "before": null,
+    "after": "1314286406ca04f9c7d7438697a59f72b9165b180b5560b58303a4ea6618cfbd"
+  }
+}

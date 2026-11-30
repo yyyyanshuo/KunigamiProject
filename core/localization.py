@@ -82,6 +82,8 @@ def tr(text, language=None, **values):
 
 
 def public_error(status=500, code='', language=None):
+    if code == 'context_length_exceeded':
+        return tr('当前内容超出所选模型的上下文上限。请在角色记忆中精简里程碑，或换用支持更长上下文的模型。', language)
     if code == 'authentication_failed': return tr('AI 服务认证失败，请检查凭证。', language)
     if 'timeout' in code or status in (408, 504, 524): key = '请求超时，请稍后重试。'
     elif status == 429 or code == 'rate_limited': key = '请求过于频繁，请稍后重试。'

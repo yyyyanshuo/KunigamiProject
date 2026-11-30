@@ -1,0 +1,22 @@
+{
+  "CHANGELOG.md": {
+    "before": "79336a8aca23b03e89f645f4ee7c377ce87ded89923693ea7559b4b2633ead90",
+    "after": "21ab3c1fccb4ea4f820e201ab7cc7c0670c1c2c5f630470571692bf5a8c81471"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "476f0c0d43601bce5dd0c30623f9afbf2fe3b9141c37da5a415ed03a490722d5",
+    "after": "0412bfa2e6380b10b70d158ee35563ec306df8d633f4fde00bdd4d3999a94c3f"
+  },
+  "templates/guide/ja.html": {
+    "before": "5d4c8afbf6d301842ecca002fd010a89e7e25f8c97eed533104c2bd7bfb28a7b",
+    "after": "a5ab9c72f62f31565e8b528c5a3ce730ae2bb45b9bc661a921f6a21a01b0c650"
+  },
+  "templates/guide/en.html": {
+    "before": "301e6403f24e815e86693a46686270c6b78c905e24f3b76b51e0d95794aba77a",
+    "after": "ed4e7ea353b510669b823579ecef1e85ee602ede9dde6b4aebc5e88406742ef7"
+  },
+  "docs/changes/CHG-20261126-002-official-stickers.md": {
+    "before": null,
+    "after": "b72e5ef2047ac134bf09dc9a1c8cbc3c7c32cf6f6b2f6218929febfc77ba836a"
+  }
+}

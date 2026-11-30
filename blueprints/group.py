@@ -63,6 +63,11 @@ from services.voice_messages import (
     validate_voice_message_for_scope,
     voice_message_for_ai,
 )
+from services.qq_music import (
+    maybe_prefetch_music_share,
+    music_share_for_ai,
+    rewrite_music_share,
+)
 
 group_bp = Blueprint('group', __name__)
 
@@ -715,6 +720,7 @@ def create_group_user_message(group_id):
     user_msg = canonicalize_message_tags(str(data.get("message", "")).strip())
     if not user_msg:
         return jsonify({"error": "empty message"}), 400
+    user_msg = rewrite_music_share(user_msg)
 
     user_id = get_current_user_id()
     try:
@@ -749,6 +755,7 @@ def create_group_user_message(group_id):
         scope_id=group_id,
         message_id=user_msg_id,
     )
+    maybe_prefetch_music_share(user_id, user_msg)
     return jsonify({"user_id": user_msg_id, "timestamp": user_ts}), 201
 
 
@@ -771,7 +778,6 @@ def group_chat(group_id):
         _check_consecutive_tickle,
         _strip_consecutive_tickle,
         process_ai_media_tags,
-        _sticker_content_from_ai,
         _sticker_content_for_ai,
         _execute_directive,
     )
@@ -780,6 +786,7 @@ def group_chat(group_id):
     data = request.json or {}
     user_msg = canonicalize_message_tags(data.get("message", "").strip())
     if not user_msg: return jsonify({"error": "empty"}), 400
+    user_msg = rewrite_music_share(user_msg)
     # 获取 user_id 用于后续 relay
     user_id = get_current_user_id()
     try:
@@ -923,6 +930,7 @@ def group_chat(group_id):
                 scope_id=group_id,
                 message_id=user_msg_id,
             )
+            maybe_prefetch_music_share(user_id, user_msg)
         resp = {
             "replies": [],
             "user_id": user_msg_id,
@@ -965,6 +973,7 @@ def group_chat(group_id):
             scope_id=group_id,
             message_id=user_msg_id,
         )
+        maybe_prefetch_music_share(user_id, user_msg)
 
     # 4. 决定回复顺序 (智能 @ 逻辑)
     responder_ids = []
@@ -1029,8 +1038,8 @@ def group_chat(group_id):
         history_rows = [dict(row) for row in cursor.fetchall()][::-1]
         conn.close()
 
-        recent_texts = [voice_message_for_ai(r["content"]) for r in history_rows] if history_rows else []
-        user_latest = voice_message_for_ai(history_rows[-1]["content"]) if history_rows and history_rows[-1]["role"] == "user" else None
+        recent_texts = [music_share_for_ai(voice_message_for_ai(r["content"])) for r in history_rows] if history_rows else []
+        user_latest = music_share_for_ai(voice_message_for_ai(history_rows[-1]["content"])) if history_rows and history_rows[-1]["role"] == "user" else None
 
         # 【全局采用 v2】直接使用v2系统提示
         sys_prompt = build_system_prompt_v2(speaker_id, include_global_format=True, recent_messages=recent_texts, user_latest_input=user_latest, group_id=group_id)
@@ -1113,7 +1122,7 @@ def group_chat(group_id):
 
             # c. 组合 Content
             msg_role = "user"
-            content_for_ai = voice_message_for_ai(_sticker_content_for_ai(row['content']))
+            content_for_ai = music_share_for_ai(voice_message_for_ai(_sticker_content_for_ai(row['content'])))
             content_with_tag = f"{ts_str} [{d_name}]: {content_for_ai}"
 
             messages.append({"role": msg_role, "content": content_with_tag})
@@ -1202,10 +1211,7 @@ def group_chat(group_id):
             name_pattern = f"^\\[{speaker_name}\\][:：]\\s*"
             cleaned_reply = re.sub(name_pattern, '', cleaned_reply).strip()
 
-            # --- 【关键修复】拦截器顺序调整 ---
             cleaned_reply = process_ai_media_tags(cleaned_reply, speaker_id)
-            # 把 [表情]name 转成 [表情]path 再入库
-            cleaned_reply = _sticker_content_from_ai(cleaned_reply)
 
             if not cleaned_reply: continue
 

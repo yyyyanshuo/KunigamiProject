@@ -18,6 +18,7 @@ from services.agent_proxy import PublicWebProxy
 
 SOURCE = Path(__file__).resolve().parent
 MAX_SECONDS = 900
+EXTRACT_LYRICS_SECONDS = 120
 
 
 def child_environment(data_root):
@@ -66,6 +67,7 @@ def recover(data_root, root):
 def execute_job(node, data_root, root, job, stop):
     process = None
     status = 'error'
+    budget = EXTRACT_LYRICS_SECONDS if job.get('task') == 'extract_lyrics' else MAX_SECONDS
     try:
         with PublicWebProxy() as proxy:
             process = browser_process(node, data_root, dict(job, proxy=proxy))
@@ -76,7 +78,7 @@ def execute_job(node, data_root, root, job, stop):
                 if stop.is_set() or pending(job['user_id'], data_root) or signal_data.get('command') == 'stop':
                     status = 'stopped'
                     break
-                if time.monotonic() - started >= MAX_SECONDS:
+                if time.monotonic() - started >= budget:
                     status = 'timeout'
                     break
                 stop.wait(1)

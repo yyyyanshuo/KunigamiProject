@@ -11,6 +11,9 @@ const section = (start, end) => {
 const context = vm.createContext({window: {}});
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../static/image-tags.js'), 'utf8'), context);
 vm.runInContext(section('  function splitForwardedChatlogSegments(text)', '  // 不使用任意 innerHTML'), context);
+if (source.includes('function findMusicShareRanges(')) {
+  vm.runInContext(section('    function findMusicShareRanges(text)', '    // 原文分享尾锚识别'), context);
+}
 vm.runInContext(`function splitBubbles(rest) {
   ${section('    // 分段：按 "/" 分类气泡', '    const segments = cleanedParts;')}
   return cleanedParts;
@@ -23,6 +26,8 @@ for (const fn of ['splitBubbles', 'splitForwardedChatlogSegments']) {
     ['<ruby>今日<rt>きょう</rt></ruby>/後', ['<ruby>今日<rt>きょう</rt></ruby>', '後']],
     ['前/ https://example.com/a/b /後', ['前', 'https://example.com/a/b', '後']],
     [' /前//後/ ', ['前', '後']],
+    ['前/[voice](甲/乙)(轻声)/[TRANSFER:100|A/B]/後',
+      ['前', '[voice](甲/乙)(轻声)', '[TRANSFER:100|A/B]', '後']],
   ]) {
     assert.deepEqual(Array.from(context[fn](text)), expected, `${fn}: ${text}`);
   }

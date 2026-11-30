@@ -1,5 +1,6 @@
 from services.memory_store import memory_now, memory_timezone, memory_day_bounds, memory_event_instant, dated_memory_event, load_calendar_memory
 from core.message_tags import canonicalize_message_tags
+from services.qq_music import maybe_prefetch_music_share, rewrite_music_share
 from core.runtime import LOCAL_TEST, DATA_ROOT
 # -*- coding: utf-8 -*-
 """Single-chat blueprint: /api/<char_id>/* routes extracted from app.py."""
@@ -51,6 +52,8 @@ from services import (
 from services.ai_client import ai_error_payload, is_ai_error_response
 from services.prompt_builder import build_messages_for_chat_v2, get_ai_language
 from services.memory_editor import EditConflict, save_memory_edits
+from services.milestones import MilestoneConflict, edit_milestone, edit_milestone_batch, list_milestones
+from services.legacy_memory import long_memory_frozen_since
 from core.json_storage import StorageWriteError
 from services import chat_generation
 from contextlib import closing
@@ -658,6 +661,7 @@ def create_user_message(char_id):
     user_msg = canonicalize_message_tags(str(data.get("message", "")).strip())
     if not user_msg:
         return jsonify({"error": "empty message"}), 400
+    user_msg = rewrite_music_share(user_msg)
     db_path, _ = get_paths(char_id, user_id=user_id)
     if not os.path.exists(db_path):
         init_char_db(char_id)
@@ -695,12 +699,13 @@ def create_user_message(char_id):
         scope_id=char_id,
         message_id=user_msg_id,
     )
+    maybe_prefetch_music_share(user_id, user_msg)
     return jsonify({"user_id": user_msg_id, "timestamp": user_ts}), 201
 
 
 @chat_bp.route("/api/<char_id>/chat", methods=["POST"])
 def chat(char_id):
-    from app import init_char_db, sync_memory_before_single_chat, _memory_context_changed, process_ai_media_tags, _execute_directive, _check_consecutive_tickle, _strip_consecutive_tickle, _extract_tickle_target, _sticker_content_from_ai
+    from app import init_char_db, sync_memory_before_single_chat, _memory_context_changed, process_ai_media_tags, _execute_directive, _check_consecutive_tickle, _strip_consecutive_tickle, _extract_tickle_target
     user_id = get_current_user_id()
     # 1. 动态获取路?
     db_path, prompts_dir = get_paths(char_id, user_id=user_id)
@@ -714,6 +719,7 @@ def chat(char_id):
     user_msg_raw = canonicalize_message_tags(data.get("message", "").strip())
     if not user_msg_raw:
         return jsonify({"error": "empty message"}), 400
+    user_msg_raw = rewrite_music_share(user_msg_raw)
     try:
         validate_voice_message_for_scope(
             user_id, user_msg_raw, scope_type="chat", scope_id=char_id
@@ -765,6 +771,7 @@ def chat(char_id):
         scope_id=char_id,
         message_id=user_msg_id,
     )
+    maybe_prefetch_music_share(user_id, user_msg_raw)
 
     # --- 5. 如果在深睡眠，直接返回空回复，不调 AI ---
     if should_suppress_reply_for_deep_sleep(is_deep_sleep, user_msg_raw):
@@ -919,13 +926,8 @@ def chat(char_id):
                 threading.Thread(target=_bg_exec, daemon=True).start()
                 print(f"{'='*50}", flush=True)
 
-        # 把 AI 回复里的 [表情]name 转成 [表情]path 再入库
         cleaned_reply_text = _strip_consecutive_tickle(cleaned_reply_text)
-
-        # --- 【拦截器顺序调整】先处理多媒体标签，再处理表情 ---
-        # 原因：表情正则 pattern = r"\[表情\](.*?)(?=\s*/\s*|$)" 可能会因为那个斜杠而误伤
         cleaned_reply_text = process_ai_media_tags(cleaned_reply_text, char_id, user_id=user_id)
-        cleaned_reply_text = _sticker_content_from_ai(cleaned_reply_text)
 
         # 6. 存入数据库 (关键修改在这里！)
         # 消息记录始终使用北京时间；角色当地时间只用于上面的 Prompt。
@@ -994,6 +996,7 @@ def chat_v2(char_id):
     user_msg_raw = canonicalize_message_tags(data.get("message", "").strip())
     if not user_msg_raw:
         return jsonify({"error": "empty message"}), 400
+    user_msg_raw = rewrite_music_share(user_msg_raw)
     try:
         validate_voice_message_for_scope(
             user_id,
@@ -1068,6 +1071,7 @@ def chat_v2(char_id):
             scope_id=char_id,
             message_id=user_msg_id,
         )
+        maybe_prefetch_music_share(user_id, user_msg_raw)
 
     # This lock is per conversation; no SQLite transaction spans a model call.
     try:
@@ -1091,7 +1095,7 @@ def chat_v2(char_id):
 
 
 def _generate_saved_reply(char_id, user_id, db_path, user_msg_id, user_msg_raw, transfer_update, is_deep_sleep):
-    from app import sync_memory_before_single_chat, _memory_context_changed, process_ai_media_tags, _execute_directive, _strip_consecutive_tickle, _sticker_content_from_ai
+    from app import sync_memory_before_single_chat, _memory_context_changed, process_ai_media_tags, _execute_directive, _strip_consecutive_tickle
     def record(state):
         with closing(chat_generation.connect(db_path)) as db, db:
             chat_generation.finish(db, user_msg_id, state)
@@ -1267,11 +1271,7 @@ def _generate_saved_reply(char_id, user_id, db_path, user_msg_id, user_msg_raw, 
                 print(f"{'='*50}", flush=True)
 
         cleaned_reply = _strip_consecutive_tickle(cleaned_reply)
-        # --- 【关键修复】多媒体标签识别失败原因：拦截顺序 ---
-        # 必须在 _sticker_content_from_ai 之前处理，因为表情正则会寻找 / 作为终止符
-        # 而 AI 的回复格式通常 is [GENERATE_IMAGE: ...] / 文本
         cleaned_reply = process_ai_media_tags(cleaned_reply, char_id, user_id=user_id)
-        cleaned_reply = _sticker_content_from_ai(cleaned_reply)
 
         # 存入 AI 回复；角色领取/退回时，处理金额与币种一致的最新待处理用户转账。
         conn = chat_generation.connect(db_path)
@@ -1346,7 +1346,7 @@ def _generate_saved_reply(char_id, user_id, db_path, user_msg_id, user_msg_raw, 
 
 @chat_bp.route("/api/<char_id>/regenerate", methods=["POST"])
 def regenerate_message(char_id):
-    from app import process_ai_media_tags, _execute_directive, _strip_consecutive_tickle, _sticker_content_for_ai, _sticker_content_from_ai
+    from app import process_ai_media_tags, _execute_directive, _strip_consecutive_tickle, _sticker_content_for_ai
     user_id = get_current_user_id()
     # 1. 获取路径
     db_path, prompts_dir = get_paths(char_id, user_id=user_id)
@@ -1383,7 +1383,10 @@ def regenerate_message(char_id):
 
         # 【全局采用 v2】
         print(f"--- [Regenerate] char_id: {char_id}, using System Prompt v2 ---")
-        system_prompt = build_system_prompt_v2(char_id, recent_messages=recent_texts, user_latest_input=user_latest, user_id=user_id)
+        system_prompt = build_system_prompt_v2(
+            char_id, recent_messages=recent_texts, user_latest_input=user_latest, user_id=user_id,
+            include_direct_history=True,
+        )
         messages = [{"role": "system", "content": system_prompt}]
 
         # 5. 构建上下文（history_rows 已在上方读取）
@@ -1511,9 +1514,7 @@ def regenerate_message(char_id):
 
         cleaned_reply_text = _strip_consecutive_tickle(cleaned_reply_text)
 
-        # --- 【关键修复】重新生成时也需要拦截多媒体标签 ---
         cleaned_reply_text = process_ai_media_tags(cleaned_reply_text, char_id, user_id=user_id)
-        cleaned_reply_text = _sticker_content_from_ai(cleaned_reply_text)
 
         ai_ts = beijing_now().strftime('%Y-%m-%d %H:%M:%S')
 
@@ -1874,7 +1875,7 @@ def regenerate_long_memory(char_id):
     if result.status != "success":
         if result.status in {"invalid_request", "no_messages"}:
             code = 400
-        elif result.status == "conflict":
+        elif result.status in {"conflict", "frozen"}:
             code = 409
         elif result.status == "busy":
             code = 503
@@ -1898,7 +1899,10 @@ def force_maintenance(char_id):
 @chat_bp.route("/api/<char_id>/prompts_data")
 @_with_relationship_lock
 def get_prompts_data(char_id):
-    data = {"_editor_user": str(get_current_user_id())}
+    data = {
+        "_editor_user": str(get_current_user_id()),
+        "_long_frozen_since": long_memory_frozen_since(),
+    }
     files = {
         "base": "1_base_persona.json",
         "relation": "2_relationship.json",
@@ -1913,6 +1917,7 @@ def get_prompts_data(char_id):
     initialize_character_template(char_id, get_current_user_id())
     # 1. 使用 get_paths 获取 per-user 路径（支持多用户）
     _, prompts_dir = get_paths(char_id)
+    data["_long_archive_available"] = os.path.isfile(os.path.join(prompts_dir, files["long"]))
 
     print(f"\n--- [Debug] 正在读取记忆页面数据 ---")
     print(f"   -> 目标文件夹: {prompts_dir}")
@@ -2267,6 +2272,46 @@ def save_relationship_reverse(char_id):
 
 
 
+@chat_bp.get("/api/<char_id>/memory/long/download")
+def download_long_memory_archive(char_id):
+    _, prompts_dir = get_paths(char_id)
+    response = send_from_directory(
+        prompts_dir, "4_memory_long.json", mimetype="application/json",
+        as_attachment=True, download_name=f"{char_id}-4_memory_long.json", conditional=False,
+    )
+    response.cache_control.private = True
+    response.cache_control.no_store = True
+    return response
+
+
+@chat_bp.route("/api/<char_id>/memory/milestones", methods=["GET", "POST"])
+def character_milestones(char_id):
+    db_path, _ = get_paths(char_id)
+    if request.method == "GET":
+        return jsonify(records=list_milestones(db_path), owner=str(get_current_user_id()))
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify(code="invalid_edit"), 400
+    if payload.get("owner") != str(get_current_user_id()):
+        return jsonify(code="account_changed"), 403
+    try:
+        if "changes" in payload:
+            edit_milestone_batch(db_path, payload["changes"])
+            applied = True
+        else:
+            applied = edit_milestone(
+                db_path, payload.get("action"), payload.get("id"), payload.get("day"),
+                payload.get("content"), payload.get("previous"),
+            )
+    except (MilestoneConflict, sqlite3.IntegrityError):
+        return jsonify(code="memory_conflict"), 409
+    except ValueError:
+        return jsonify(code="invalid_edit"), 400
+    if not applied:
+        return jsonify(code="memory_conflict"), 409
+    return jsonify(records=list_milestones(db_path), owner=str(get_current_user_id()))
+
+
 @chat_bp.route("/api/<char_id>/memory/edits", methods=["POST"])
 @chat_bp.route("/api/<char_id>/save_prompt", methods=["POST"])
 def save_prompt_file(char_id):
@@ -2274,6 +2319,8 @@ def save_prompt_file(char_id):
     if not isinstance(payload, dict) or not isinstance(payload.get("key"), str):
         return jsonify(status="error", code="invalid_edit"), 400
     key = payload.get("key")
+    if key == "long" and long_memory_frozen_since():
+        return jsonify(status="error", code="memory_frozen"), 409
     if 'changes' in payload or request.path.endswith('/memory/edits'):
         if key not in ('short', 'medium', 'long') or 'changes' not in payload:
             return jsonify(status="error", code="invalid_edit"), 400

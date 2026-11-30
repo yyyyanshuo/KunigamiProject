@@ -1,0 +1,18 @@
+批次：saki-transfer-symbols-20261120
+变更：CHG-20261120-005-transfer-translation-style、CHG-20261120-006-transfer-currency-symbols
+状态：已发布、已验收
+验收时间（Asia/Shanghai）：2026-11-20T15:21:51+08:00
+站点：https://hellosaki.com
+包SHA-256：b36745e58619ff942be92e14a43b72c1422c6841abb678975476b3561c313084
+生产备份：/var/backups/sakiglobal/saki-transfer-symbols-20261120
+远程发布包：/home/ubuntu/saki-releases/saki-transfer-symbols-20261120
+清单：manifest.json，8个文件；仅本次模板、前端脚本、三语指南、两份变更记录和更新日志。
+预检：preflight.txt，211 passed、32 subtests passed，2项隔离安全测试通过；包哈希及生产before哈希一致。
+定向回归：本地112 passed、1 deselected；新增30种写法后端处理兼容用例，浏览器与Node补充验证。
+实际发布包浏览器：browser-tests.txt，转账两处翻译框与图片翻译栏计算样式一致；美元$12.50、自定义€8真实发送标签通过；币种、附言、取消、失败重试和多尺寸布局通过。
+安装：install-result.txt，Result=success、ExecMainStatus=0。实际安装JS的符号前后位置及兼容代码Node检查通过；临时合成账号三语页面渲染通过，30种写法及旧USD写法共31种金额的领取/退回与附言保存通过。
+独立公网验收：verification.txt，8个安装文件和备份哈希一致；中/日/英指南语言、章节和两项新增说明通过；公网实际transfer-composer.js哈希一致；三个服务active。
+重启范围：仅sakiglobal.service，未重启定时任务与Agent。
+回滚：未触发；安装器故障会还原备份并删除本批新文件后重启网页，备份哈希已核验。
+边界：无生产账号数据迁移、凭据修改、真实模型计费或真实支付调用；保留旧转账及角色已有金额写法，不做汇率换算。
+包内文档保留安装前状态，最终实际结果以本回执和本地变更记录为准。
