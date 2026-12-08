@@ -7,6 +7,8 @@
 
 ## [Unreleased] - 未发布
 
+- 修复含撤回提示的消息整段译文位置。[记录](docs/changes/CHG-20261208-002-recall-translation.md)
+
 - 聊天和朋友圈发图按失败原因给出处理提示。[变更记录](docs/changes/CHG-20261208-001-vision-errors.md)
 
 - 口袋版加入角色里程碑、本地单聊历史召回和记忆时间线，移除长期记忆与按周整理。[记录](docs/changes/CHG-20261130-003-pocket-memory-timeline.md)

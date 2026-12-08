@@ -617,6 +617,16 @@
       margin-left: 0 !important;
       margin-right: 0 !important;
     }
+    .message-group.has-recall { flex-direction: column; }
+    .message-group.has-recall > :is(.translation-source, .translation-result) {
+      margin-inline: 50px;
+      max-width: calc(100% - 100px);
+      box-sizing: border-box;
+    }
+    .message-group.user.has-recall > :is(.translation-source, .translation-result) {
+      align-self: flex-end;
+      text-align: right;
+    }
     .message-group.assistant.has-recall .message-content-row { align-self: flex-start; }
     .message-group.user.has-recall .message-content-row { align-self: flex-end; }
     /* 有撤回时，非首行的 content-row 用 spacer 顶替头像以对齐 */
@@ -9355,12 +9365,18 @@
     try { localStorage.setItem(CHAT_TRANS_HIDDEN_KEY, JSON.stringify([...chatHiddenTrans])); } catch(e) {}
   }
 
+  function translationTarget(group) {
+    // Recall notices and the surrounding bubble stacks are sibling rows.
+    if (group.classList.contains('has-recall')) return group;
+    return group.querySelector('.message-wrapper:last-of-type') || group.querySelector('.bubble-stack');
+  }
+
   function _applyPendingTranslation() {
     for (const [messageId, text] of pendingSentTranslations) {
       const userGroup = Array.from(chatContainer.querySelectorAll('.message-group.user'))
         .find(group => group.dataset.id === messageId);
       if (!userGroup) continue;
-      const target = userGroup.querySelector('.message-wrapper:last-of-type') || userGroup.querySelector('.bubble-stack');
+      const target = translationTarget(userGroup);
       if (!target) continue;
       if (!chatHiddenTrans.has(_chatTransToggleKey(messageId)) &&
           !userGroup.querySelector('.translation-source, .translation-result')) {
@@ -9483,9 +9499,7 @@
       const useOriginal = original && group.classList.contains('user');
       const text = useOriginal ? original : _chatTransGet(cacheKey);
       if (!text) return;
-      const lastWrapper = group.querySelector('.message-wrapper:last-of-type');
-      const bubbleStack = group.querySelector('.bubble-stack');
-      const target = lastWrapper || bubbleStack;
+      const target = translationTarget(group);
       if (!target) return;
       const transDiv = document.createElement('div');
       transDiv.className = useOriginal ? 'translation-source' : 'translation-result';
@@ -9525,7 +9539,7 @@
 
     // 移除旧的翻译 div
     group.querySelectorAll('.translation-source, .translation-result').forEach(el => el.remove());
-    const target = group.querySelector('.message-wrapper:last-of-type') || wrapper;
+    const target = translationTarget(group) || wrapper;
 
     // 创建新的翻译 div
     transDiv = document.createElement('div');

@@ -1,0 +1,26 @@
+{
+  "CHANGELOG.md": {
+    "before": "2c30de46dd936921526c8c74205a518e5ab0b440ce7bdfa38041b5802b10b485",
+    "after": "a622284d153f409e73747ba31db7084e9de4ecbea7058ab05d7e549939353726"
+  },
+  "templates/chat.html": {
+    "before": "ba2f9b4f680da4ca9920bdfe64561a816452632939fb8317d2185c14869628b7",
+    "after": "eec799ea3ad2d2a2bcaebfeb7d9eb0fefe292ad7df8449d24a7cd029c150be02"
+  },
+  "templates/guide/en.html": {
+    "before": "6d612b7805aeeed9e45b712fa1d7fef292d320a8eda2fefbb3b1999a865da9cb",
+    "after": "40900754d54f0d12dec97032a9515faa9cd3f14291b6d3b05392b55f7dfccd54"
+  },
+  "templates/guide/ja.html": {
+    "before": "56cdb926f33838bd140f1fba73c50a5f37d34906e84b01aab7da1a75b7ec1099",
+    "after": "90f48e9d111cdb9b3f89b5e6364ab44fabdef74f43f9d0a7fa750e96b2e6f4dc"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "7e4152585ee7ee2b665fd7449d0ff3b5b0cd8d5768c430ca4cea77a1380f8aaf",
+    "after": "be4ee7d50a4aa5ffb17c85ca3d73170157d4fb382cde3aada259a69409331f22"
+  },
+  "docs/changes/CHG-20261208-002-recall-translation.md": {
+    "before": null,
+    "after": "dc28b5b827a27ce72f07412793edcfed6de2a46f71303558fc61ba398655beb5"
+  }
+}
