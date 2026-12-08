@@ -42,7 +42,20 @@ def test_short_prompt_requires_one_complete_event_instead_of_action_logs(monkeyp
     assert '{"events":[' in prompt
 
 
-@pytest.mark.parametrize("prompt_type", ["short", "group_log", "medium"])
+@pytest.mark.parametrize("prompt_type", ["short", "group_log"])
+@pytest.mark.parametrize("lang, quote, psychology, old_priority", [
+    ("zh", "逐字引用必要的短句", "不要描写或推断心理变化", "优先保留有依据且会影响后续行为的心理变化"),
+    ("en", "shortest necessary verbatim quote", "Do not describe or infer psychological changes", "prioritize supported psychological changes"),
+    ("ja", "必要な短い部分を原文どおりに引用", "心理の変化、動機、関係に対する感情を描写・推測しません", "今後の行動に影響する心理変化を優先"),
+])
+def test_short_events_preserve_facts_and_only_key_quotes(prompt_type, lang, quote, psychology, old_priority):
+    prompt = memory.get_memory_summary_prompt(prompt_type, lang=lang)
+    assert quote in prompt and psychology in prompt
+    assert old_priority not in prompt
+    assert "[THOUGHTS]" in prompt and "Asia/Shanghai" in prompt
+    assert '{"events":[' in prompt
+
+
 @pytest.mark.parametrize(
     "lang, inclusion, attribution, boundary, exclusion, psychological_rules",
     [
@@ -66,13 +79,13 @@ def test_short_prompt_requires_one_complete_event_instead_of_action_logs(monkeyp
          )),
     ],
 )
-def test_memory_prompts_preserve_sources_and_ground_psychological_changes(
-    monkeypatch, prompt_type, lang, inclusion, attribution, boundary, exclusion,
+def test_medium_prompt_preserves_sources_and_grounds_psychological_changes(
+    monkeypatch, lang, inclusion, attribution, boundary, exclusion,
     psychological_rules,
 ):
     monkeypatch.setattr(memory, "_get_memory_character_name", lambda *_args, **_kwargs: "凛")
 
-    prompt = memory.get_memory_summary_prompt(prompt_type, lang=lang)
+    prompt = memory.get_memory_summary_prompt("medium", lang=lang)
 
     assert inclusion in prompt
     assert "[THOUGHTS]...[/THOUGHTS]" in prompt

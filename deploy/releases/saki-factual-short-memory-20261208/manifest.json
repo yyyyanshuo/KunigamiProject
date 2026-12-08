@@ -1,0 +1,26 @@
+{
+  "services/memory.py": {
+    "before": "1e3fa370c919130e1a1fdba8c55d8139edceb4ba8da0eb00803e75f320e9c1d0",
+    "after": "5ec4c339c3cb4de8c494db599e80e42a53062b6003368efe392c69edd779afb1"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "be4ee7d50a4aa5ffb17c85ca3d73170157d4fb382cde3aada259a69409331f22",
+    "after": "42c993cfa046d331c511c1a289393630c59b3c80d33b219042ce84030255a2bc"
+  },
+  "templates/guide/ja.html": {
+    "before": "90f48e9d111cdb9b3f89b5e6364ab44fabdef74f43f9d0a7fa750e96b2e6f4dc",
+    "after": "d24d4d9d6df9e8557b188a1342d3341793c8f6bb207db57b841aad28f8632b84"
+  },
+  "templates/guide/en.html": {
+    "before": "40900754d54f0d12dec97032a9515faa9cd3f14291b6d3b05392b55f7dfccd54",
+    "after": "d61d5d8de52f5f163ce6f5fb42bd03fdf722ea5d2faf6dcc3c7aa3f3223c29ea"
+  },
+  "CHANGELOG.md": {
+    "before": "a622284d153f409e73747ba31db7084e9de4ecbea7058ab05d7e549939353726",
+    "after": "f4d1e73db20dc29cb64488b08bc6978d99b65d8a1b30a4fc8e4ff184f1eb3d29"
+  },
+  "docs/changes/CHG-20261208-003-factual-short-memory.md": {
+    "before": null,
+    "after": "c0e10ca0b5f5887aebd420223b42954ae936968a412dd0261afdf7530a8f69f9"
+  }
+}
