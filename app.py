@@ -3351,12 +3351,15 @@ def api_memory_ai_complete_relation():
         return jsonify({"error": "缺少必要参数"}), 400
 
     get_paths(char_id)  # Ownership before any model call.
+    user_name = str(get_current_username() or "").strip()
 
     # 构造 Prompt
     prompt = f"你是一个角色设定专家。请为角色「{name}」（标签「{tags}」）补全或优化人际关系图谱。\n"
+    if user_name:
+        prompt += f"可生成的关系对象包含当前用户「{user_name}」及其他角色。\n"
     prompt += f"角色当前的已有关系图谱如下：\n{current_graph}\n\n"
-    prompt += "要求：\n1. 基于设定补全缺失的关键角色，或优化现有描述。如果你发现关系图谱中已经有足够多的联系人，可以仅针对描述进行润色。\n"
-    prompt += "2. 返回一个纯JSON对象，键是人名，值是一个包含以下字段的对象：\n"
+    prompt += "要求：\n1. 基于设定补全缺失的关键角色或用户关系，或优化现有描述。不认识的人不用写关系，不要为不认识的人编造关系。如果你发现关系图谱中已经有足够多的联系人，可以仅针对描述进行润色。\n"
+    prompt += "2. 返回一个纯JSON对象，键是人名（对应用户时使用用户的名字），值是一个包含以下字段的对象：\n"
     prompt += "- role: 关系定位 (如: 队友/劲敌/青梅竹马)\n"
     prompt += "- score: 关系指数 (0-5的数字，表示关系紧密度)\n"
     prompt += "- description: 详细的关系描述\n"

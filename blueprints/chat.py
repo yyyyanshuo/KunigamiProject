@@ -27,7 +27,7 @@ from core.circuit_breaker import get_circuit_breaker_info
 from core.system_messages import should_suppress_reply_for_deep_sleep
 from core.utils import (
     CHARACTER_NAME_HINT, CHARACTER_NAME_LIMIT, name_fits,
-    get_paths, safe_save_json, _add_furigana_to_japanese,
+    get_paths, get_current_username, safe_save_json, _add_furigana_to_japanese,
     _get_characters_config_file, _get_read_status_file,
     _get_groups_config_file, _get_character_positions_file,
     _load_user_settings, get_group_dir,
@@ -361,6 +361,20 @@ def _load_relationship_characters(user_id=None):
     if not isinstance(value, dict):
         raise ValueError("角色配置格式错误")
     return value
+
+
+def _get_relationship_user_name(user_id=None):
+    cfg_file = _get_characters_config_file(user_id=user_id)
+    settings_path = os.path.join(os.path.dirname(cfg_file), "user_settings.json")
+    if os.path.exists(settings_path):
+        try:
+            with open(settings_path, "r", encoding="utf-8-sig") as f:
+                configured = str((json.load(f) or {}).get("current_user_name") or "").strip()
+            if configured:
+                return configured
+        except (OSError, json.JSONDecodeError, AttributeError):
+            pass
+    return str(get_current_username() or "").strip()
 
 
 def _relationship_aliases(char_id, info):
@@ -2105,6 +2119,7 @@ def ai_generate_relationship_reverse(char_id):
             f"生成他们如何看待目标角色“{target_name}”（ID: {char_id}）的关系。\n"
             "不要机械复制或反转目标角色对他们的看法；必须符合每个来源角色自己的人设。\n"
             "只允许输出下列来源角色，不要虚构新角色。JSON 顶层键必须使用来源角色 ID。\n"
+            "不认识的人不用写关系；如果来源角色不认识目标角色，不要为其生成关系（都不认识时返回 {}）。\n"
             "每项格式必须为 {\"role\":字符串,\"score\":0到5数字,\"description\":字符串}。\n"
             "每条关系的role和description必须使用该来源角色资料中的output_language，不使用目标角色语言。\n"
             "只输出纯 JSON，不要代码块或解释。\n\n"
@@ -3162,11 +3177,20 @@ def copy_relationship_prompt(char_id):
     characters = _load_relationship_characters(user_id)
     if char_id not in characters:
         return jsonify(error="角色不存在"), 404
-    records = [
-        {"id": cid, "name": info.get("name") or cid,
-         "output_language": character_language(cid, user_id)}
-        for cid, info in characters.items() if cid != char_id
-    ]
+    if perspective == "normal":
+        records = [
+            {"name": info.get("name") or cid, "type": "character"}
+            for cid, info in characters.items() if cid != char_id
+        ]
+        user_name = _get_relationship_user_name(user_id)
+        if user_name and not any(record["name"] == user_name for record in records):
+            records.insert(0, {"name": user_name, "type": "user"})
+    else:
+        records = [
+            {"id": cid, "name": info.get("name") or cid,
+             "output_language": character_language(cid, user_id)}
+            for cid, info in characters.items() if cid != char_id
+        ]
     prompt = relationship_prompt(
         characters[char_id].get("name") or char_id, records, graph, perspective,
         user_language(user_id), character_language(char_id, user_id),

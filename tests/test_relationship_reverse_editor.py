@@ -255,3 +255,114 @@ def test_copy_relationship_prompt_preserves_draft_and_uses_owner_languages(tmp_p
             assert '"output_language": "Français"' in prompt
     for path, original in originals.items():
         assert path.read_text(encoding="utf-8") == original
+
+
+def test_copy_relationship_prompt_includes_user_name_for_normal_and_unknown_rule(tmp_path, monkeypatch):
+    import core.languages as languages
+    import core.localization as localization
+
+    characters, *_ = _prepare_relationship_files(tmp_path, monkeypatch)
+    settings_file = tmp_path / "configs" / "user_settings.json"
+    _write(settings_file, {"current_user_name": "测试旅人"})
+    monkeypatch.setattr(localization, "user_language", lambda *_: "zh-CN")
+    monkeypatch.setattr(languages, "character_language", lambda *_: "zh-CN")
+
+    app = Flask(__name__)
+    with app.test_request_context(json={"perspective": "normal", "current_graph": {}}):
+        normal_prompt = chat.copy_relationship_prompt("hero").get_json()["prompt"]
+    assert "不认识的人不用写关系" in normal_prompt
+    allowed_block = normal_prompt.split("允许使用的人物（角色与用户）：\n\n", 1)[1].split("\n\n当前完整 JSON：", 1)[0]
+    allowed_records = json.loads(allowed_block)
+    assert allowed_records[0] == {"name": "测试旅人", "type": "user"}
+    assert {"name": "洁世一", "type": "character"} in allowed_records
+    assert {"name": "蜂乐回", "type": "character"} in allowed_records
+    assert all(item["name"] != "主角" for item in allowed_records)
+
+    with app.test_request_context(json={"perspective": "reverse", "current_graph": {}}):
+        reverse_prompt = chat.copy_relationship_prompt("hero").get_json()["prompt"]
+    assert "不认识的人不用写关系" in reverse_prompt
+    assert "测试旅人" not in reverse_prompt
+
+    # Only the current character exists: normal prompt still includes the user name.
+    config_file = tmp_path / "configs" / "characters.json"
+    _write(config_file, {"hero": characters["hero"]})
+    with app.test_request_context(json={"perspective": "normal", "current_graph": {}}):
+        solo_prompt = chat.copy_relationship_prompt("hero").get_json()["prompt"]
+    solo_block = solo_prompt.split("允许使用的人物（角色与用户）：\n\n", 1)[1].split("\n\n当前完整 JSON：", 1)[0]
+    assert json.loads(solo_block) == [{"name": "测试旅人", "type": "user"}]
+
+    # A character with the same name as the user should not be listed twice.
+    _write(config_file, {"hero": characters["hero"], "traveler": {"name": "测试旅人"}})
+    with app.test_request_context(json={"perspective": "normal", "current_graph": {}}):
+        dedup_prompt = chat.copy_relationship_prompt("hero").get_json()["prompt"]
+    dedup_block = dedup_prompt.split("允许使用的人物（角色与用户）：\n\n", 1)[1].split("\n\n当前完整 JSON：", 1)[0]
+    assert json.loads(dedup_block) == [{"name": "测试旅人", "type": "character"}]
+
+
+def test_reverse_ai_generation_includes_unknown_rule_and_allows_empty_result(tmp_path, monkeypatch):
+    _, hero_file, isagi_file, _ = _prepare_relationship_files(tmp_path, monkeypatch)
+    originals = {
+        hero_file: hero_file.read_text(encoding="utf-8"),
+        isagi_file: isagi_file.read_text(encoding="utf-8"),
+    }
+    captured = []
+
+    def fake_openrouter(messages, **_kwargs):
+        captured.append(messages[0]["content"])
+        return "{}"
+
+    monkeypatch.setattr(chat, "get_model_config", lambda *args, **kwargs: ("relay", "test-model"))
+    monkeypatch.setattr(chat, "call_openrouter", fake_openrouter)
+    app = Flask(__name__)
+    with app.test_request_context(
+        json={"source_character_ids": ["isagi"], "current_relationships": {}}
+    ):
+        data = chat.ai_generate_relationship_reverse("hero").get_json()
+
+    assert data["status"] == "success"
+    assert data["graph"] == {}
+    assert captured and "不认识的人不用写关系" in captured[0]
+    for path, original in originals.items():
+        assert path.read_text(encoding="utf-8") == original
+
+
+def test_normal_ai_completion_includes_user_name_and_unknown_rule(tmp_path, monkeypatch):
+    import app as app_module
+
+    def fake_paths(char_id, user_id=None):
+        root = tmp_path / "characters" / char_id
+        prompts = root / "prompts"
+        prompts.mkdir(parents=True, exist_ok=True)
+        return str(root / "chat.db"), str(prompts)
+
+    captured = []
+
+    def fake_openrouter(messages, **_kwargs):
+        captured.append(messages[0]["content"])
+        if len(captured) == 1:
+            return json.dumps(
+                {"测试旅人": {"role": "同学", "score": 3, "description": "一起在社团活动过"}},
+                ensure_ascii=False,
+            )
+        return "{}"
+
+    monkeypatch.setattr(app_module, "get_paths", fake_paths)
+    monkeypatch.setattr(app_module, "get_current_username", lambda: "测试旅人")
+    monkeypatch.setattr(app_module, "character_language", lambda *_: "zh-CN")
+    monkeypatch.setattr(app_module, "get_model_config", lambda *_: ("relay", "test-model"))
+    monkeypatch.setattr(app_module, "call_openrouter", fake_openrouter)
+
+    payload = {"char_id": "hero", "name": "主角", "tags": "校园", "current_graph": "{}"}
+    with app_module.app.test_request_context(json=payload):
+        first = app_module.api_memory_ai_complete_relation().get_json()
+    with app_module.app.test_request_context(json=payload):
+        second = app_module.api_memory_ai_complete_relation().get_json()
+
+    assert first["status"] == "success"
+    assert first["graph"]["测试旅人"]["role"] == "同学"
+    assert second["status"] == "success"
+    assert second["graph"] == {}
+    assert len(captured) == 2
+    for prompt in captured:
+        assert "测试旅人" in prompt
+        assert "不认识的人不用写关系" in prompt

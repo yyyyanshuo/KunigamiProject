@@ -11,6 +11,10 @@
 
 - 聊天和朋友圈发图按失败原因给出处理提示。[变更记录](docs/changes/CHG-20261208-001-vision-errors.md)
 
+- 口袋版删除站外联系方式，同步更新三语使用指南及协议与隐私说明。[记录](docs/changes/CHG-20261203-001-pocket-profile-contact.md)
+
+- 口袋版发朋友圈后自动互动，调整文字选择、翻译、表情面板和短期记忆日期。[记录](docs/changes/CHG-20261201-001-pocket-moments.md)
+
 - 口袋版加入角色里程碑、本地单聊历史召回和记忆时间线，移除长期记忆与按周整理。[记录](docs/changes/CHG-20261130-003-pocket-memory-timeline.md)
 
 - 口袋版单聊可在聊天内总结和保存短期记忆，补齐特殊消息气泡分隔并收紧分享预览的可见区布局。[记录](docs/changes/CHG-20261130-002-pocket-inline-summary.md)
@@ -297,6 +301,10 @@
   - **长期记忆时间算法修正**: 重构 `parse_week_key_to_dates`，将 `WeekN` 的排序基准点修正为该周真实的**周日 23:59**（或月底），显著提升了时间线的逻辑严密性。
 - **群聊系统增强**:
   - 修复了群聊接口 `group_chat` 未能正确包含全局格式规范（Global Format）的问题。
+
+## 2026-12-08 · 关系图谱提示词
+
+- 关系图谱提示词在“我的视角”可生成对象中加入用户名字，双方视角均补充不认识的人不用写关系。[记录](docs/changes/CHG-20261208-004-relationship-prompt-user-and-unknown.md)
 
 ## 2026-12-08 · 短期记忆总结
 

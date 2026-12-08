@@ -34,3 +34,40 @@ def test_relationship_copy_forward_reverse_languages(locale,start):
     assert normal.startswith(start) and 'Español' in normal
     assert 'output_language' in reverse and 'Français' in reverse
     assert '旧角色 {name}' in normal and '原始描述 English' in reverse
+
+
+@pytest.mark.parametrize('locale,normal_unknown,reverse_unknown,allowed_normal,allowed_reverse', [
+    (
+        'zh-CN',
+        '不认识的人不用写关系',
+        '不认识的人不用写关系',
+        '允许使用的人物（角色与用户）：',
+        '允许使用的角色：',
+    ),
+    (
+        'en',
+        'Do not write a relationship for anyone they do not know.',
+        'Do not write a relationship for anyone who does not know the target character.',
+        'Allowed people (characters and the user):',
+        'Allowed characters:',
+    ),
+    (
+        'ja',
+        '面識のない人物との関係は書かないでください。',
+        '対象キャラクターと面識のない人物との関係は書かないでください。',
+        '使用可能な人物（キャラクターとユーザー）：',
+        '使用可能なキャラクター：',
+    ),
+])
+def test_relationship_copy_allowed_and_unknown_instructions(
+    locale, normal_unknown, reverse_unknown, allowed_normal, allowed_reverse
+):
+    normal_records = [{'name': '测试用户', 'type': 'user'}, {'name': 'Beta', 'type': 'character'}]
+    reverse_records = [{'id': 'b', 'name': 'Beta', 'output_language': 'en'}]
+    normal = relationship_prompt('Alpha', normal_records, {}, 'normal', locale, 'Español')
+    reverse = relationship_prompt('Alpha', reverse_records, {}, 'reverse', locale, 'Español')
+    assert normal_unknown in normal
+    assert allowed_normal in normal
+    assert '测试用户' in normal
+    assert reverse_unknown in reverse
+    assert allowed_reverse in reverse

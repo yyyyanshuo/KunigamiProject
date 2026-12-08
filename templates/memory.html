@@ -4776,7 +4776,11 @@
         const content = document.getElementById('ai-preview-content');
         content.innerHTML = '';
 
-        for (let n in relData) {
+        const keys = Object.keys(relData || {});
+        if (!keys.length) {
+            content.innerHTML = SakiI18n.fragment('<div class="empty-state">暂无数据</div>');
+        }
+        for (let n of keys) {
             const info = relData[n];
             const displayName = perspective === 'reverse' ? (info.char_name || n) : n;
             const isObj = typeof info === 'object' && info !== null;

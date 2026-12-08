@@ -1,0 +1,42 @@
+{
+  "app.py": {
+    "before": "324892ddd205a7a0974898e81d58a0df31b2336431f09c7d2720193c263a3b6e",
+    "after": "072694f97c84aa446159f746be56051ecd55eac8919755b05ad0e537f020a0c8"
+  },
+  "blueprints/chat.py": {
+    "before": "0cd2e0f79d5fc7511c258d2febefc50311892b25877b3d1380d90974fa088184",
+    "after": "a89b10987f8238e3686a93c32488c11567b3c0f49726a25978aa1f512cc6a4de"
+  },
+  "core/generation_prompts.py": {
+    "before": "eb07863a760cc35f78d247c23dbf5b6ef47f16abd49ad86d738a8a913ec97afb",
+    "after": "261cf2ec4ba4005bff7f5ee3ad6e8bcd355db0bbfcba323e7c0924404b169835"
+  },
+  "templates/memory.html": {
+    "before": "b091c27c02017e6452387dc239bae5f169b53e0fcc9c946512f0739e2062519b",
+    "after": "09bd6b272517b88003f9658b0ead5a95e48c2a0143ae2f4ce9d0bf03f9ddd352"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "42c993cfa046d331c511c1a289393630c59b3c80d33b219042ce84030255a2bc",
+    "after": "6fdfead2ec6f40ac9e7ad51646e1cde2ba40d93a1a2137ac825c2dfafeb25aa3"
+  },
+  "templates/guide/ja.html": {
+    "before": "d24d4d9d6df9e8557b188a1342d3341793c8f6bb207db57b841aad28f8632b84",
+    "after": "8d086b27bbc27ecdd5e2451e339fe44494e8254947a859c5c368844f7c04f633"
+  },
+  "templates/guide/en.html": {
+    "before": "d61d5d8de52f5f163ce6f5fb42bd03fdf722ea5d2faf6dcc3c7aa3f3223c29ea",
+    "after": "8fadb859054a164c0b66a17c22c48653af82c6f2c7ec2ecacbd301b1f743652c"
+  },
+  "docs/changes/CHG-20261208-004-relationship-prompt-user-and-unknown.md": {
+    "before": null,
+    "after": "bc08d273c4a89deb5cfab9f66f7105da4cb6055c62967e1e972d9aaf0f6d2ebc"
+  },
+  "static/locales/ui.json": {
+    "before": "4aec6ceac7fb8c02d3a29d18955e5c129c5098c99e421fde608d1e1fb724afbb",
+    "after": "7ecf627b8085286c79827ad0026e053b7a1d1bf88514ac083903d2b42199f242"
+  },
+  "CHANGELOG.md": {
+    "before": "f4d1e73db20dc29cb64488b08bc6978d99b65d8a1b30a4fc8e4ff184f1eb3d29",
+    "after": "7d3f3457ddb614e0005fad8f509822c178215408917466b3dcd6f13f3da67468"
+  }
+}
