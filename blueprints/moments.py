@@ -2381,6 +2381,7 @@ def moments_user_post():
     - content: 文字内容
     - images: 文件列表
     """
+    from services.vision_errors import image_failure_response
     from blueprints.media import (
         _compress_chat_image_to_jpg,
         _generate_image_description,
@@ -2468,6 +2469,9 @@ def moments_user_post():
             file.save(tmp_raw_path)
 
             compressed_path = os.path.join(tmp_dir, f"{base_name}.jpg")
+            from time import monotonic
+            started = monotonic()
+            stage = "decode"
             try:
                 # 压缩
                 _compress_chat_image_to_jpg(tmp_raw_path, compressed_path, max_edge=1024, max_bytes=500 * 1024)
@@ -2477,9 +2481,11 @@ def moments_user_post():
                     import base64
                     with open(compressed_path, "rb") as image_file:
                         image_data = "data:image/jpeg;base64," + base64.b64encode(image_file.read()).decode("ascii")
+                    stage = "vision"
                     description = (_generate_image_description(image_data, vision_prompt=vision_prompt)
                                    if vision_prompt else _generate_image_description(image_data))
 
+                stage = "storage"
                 # 上传 COS
                 # 路径规则：users/<user_id>/moments/<YYYYMM>/<timestamp_uuid>.png
                 yyyymm = now_dt.strftime("%Y%m")
@@ -2491,15 +2497,8 @@ def moments_user_post():
                     raise RuntimeError("图片上传失败")
                 image_data_list.append(build_image_tag(f"{yyyymm}/{cos_filename}", description))
 
-            except Exception as e:
-                print(f"Process image error: {e}")
-                status_code = 502 if normalized_metadata[file_index]["mode"] == "ai" else 400
-                message = "AI识图失败，请改用手动描述" if status_code == 502 else f"图片处理失败: {e}"
-                return jsonify({
-                    "error": message,
-                    "code": "vision_failed" if status_code == 502 else "image_processing_failed",
-                    "image_index": file_index,
-                }), status_code
+            except Exception as exc:
+                return image_failure_response(stage, started, exc, image_index=file_index)
             finally:
                 if os.path.exists(tmp_raw_path): os.remove(tmp_raw_path)
                 if os.path.exists(compressed_path): os.remove(compressed_path)

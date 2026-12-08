@@ -147,13 +147,15 @@ def _image_bytes(encoded):
     return data
 
 
-def call_provider(messages, char_id='unknown', model_name='', user_id=None, max_tokens=4096, temperature=1):
+def call_provider(messages, char_id='unknown', model_name='', user_id=None, max_tokens=4096, temperature=1, *, diagnostics=None):
     from services.ai_client import AIResponseText, ai_error_text, context_limit_error
     if LOCAL_TEST:
         return AIResponseText('【本地模拟回复 MOCK】已收到消息；未调用真实模型。')
     route = ''
     try:
         route, protocol, base, key = connection(user_id)
+        if diagnostics is not None:
+            diagnostics['protocol'] = protocol
         uid = user_id or get_current_user_id()
         clear_circuit_breaker_info()
         breaker = check_circuit_breaker(uid, route) if uid else None
@@ -164,6 +166,8 @@ def call_provider(messages, char_id='unknown', model_name='', user_id=None, max_
             raise ValueError('Missing model')
         url, headers, payload = build_request(protocol, base, key, model_name, messages, max_tokens, temperature)
         with _model_response(route, url, headers, payload) as response:
+            if diagnostics is not None:
+                diagnostics['upstream_status'] = response.status_code
             if response.status_code != 200:
                 if response.status_code in (400, 413, 422):
                     try:

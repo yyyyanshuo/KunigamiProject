@@ -46,6 +46,7 @@ from services.voice_messages import (
     new_voice_filename,
     save_voice_message,
 )
+from services.vision_errors import VisionFailure, image_failure_response
 from services.image_tags import normalize_image_description, normalize_vision_prompt
 import music_api
 import music_manager
@@ -1705,9 +1706,13 @@ def _generate_image_description(image_source: str, vision_prompt: str = "") -> s
         {'type': 'text', 'text': prompt},
         {'type': 'image_url', 'image_url': {'url': image_source}},
     ]}]
-    description = call_provider(messages, char_id=None, model_name=model, temperature=0.4)
-    if is_ai_error_response(description) or not str(description or '').strip():
-        raise RuntimeError('视觉模型没有返回图片描述')
+    diagnostics = {}
+    description = call_provider(messages, char_id=None, model_name=model, temperature=0.4,
+                                diagnostics=diagnostics)
+    if is_ai_error_response(description):
+        raise VisionFailure(description.error_code, diagnostics)
+    if not str(description or '').strip():
+        raise VisionFailure('empty_response', diagnostics)
     return normalize_image_description(description, max_length=500)
 
 
@@ -1789,15 +1794,15 @@ def vision_upload():
         filepath = os.path.join(img_dir, filename)
     tmp_raw_path = os.path.join(img_dir, f"{base_name}_raw_upload")
     file.save(tmp_raw_path)
+    started = time.monotonic()
     try:
         _compress_chat_image_to_jpg(tmp_raw_path, filepath, max_edge=1024, max_bytes=500 * 1024)
-    except Exception as e:
-        print(f"   [Vision] Image processing error: {e}")
+    except Exception:
         try:
             if os.path.exists(tmp_raw_path):
                 os.remove(tmp_raw_path)
         except: pass
-        return jsonify({"error": f"图片处理失败，请确保上传的是有效图片格式: {str(e)}"}), 400
+        return image_failure_response("decode", started)
 
     try:
         if os.path.exists(tmp_raw_path):
@@ -1811,12 +1816,9 @@ def vision_upload():
         try:
             description = (_generate_image_description(image_data, vision_prompt=vision_prompt)
                            if vision_prompt else _generate_image_description(image_data))
-        except Exception:
+        except Exception as exc:
             os.remove(filepath)
-            return jsonify({
-                "error": "AI识图失败，请改用手动描述",
-                "code": "vision_failed",
-            }), 502
+            return image_failure_response("vision", started, exc)
 
     # Keep the private local copy if cloud storage is unavailable. In local mode
     # the COS adapter returns a different upload URL, so retain this route's file.

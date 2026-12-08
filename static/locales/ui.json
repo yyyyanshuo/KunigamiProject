@@ -1,4 +1,54 @@
 {
+  "识图请求过于频繁，请稍后重试。": {
+    "zh-CN": "识图请求过于频繁，请稍后重试。",
+    "en": "Too many image recognition requests. Try again later.",
+    "ja": "画像認識のリクエストが集中しています。しばらくしてから再試行してください。"
+  },
+  "识图请求超时，请稍后重试。": {
+    "zh-CN": "识图请求超时，请稍后重试。",
+    "en": "Image recognition timed out. Try again later.",
+    "ja": "画像認識がタイムアウトしました。しばらくしてから再試行してください。"
+  },
+  "识图服务拒绝访问，请检查 API 密钥和模型权限。": {
+    "zh-CN": "识图服务拒绝访问，请检查 API 密钥和模型权限。",
+    "en": "The vision service denied access. Check your API key and model permissions.",
+    "ja": "画像認識サービスへのアクセスが拒否されました。API キーとモデルの利用権限を確認してください。"
+  },
+  "识图服务拒绝了请求，请检查所选模型是否可用并支持图片。": {
+    "zh-CN": "识图服务拒绝了请求，请检查所选模型是否可用并支持图片。",
+    "en": "The vision service rejected the request. Check that the selected model is available and supports images.",
+    "ja": "画像認識サービスがリクエストを拒否しました。選択したモデルが利用可能で画像に対応しているか確認してください。"
+  },
+  "识图线路暂时停用，请检查 API 设置。": {
+    "zh-CN": "识图线路暂时停用，请检查 API 设置。",
+    "en": "The vision route is paused. Check your API settings.",
+    "ja": "画像認識の接続先が一時停止中です。API 設定を確認してください。"
+  },
+  "无法连接识图服务，请检查 API 设置后重试。": {
+    "zh-CN": "无法连接识图服务，请检查 API 设置后重试。",
+    "en": "Could not reach the vision service. Check your API settings and try again.",
+    "ja": "画像認識サービスに接続できません。API 設定を確認して再試行してください。"
+  },
+  "识图服务未返回描述，请重试或填写手动描述。": {
+    "zh-CN": "识图服务未返回描述，请重试或填写手动描述。",
+    "en": "The vision service returned no description. Retry or enter a manual description.",
+    "ja": "画像の説明が返されませんでした。再試行するか、手動で説明を入力してください。"
+  },
+  "无法处理图片，请选择有效的图片文件。": {
+    "zh-CN": "无法处理图片，请选择有效的图片文件。",
+    "en": "Could not process the image. Choose a valid image file.",
+    "ja": "画像を処理できません。有効な画像ファイルを選択してください。"
+  },
+  "图片存储失败，请稍后重新上传。": {
+    "zh-CN": "图片存储失败，请稍后重新上传。",
+    "en": "Could not store the image. Upload it again later.",
+    "ja": "画像を保存できませんでした。しばらくしてから再度アップロードしてください。"
+  },
+  "识图服务暂时不可用，请稍后重试或填写手动描述。": {
+    "zh-CN": "识图服务暂时不可用，请稍后重试或填写手动描述。",
+    "en": "The vision service is unavailable. Retry later or enter a manual description.",
+    "ja": "画像認識サービスを利用できません。しばらくしてから再試行するか、手動で説明を入力してください。"
+  },
   "下载 JSON": {
     "zh-CN": "下载 JSON",
     "en": "Download JSON",

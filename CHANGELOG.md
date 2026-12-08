@@ -7,6 +7,8 @@
 
 ## [Unreleased] - 未发布
 
+- 聊天和朋友圈发图按失败原因给出处理提示。[变更记录](docs/changes/CHG-20261208-001-vision-errors.md)
+
 - 口袋版加入角色里程碑、本地单聊历史召回和记忆时间线，移除长期记忆与按周整理。[记录](docs/changes/CHG-20261130-003-pocket-memory-timeline.md)
 
 - 口袋版单聊可在聊天内总结和保存短期记忆，补齐特殊消息气泡分隔并收紧分享预览的可见区布局。[记录](docs/changes/CHG-20261130-002-pocket-inline-summary.md)
