@@ -12,7 +12,7 @@ const context = vm.createContext({window: {}});
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../static/image-tags.js'), 'utf8'), context);
 vm.runInContext(section('  function splitForwardedChatlogSegments(text)', '  // 不使用任意 innerHTML'), context);
 if (source.includes('function findMusicShareRanges(')) {
-  vm.runInContext(section('    function findMusicShareRanges(text)', '    // 原文分享尾锚识别'), context);
+  vm.runInContext(section('  function findMusicShareRanges(text)', '  // 原文分享尾锚识别'), context);
 }
 vm.runInContext(`function splitBubbles(rest) {
   ${section('    // 分段：按 "/" 分类气泡', '    const segments = cleanedParts;')}
@@ -40,3 +40,16 @@ for (const match of source.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<script(?:\
   new vm.Script(match[1].replace(/\{\{[\s\S]*?\}\}/g, '1').replace(/\{%[\s\S]*?%\}/g, ''));
 }
 console.log('PASS: bubble/forwarded splitting with kaomoji, angle brackets, ruby, URLs, HTML and images; inline JS syntax');
+
+Object.assign(context, {TextDecoder, atob});
+vm.runInContext(section('  function decodeMusicLyric', '  function renderMessageGroup('), context);
+vm.runInContext(section('    function formatMusicRecord', '    async function exportSelectedMessages'), context);
+const lyric = '甲/乙}]\n第二行';
+const url = 'https://c6.y.qq.com/base/fcgi-bin/u?__=Example';
+const song = {a: 'A', t: 'B', u: url, s: 'qq'};
+const snapshot = {...song, l64: Buffer.from(lyric).toString('base64url')};
+for (const [payload, cache] of [[snapshot, new Map()], [song, new Map([[url, lyric]])]]) {
+  const tag = '[MUSIC_SHARE:' + JSON.stringify(payload) + ']';
+  assert.equal(context.formatMusicRecord('前/' + tag + '/后', cache), '前/A《B》 ' + url + ' (QQ音乐)\n' + lyric + '/后');
+  assert.deepEqual(Array.from(context.splitBubbles('前/' + tag + '/后')), ['前', tag, '后']);
+}

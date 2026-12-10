@@ -122,6 +122,8 @@ function createChatHarness({isGroupMode = false, withAutoResize = true} = {}) {
   }
 
   vm.createContext(ctx);
+  vm.runInContext(chatSource.slice(chatSource.indexOf('  function decodeMusicLyric('),
+    chatSource.indexOf('  function renderMessageGroup(')), ctx);
   vm.runInContext(sendSlice, ctx);
 
   return {
@@ -157,6 +159,30 @@ function createChatHarness({isGroupMode = false, withAutoResize = true} = {}) {
 
   // 3. Test both private and group modes across persist failure & retry scenarios.
   for (const isGroupMode of [false, true]) {
+    for (const success of [false, true]) {
+      const h = createChatHarness({isGroupMode});
+      const draft = '听听！/Artist《Song》https://c6.y.qq.com/base/fcgi-bin/u?__=abc @QQ音乐';
+      h.ctx.input.value = draft;
+      let complete, entered;
+      const fetching = new Promise(resolve => { entered = resolve; });
+      h.ctx.onPersistRequest = () => new Promise(resolve => {
+        complete = resolve;
+        entered();
+      });
+      const sending = h.ctx.sendMessage();
+      await fetching;
+      assert.equal(h.ctx.input.value, draft);
+      assert.equal(h.ctx.btn.textContent, '正在获取歌词…');
+      assert.equal(h.renderedMessages.length, 0);
+      assert.equal(h.chatCalls.length, 0);
+      complete(success
+        ? {ok: true, status: 201, json: async () => ({user_id: 42})}
+        : {ok: false, status: 422, json: async () => ({error: 'music_lyrics_unavailable'})});
+      await sending;
+      assert.equal(h.ctx.input.value, success ? '' : draft);
+      assert.equal(h.chatCalls.length, success ? 1 : 0);
+      if (!success) assert.deepEqual(h.systemMessages, ['未取到歌词，消息尚未发送，请重试。']);
+    }
     // 3a. Various persist failures preserve exact draft, height, translation source, and unlock button.
     const failureModes = [
       {

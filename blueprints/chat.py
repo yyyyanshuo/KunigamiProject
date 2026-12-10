@@ -1,6 +1,6 @@
 from services.memory_store import memory_now, memory_timezone, memory_day_bounds, memory_event_instant, dated_memory_event, load_calendar_memory
 from core.message_tags import canonicalize_message_tags
-from services.qq_music import maybe_prefetch_music_share, rewrite_music_share
+from services.qq_music import MusicLyricsUnavailable, rewrite_music_share, without_music_lyrics, get_share, collect_lyric_inbox
 from core.runtime import LOCAL_TEST, DATA_ROOT
 # -*- coding: utf-8 -*-
 """Single-chat blueprint: /api/<char_id>/* routes extracted from app.py."""
@@ -77,6 +77,28 @@ from agent_utils import process_agent_actions
 from cos_utils import upload_to_cos, get_cos_list
 
 chat_bp = Blueprint('chat', __name__)
+
+
+@chat_bp.app_errorhandler(MusicLyricsUnavailable)
+def music_lyrics_unavailable(_error):
+    return jsonify(error="music_lyrics_unavailable", message="未取到歌词，消息尚未发送，请重试。"), 422
+
+
+@chat_bp.post("/api/music/lyrics")
+def cached_music_lyrics():
+    data = request.get_json(silent=True)
+    urls = data.get("urls") if isinstance(data, dict) else None
+    if not isinstance(urls, list) or len(urls) > 100 or any(
+        not isinstance(url, str) or len(url) > 2048 for url in urls
+    ):
+        return jsonify(error="invalid urls"), 400
+    collect_lyric_inbox()
+    lyrics = {}
+    for url in set(urls):
+        share = get_share(url)
+        if share and share["status"] == "ok":
+            lyrics[url] = share["lyric"]
+    return jsonify(lyrics)
 
 
 def _create_character_call_if_requested(user_id, char_id, requested):
@@ -675,7 +697,6 @@ def create_user_message(char_id):
     user_msg = canonicalize_message_tags(str(data.get("message", "")).strip())
     if not user_msg:
         return jsonify({"error": "empty message"}), 400
-    user_msg = rewrite_music_share(user_msg)
     db_path, _ = get_paths(char_id, user_id=user_id)
     if not os.path.exists(db_path):
         init_char_db(char_id)
@@ -684,6 +705,14 @@ def create_user_message(char_id):
     request_id = data.get("request_id")
     if request_id is not None and (not isinstance(request_id, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{16,80}", request_id)):
         return jsonify(error="invalid request_id"), 400
+    needs_lyrics = "@QQ音乐" in user_msg or "[MUSIC_SHARE:" in user_msg
+    already_delivered = False
+    if request_id and needs_lyrics:
+        with closing(chat_generation.connect(db_path)) as conn:
+            already_delivered = conn.execute(
+                "SELECT 1 FROM delivery.receipts WHERE request_id=?", (request_id,)
+            ).fetchone() is not None
+    user_msg = rewrite_music_share(user_msg, user_id=None if already_delivered else user_id)
     with closing(chat_generation.connect(db_path)) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
         saved = conn.execute(
@@ -697,7 +726,7 @@ def create_user_message(char_id):
             return jsonify(error="voice_message_invalid", message=str(exc)), 400
         if saved:
             user_msg_id, content, user_ts = saved
-            if content != user_msg:
+            if without_music_lyrics(content or "") != without_music_lyrics(user_msg):
                 return jsonify(error="message request conflict"), 409
         else:
             user_msg_id = conn.execute("INSERT INTO messages (role, content, timestamp) VALUES (?, ?, ?)",
@@ -713,7 +742,6 @@ def create_user_message(char_id):
         scope_id=char_id,
         message_id=user_msg_id,
     )
-    maybe_prefetch_music_share(user_id, user_msg)
     return jsonify({"user_id": user_msg_id, "timestamp": user_ts}), 201
 
 
@@ -733,7 +761,7 @@ def chat(char_id):
     user_msg_raw = canonicalize_message_tags(data.get("message", "").strip())
     if not user_msg_raw:
         return jsonify({"error": "empty message"}), 400
-    user_msg_raw = rewrite_music_share(user_msg_raw)
+    user_msg_raw = rewrite_music_share(user_msg_raw, user_id=user_id)
     try:
         validate_voice_message_for_scope(
             user_id, user_msg_raw, scope_type="chat", scope_id=char_id
@@ -785,7 +813,6 @@ def chat(char_id):
         scope_id=char_id,
         message_id=user_msg_id,
     )
-    maybe_prefetch_music_share(user_id, user_msg_raw)
 
     # --- 5. 如果在深睡眠，直接返回空回复，不调 AI ---
     if should_suppress_reply_for_deep_sleep(is_deep_sleep, user_msg_raw):
@@ -1010,7 +1037,7 @@ def chat_v2(char_id):
     user_msg_raw = canonicalize_message_tags(data.get("message", "").strip())
     if not user_msg_raw:
         return jsonify({"error": "empty message"}), 400
-    user_msg_raw = rewrite_music_share(user_msg_raw)
+    user_msg_raw = rewrite_music_share(user_msg_raw, user_id=user_id if not data.get("user_message_id") else None)
     try:
         validate_voice_message_for_scope(
             user_id,
@@ -1085,7 +1112,6 @@ def chat_v2(char_id):
             scope_id=char_id,
             message_id=user_msg_id,
         )
-        maybe_prefetch_music_share(user_id, user_msg_raw)
 
     # This lock is per conversation; no SQLite transaction spans a model call.
     try:

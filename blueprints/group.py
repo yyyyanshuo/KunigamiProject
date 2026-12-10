@@ -64,7 +64,6 @@ from services.voice_messages import (
     voice_message_for_ai,
 )
 from services.qq_music import (
-    maybe_prefetch_music_share,
     music_share_for_ai,
     rewrite_music_share,
 )
@@ -720,9 +719,9 @@ def create_group_user_message(group_id):
     user_msg = canonicalize_message_tags(str(data.get("message", "")).strip())
     if not user_msg:
         return jsonify({"error": "empty message"}), 400
-    user_msg = rewrite_music_share(user_msg)
 
     user_id = get_current_user_id()
+    user_msg = rewrite_music_share(user_msg, user_id=user_id)
     try:
         validate_voice_message_for_scope(
             user_id, user_msg, scope_type="group", scope_id=group_id
@@ -755,7 +754,6 @@ def create_group_user_message(group_id):
         scope_id=group_id,
         message_id=user_msg_id,
     )
-    maybe_prefetch_music_share(user_id, user_msg)
     return jsonify({"user_id": user_msg_id, "timestamp": user_ts}), 201
 
 
@@ -786,9 +784,9 @@ def group_chat(group_id):
     data = request.json or {}
     user_msg = canonicalize_message_tags(data.get("message", "").strip())
     if not user_msg: return jsonify({"error": "empty"}), 400
-    user_msg = rewrite_music_share(user_msg)
     # 获取 user_id 用于后续 relay
     user_id = get_current_user_id()
+    user_msg = rewrite_music_share(user_msg, user_id=user_id if not data.get("user_message_id") else None)
     try:
         validate_voice_message_for_scope(
             user_id,
@@ -930,7 +928,6 @@ def group_chat(group_id):
                 scope_id=group_id,
                 message_id=user_msg_id,
             )
-            maybe_prefetch_music_share(user_id, user_msg)
         resp = {
             "replies": [],
             "user_id": user_msg_id,
@@ -973,7 +970,6 @@ def group_chat(group_id):
             scope_id=group_id,
             message_id=user_msg_id,
         )
-        maybe_prefetch_music_share(user_id, user_msg)
 
     # 4. 决定回复顺序 (智能 @ 逻辑)
     responder_ids = []

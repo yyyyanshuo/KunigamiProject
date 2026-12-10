@@ -1,4 +1,14 @@
 {
+  "正在获取歌词…": {
+    "zh-CN": "正在获取歌词…",
+    "en": "Fetching lyrics…",
+    "ja": "歌詞を取得中…"
+  },
+  "未取到歌词，消息尚未发送，请重试。": {
+    "zh-CN": "未取到歌词，消息尚未发送，请重试。",
+    "en": "Couldn’t fetch the lyrics. Your message hasn’t been sent. Try again.",
+    "ja": "歌詞を取得できなかったため、メッセージは未送信です。もう一度お試しください。"
+  },
   "识图请求过于频繁，请稍后重试。": {
     "zh-CN": "识图请求过于频繁，请稍后重试。",
     "en": "Too many image recognition requests. Try again later.",

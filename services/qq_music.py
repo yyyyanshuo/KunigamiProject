@@ -11,7 +11,7 @@
 - T2：浏览器兜底。通过 web_agent 单槽队列下发 ``extract_lyrics`` 任务，
   由 Playwright 打开页面、展开歌词后抽取文本，结果写入收件目录后回收入缓存。
 
-任何一层失败都不影响消息发送与回复生成；失败时 AI 上下文只注入歌曲事实。
+新分享在取得歌词后发送；历史消息仍可按已有缓存生成上下文。
 """
 
 from __future__ import annotations
@@ -93,9 +93,10 @@ QQ_LYRIC_REFERER = "https://y.qq.com/portal/player.html"
 HTTP_TIMEOUT = 6
 LYRIC_CHAR_BUDGET = 1200
 BROWSER_RESULT_CHAR_BUDGET = 8000
+SEND_LYRIC_WAIT_SECONDS = 30
 FAILED_RETRY_SECONDS = 24 * 3600
 
-_inflight: set[str] = set()
+_inflight: dict[str, threading.Event] = {}
 _inflight_lock = threading.Lock()
 
 _inbox_dir = os.path.join(DATA_ROOT, "music_lyrics", "inbox")
@@ -123,7 +124,34 @@ def build_music_share_tag(info: dict) -> str:
         "u": str(info.get("url") or ""),
         "s": str(info.get("source") or "qq"),
     }
+    if info.get("lyric"):
+        # Keep message directives and bubble delimiters inside an opaque JSON field.
+        payload["l64"] = base64.urlsafe_b64encode(info["lyric"].encode("utf-8")).decode("ascii")
     return "[MUSIC_SHARE:%s]" % json.dumps(payload, ensure_ascii=False)
+
+
+def _tag_lyric(payload):
+    value = payload.get("l64")
+    if not isinstance(value, str) or len(value) > BROWSER_RESULT_CHAR_BUDGET * 6:
+        return ""
+    try:
+        return base64.b64decode(value, altchars=b"-_", validate=True).decode("utf-8")[:BROWSER_RESULT_CHAR_BUDGET]
+    except (ValueError, UnicodeError):
+        return ""
+
+
+def without_music_lyrics(content):
+    """Compare delivery retries independently of the server's lyric snapshot."""
+    def remove_snapshot(match):
+        try:
+            payload = json.loads(match.group("json"))
+        except ValueError:
+            return match.group()
+        if "l64" not in payload:
+            return match.group()
+        del payload["l64"]
+        return "[MUSIC_SHARE:%s]" % json.dumps(payload, ensure_ascii=False)
+    return MUSIC_SHARE_TAG_ANYWHERE_RE.sub(remove_snapshot, content)
 
 
 def parse_music_share_tag(content: str) -> dict | None:
@@ -149,17 +177,15 @@ def parse_music_share_tag(content: str) -> dict | None:
     }
 
 
-def rewrite_music_share(content: str) -> str:
+def rewrite_music_share(content: str, *, user_id=None) -> str:
     """消息入库前调用：命中 QQ 分享文案则重写为标签。
 
     纯分享消息整条替换为纯标签；与其他文字混排时就地替换分享段
     （``歌手《歌名》短链@QQ音乐``），其余文字原样保留。
     """
     text = str(content or "")
-    if "《" not in text or "@QQ音乐" not in text:
-        return content
-    spans = _find_raw_share_spans(text)
-    if not spans:
+    spans = _find_raw_share_spans(text) if "@QQ音乐" in text else []
+    if not spans and (user_id is None or "[MUSIC_SHARE:" not in text):
         return content
     out = []
     cursor = 0
@@ -168,7 +194,43 @@ def rewrite_music_share(content: str) -> str:
         out.append(build_music_share_tag(info))
         cursor = end
     out.append(text[cursor:])
-    return "".join(out)
+    rewritten = "".join(out)
+    if user_id is None:
+        return rewritten
+    deadline = time.monotonic() + SEND_LYRIC_WAIT_SECONDS
+    lyrics = {}
+
+    def attach(match):
+        info = parse_music_share_tag(match.group())
+        if not info:
+            return match.group()
+        payload = json.loads(match.group("json"))
+        if _tag_lyric(payload).strip():
+            return match.group()
+        url = info["url"]
+        if url not in lyrics:
+            if time.monotonic() >= deadline:
+                raise MusicLyricsUnavailable()
+            prefetch_lyric(url, info["artist"], info["title"], user_id, retry_failed=True)
+            while True:
+                collect_lyric_inbox()
+                cached = get_share(url) or {}
+                if cached.get("status") == "ok" and (cached.get("lyric") or "").strip():
+                    lyrics[url] = cached["lyric"]
+                    break
+                with _inflight_lock:
+                    fetching = url in _inflight
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or (not fetching and cached.get("status") != "pending"):
+                    raise MusicLyricsUnavailable()
+                time.sleep(min(0.5, remaining))
+        return build_music_share_tag({**info, "lyric": lyrics[url]})
+
+    return MUSIC_SHARE_TAG_ANYWHERE_RE.sub(attach, rewritten)
+
+
+class MusicLyricsUnavailable(Exception):
+    """A new share cannot be delivered until it contains lyrics."""
 
 
 def extract_music_share(content: str) -> dict | None:
@@ -405,23 +467,27 @@ def collect_lyric_inbox() -> int:
 # ---------- 预取编排 ----------
 
 def prefetch_lyric(share_url: str, artist: str = "", title: str = "",
-                   user_id=None) -> None:
+                   user_id=None, *, retry_failed=False) -> None:
     """T1 抓取，失败时排队 T2。任何异常都被吞掉，绝不影响聊天流程。"""
     share_url = str(share_url or "").strip()
-    if not share_url:
+    if not re.fullmatch(r"https://c6\.y\.qq\.com/base/fcgi-bin/u\?__=[A-Za-z0-9_-]+", share_url):
         return
     with _inflight_lock:
-        if share_url in _inflight:
-            return
-        _inflight.add(share_url)
+        existing = _inflight.get(share_url)
+        if existing is None:
+            _inflight[share_url] = threading.Event()
+    if existing is not None:
+        existing.wait(HTTP_TIMEOUT)
+        return
     try:
         collect_lyric_inbox()
         cached = get_share(share_url)
-        if cached and cached.get("status") == "ok":
+        if cached and cached.get("status") == "ok" and (cached.get("lyric") or "").strip():
             return
-        if (cached and cached.get("status") == "failed"
+        if (cached and cached.get("status") in ("failed", "pending")
                 and cached.get("fetched_at")
-                and time.time() - float(cached["fetched_at"]) < FAILED_RETRY_SECONDS):
+                and (cached["status"] == "pending" or not retry_failed)
+                and time.time() - float(cached["fetched_at"]) < (90 if retry_failed else FAILED_RETRY_SECONDS)):
             return
         try:
             songmid = resolve_songmid(share_url)
@@ -431,26 +497,16 @@ def prefetch_lyric(share_url: str, artist: str = "", title: str = "",
             return
         except Exception:
             pass  # T1 失败，尝试浏览器兜底
-        if user_id and enqueue_browser_extraction(share_url, user_id):
+        if user_id:
             save_share(share_url, status="pending", artist=artist, title=title)
-        else:
-            save_share(share_url, status="failed", artist=artist, title=title)
+            if enqueue_browser_extraction(share_url, user_id):
+                return
+        save_share(share_url, status="failed", artist=artist, title=title)
     except Exception:
         pass
     finally:
         with _inflight_lock:
-            _inflight.discard(share_url)
-
-
-def maybe_prefetch_music_share(user_id, content: str) -> None:
-    """消息入库后调用：消息里每处 QQ 音乐分享（混排也行）都后台预取歌词。"""
-    for info in iter_music_shares(content)[:3]:
-        thread = threading.Thread(
-            target=prefetch_lyric,
-            args=(info["url"], info["artist"], info["title"], user_id),
-            daemon=True,
-        )
-        thread.start()
+            _inflight.pop(share_url).set()
 
 
 # ---------- AI 上下文注入 ----------
@@ -462,8 +518,8 @@ def _expand_share_for_ai(info: dict) -> str:
     artist = cached.get("artist") or info["artist"]
     title = cached.get("title") or info["title"]
     head = "[分享歌曲] %s《%s》(QQ音乐)" % (artist, title)
-    lyric = str(cached.get("lyric") or "")
-    if cached.get("status") == "ok" and lyric:
+    lyric = info.get("lyric") or (cached.get("lyric") if cached.get("status") == "ok" else "")
+    if lyric:
         if len(lyric) > LYRIC_CHAR_BUDGET:
             lyric = lyric[:LYRIC_CHAR_BUDGET].rstrip() + "\n……（歌词已截断）"
         return ("%s\n该歌曲歌词如下（可能不完整，仅作上下文，"
@@ -479,6 +535,7 @@ def _expand_tag_match(match: "re.Match") -> str:
     if not isinstance(payload, dict) or not str(payload.get("u") or ""):
         return match.group(0)
     return _expand_share_for_ai({
+        "lyric": _tag_lyric(payload),
         "artist": str(payload.get("a") or ""),
         "title": str(payload.get("t") or ""),
         "url": str(payload.get("u") or ""),

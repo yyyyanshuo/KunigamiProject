@@ -451,18 +451,67 @@ def test_iter_music_shares_none(isolated_root):
     assert qq_music.iter_music_shares("") == []
 
 
-def test_maybe_prefetch_scans_mixed_message(isolated_root, monkeypatch):
-    calls = []
+def test_wait_for_browser_lyrics_before_return(isolated_root, monkeypatch):
+    monkeypatch.setattr(qq_music, "resolve_songmid", _boom("offline"))
+    monkeypatch.setattr(qq_music, "enqueue_browser_extraction", lambda *args: True)
+    def complete_job(_seconds):
+        qq_music.save_share(SHARE_URL, status="ok", lyric="稍后取得的歌词")
+    monkeypatch.setattr(qq_music.time, "sleep", complete_job)
+    saved = qq_music.rewrite_music_share("来听！/" + SAMPLE_SHARE, user_id=1)
+    qq_music.save_share(SHARE_URL, status="failed")
+    assert "稍后取得的歌词" in qq_music.music_share_for_ai(saved)
 
-    class _SyncThread:
-        def __init__(self, target=None, args=(), daemon=None):
-            self._target, self._args = target, args
 
-        def start(self):
-            self._target(*self._args)
+def test_first_send_keeps_snapshot_for_prompt_and_retry(isolated_root, monkeypatch):
+    lyric = "合成/歌词}]\n另一行"
+    monkeypatch.setattr(qq_music, "resolve_songmid", lambda url: "0039MnYb0qxYhV")
+    monkeypatch.setattr(qq_music, "fetch_lyric_http", lambda mid: lyric)
+    original = "听这首！/" + SAMPLE_SHARE
+    saved = qq_music.rewrite_music_share(original, user_id=1)
+    qq_music.save_share(SHARE_URL, status="failed")
+    assert lyric in qq_music.music_share_for_ai(saved)
+    assert qq_music.without_music_lyrics(saved) == qq_music.rewrite_music_share(original)
 
-    monkeypatch.setattr(qq_music.threading, "Thread", _SyncThread)
-    monkeypatch.setattr(qq_music, "prefetch_lyric",
-                        lambda url, artist="", title="", user_id=None: calls.append(url))
-    qq_music.maybe_prefetch_music_share(1, MIXED_SUFFIX)
-    assert calls == ["https://c6.y.qq.com/base/fcgi-bin/u?__=AyGAdnMtqBDR"]
+
+def test_export_late_cached_lyrics(isolated_root, accounts_client):
+    endpoint = "/api/music/lyrics"
+    assert accounts_client.post(endpoint, json={"urls": [SHARE_URL]}).json == {}
+    qq_music.save_share(SHARE_URL, status="ok", lyric="合成歌词")
+    assert accounts_client.post(endpoint, json={"urls": [SHARE_URL]}).json == {SHARE_URL: "合成歌词"}
+    assert accounts_client.post(endpoint, json=[]).status_code == 400
+
+
+def test_send_then_retry_with_newly_available_lyrics(isolated_root, accounts_client, monkeypatch):
+    monkeypatch.setattr(qq_music, "resolve_songmid", _boom("offline"))
+    monkeypatch.setattr(qq_music, "enqueue_browser_extraction", lambda *args: False)
+    import app as application
+    from core import user_resources, utils
+    monkeypatch.setattr(utils, "USERS_ROOT", application.USERS_ROOT)
+    monkeypatch.setattr(user_resources, "USERS_ROOT", application.USERS_ROOT)
+    assert accounts_client.post("/api/characters/add", json={"id": "music_test", "name": "Music"}).status_code == 200
+    data = {"message": SAMPLE_SHARE, "request_id": "music-test-retry-123"}
+    assert accounts_client.post("/api/characters/add", json={"id": "music_two", "name": "Two"}).status_code == 200
+    assert accounts_client.post("/api/groups/add", json={"id": "music_group", "name": "Group",
+                                                         "members": ["music_test", "music_two"]}).status_code == 200
+    paths = ["/api/music_test", "/api/group/music_group"]
+    for path in paths:
+        history = accounts_client.get(path + "/history")
+        assert history.status_code == 200, (path, history.json)
+        before = history.json["messages"]
+        for action in ("/messages", "/chat"):
+            failure = accounts_client.post(path + action, json=data)
+            assert failure.status_code == 422 and failure.json["error"] == "music_lyrics_unavailable"
+        assert accounts_client.get(path + "/history").json["messages"] == before
+
+    monkeypatch.setattr(qq_music, "resolve_songmid", lambda url: "0039MnYb0qxYhV")
+    monkeypatch.setattr(qq_music, "fetch_lyric_http", lambda mid: "合成歌词")
+    for path in paths:
+        delivered = accounts_client.post(path + "/messages", json=data)
+        assert delivered.status_code == 201
+        last = accounts_client.get(path + "/history").json["messages"][-1]
+        assert "合成歌词" in qq_music.music_share_for_ai(last["raw_content"])
+        if path == paths[0]:
+            qq_music.save_share(SHARE_URL, status="failed")
+            retry = accounts_client.post(path + "/messages", json=data)
+            assert retry.status_code == 201 and delivered.json["user_id"] == retry.json["user_id"]
+            assert accounts_client.post(path + "/messages", json={**data, "message": "另一条"}).status_code == 409

@@ -1,0 +1,46 @@
+{
+  "CHANGELOG.md": {
+    "before": "7d3f3457ddb614e0005fad8f509822c178215408917466b3dcd6f13f3da67468",
+    "after": "419159d1edab0512fc11538459dd44db58c97a27c63f74eaf315b73d502768b9"
+  },
+  "blueprints/chat.py": {
+    "before": "a89b10987f8238e3686a93c32488c11567b3c0f49726a25978aa1f512cc6a4de",
+    "after": "a8f5ab6e38acfd02f18fd482e1bcc04a63fdf5943655dbcb655de58ddd89553d"
+  },
+  "blueprints/group.py": {
+    "before": "d60d8a3b852ec454010a9bd31938b54cf43f4151aad00f611193b4ee91f797fe",
+    "after": "102689eb2e5e2dcb4d88693c902dd0c3728ec9c726815a1fb9e38279cba1d447"
+  },
+  "services/qq_music.py": {
+    "before": "95285db8e2627bbb50c8fbd90242408b83a82415effc57ffe08c0c7aa82dabb3",
+    "after": "332131dbeb8ca62c5c9a96d3141bbe45d4eee505f109e0694619fef5c6eb3168"
+  },
+  "static/locales/ui.json": {
+    "before": "7ecf627b8085286c79827ad0026e053b7a1d1bf88514ac083903d2b42199f242",
+    "after": "436b3ddb0a855b1ee3b93dea652352a85be726f528adaa2058cadc932f2c4b7b"
+  },
+  "templates/chat.html": {
+    "before": "eec799ea3ad2d2a2bcaebfeb7d9eb0fefe292ad7df8449d24a7cd029c150be02",
+    "after": "ad6dc695786411bf66520e46fa6a3b2abe34715cce0f244e937127be8ced3204"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "6fdfead2ec6f40ac9e7ad51646e1cde2ba40d93a1a2137ac825c2dfafeb25aa3",
+    "after": "25a08d98948691c5a263c74a9b1d6401bb750b1db3ddc5ec3477ea30facfeaa3"
+  },
+  "templates/guide/ja.html": {
+    "before": "8d086b27bbc27ecdd5e2451e339fe44494e8254947a859c5c368844f7c04f633",
+    "after": "176f62fa6aa1d16386052f1be22796699e61da82fd7744473943feedb726e667"
+  },
+  "templates/guide/en.html": {
+    "before": "8fadb859054a164c0b66a17c22c48653af82c6f2c7ec2ecacbd301b1f743652c",
+    "after": "84f3203e9a481eb9cd2e71220b4c4c59484e4538703e1964815faa9800c93f62"
+  },
+  "docs/changes/CHG-20261210-001-qq-music-lyrics.md": {
+    "before": null,
+    "after": "a7e66ec8b4db7ce82f2b92c2a5c77f1043eb393beff2be947b211ddc646495ff"
+  },
+  "docs/changes/CHG-20261210-002-wait-for-music-lyrics.md": {
+    "before": null,
+    "after": "d3d707dc5633dff7de6c1b219d0e40d1c9c08c90a255ca29053506bd0f36669a"
+  }
+}

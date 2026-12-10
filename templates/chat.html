@@ -4200,6 +4200,135 @@
     return group;
   }
 
+  function decodeMusicLyric(encoded) {
+    if (typeof encoded !== 'string' || encoded.length > 48000) return '';
+    try {
+      const bytes = atob(encoded.replace(/-/g, '+').replace(/_/g, '/'));
+      return new TextDecoder().decode(Uint8Array.from(bytes, c => c.charCodeAt(0)));
+    } catch { return ''; }
+  }
+
+  function parseMusicSharePayload(jsonStr) {
+    try {
+      const payload = JSON.parse(jsonStr);
+      if (payload && typeof payload === 'object' && payload.u) {
+        return {
+          artist: String(payload.a || ''),
+          title: String(payload.t || ''),
+          url: String(payload.u || ''),
+          lyric: decodeMusicLyric(payload.l64),
+          rest: ''
+        };
+      }
+    } catch (e) { /* 解析失败回落纯文本 */ }
+    return null;
+  }
+
+  // QQ音乐分享区间（标签 + 原文分享，含歌手段内斜杠）：分段时整体保护
+  function findMusicShareRanges(text) {
+    const ranges = [];
+    const marker = /\[MUSIC_SHARE:\{/g;
+    let match;
+    while ((match = marker.exec(text)) !== null) {
+      const jsonStart = match.index + '[MUSIC_SHARE:'.length;
+      const close = text.indexOf('}]', jsonStart);
+      if (close === -1) break;
+      ranges.push({ start: match.index, end: close + 2 });
+      marker.lastIndex = close + 2;
+    }
+    const tailRe = /《([^《》\n]+)》\s*(https:\/\/c6\.y\.qq\.com\/base\/fcgi-bin\/u\?__=\S+?)\s*@QQ音乐(?=[/\n]|$)/g;
+    while ((match = tailRe.exec(text)) !== null) {
+      let boundary = -1;
+      for (let i = match.index - 1; i >= 0; i--) {
+        if (text[i] === '/' || text[i] === '\n') { boundary = i; break; }
+      }
+      let start = boundary + 1;
+      // 歌手段内的斜杠不拆段：向左拼回 “AC/DC” 这类纯西文艺人片段
+      while (start >= 2 && text[start - 1] === '/') {
+        let prevBoundary = -1;
+        for (let i = start - 2; i >= 0; i--) {
+          if (text[i] === '/' || text[i] === '\n') { prevBoundary = i; break; }
+        }
+        const fragment = text.slice(prevBoundary + 1, start - 1);
+        if (!/^[A-Za-z0-9.&+'\-]{1,20}$/.test(fragment)) break;
+        start = prevBoundary + 1;
+      }
+      ranges.push({ start, end: tailRe.lastIndex });
+    }
+    return ranges;
+  }
+
+  // 原文分享尾锚识别（短链内部含“/”，不能按分隔符切段）：
+  // 用《歌名》短链@QQ音乐 定位尾部，歌手取最近的“/”、换行之后到歌名前的部分。
+  function splitRawMusicShares(segText) {
+    const segments = [];
+    const tailRe = /《([^《》\n]+)》\s*(https:\/\/c6\.y\.qq\.com\/base\/fcgi-bin\/u\?__=\S+?)\s*@QQ音乐(?=[/\n]|$)/g;
+    let cursor = 0;
+    let match;
+    while ((match = tailRe.exec(segText)) !== null) {
+      const tailIndex = match.index;
+      let boundary = -1;
+      for (let i = tailIndex - 1; i >= 0; i--) {
+        if (segText[i] === '/' || segText[i] === '\n') { boundary = i; break; }
+      }
+      let start = boundary + 1;
+      // 歌手段内的斜杠不拆段：向左拼回 “AC/DC” 这类纯西文艺人片段
+      while (start >= 2 && segText[start - 1] === '/') {
+        let prevBoundary = -1;
+        for (let i = start - 2; i >= 0; i--) {
+          if (segText[i] === '/' || segText[i] === '\n') { prevBoundary = i; break; }
+        }
+        const fragment = segText.slice(prevBoundary + 1, start - 1);
+        if (!/^[A-Za-z0-9.&+'\-]{1,20}$/.test(fragment)) break;
+        start = prevBoundary + 1;
+      }
+      const artist = segText.slice(start, tailIndex).trim();
+      if (artist.indexOf('《') !== -1 || artist.indexOf('》') !== -1) continue;
+      if (start > cursor) segments.push({ type: 'text', text: segText.slice(cursor, start) });
+      segments.push({ type: 'music', info: { artist, title: match[1].trim(), url: match[2], rest: '' } });
+      cursor = tailRe.lastIndex;
+    }
+    if (!segments.length) return null;
+    if (cursor < segText.length) segments.push({ type: 'text', text: segText.slice(cursor) });
+    return segments;
+  }
+
+  // QQ音乐分享切分：标签（可与其他文字混排）优先；文本段再做原文尾锚兜底。
+  // 返回 null 表示不含分享；否则返回 [{type:'text', text} | {type:'music', info}] 序列。
+  function splitMusicShareSegments(text) {
+    if (!text) return null;
+    const segments = [];
+    const marker = /\[MUSIC_SHARE:\{/g;
+    let cursor = 0;
+    let match;
+    while ((match = marker.exec(text)) !== null) {
+      const jsonStart = match.index + '[MUSIC_SHARE:'.length;
+      const close = text.indexOf('}]', jsonStart);
+      if (close === -1) break;
+      const info = parseMusicSharePayload(text.slice(jsonStart, close + 1));
+      if (!info) { marker.lastIndex = jsonStart; continue; }
+      if (match.index > cursor) segments.push({ type: 'text', text: text.slice(cursor, match.index) });
+      segments.push({ type: 'music', info });
+      cursor = close + 2;
+      marker.lastIndex = cursor;
+    }
+    if (cursor < text.length) segments.push({ type: 'text', text: text.slice(cursor) });
+    if (!segments.length) segments.push({ type: 'text', text });
+    const expanded = [];
+    let found = false;
+    for (const segment of segments) {
+      if (segment.type === 'music') { expanded.push(segment); found = true; continue; }
+      const rawSegments = splitRawMusicShares(segment.text);
+      if (!rawSegments) { expanded.push(segment); continue; }
+      found = true;
+      for (const part of rawSegments) {
+        if (part.type === 'text' && !part.text) continue;
+        expanded.push(part);
+      }
+    }
+    return found ? expanded : null;
+  }
+
   function renderMessageGroup({ id, content, role, timestamp, rawContent }, mode = 'append') {
     const isAssistant = role !== 'user';
     // 优先使用 rawContent，因为 content 可能已经由于 history/v2 接口转换失去了原始标签
@@ -4230,10 +4359,13 @@
     const originalRawText = displaySourceText; // 编辑/重绘保留安全标识，只有展示正文隐藏它。
 
     // 分段：按 "/" 分类气泡，但跳过 URL 内部的斜杠和 HTML 标签内的斜杠
+    // QQ音乐分享标签/原文分享整体保护：JSON 值或歌手名里的 “/” 不能拆散分享
+    var _musicTagRanges = findMusicShareRanges(rest);
     const urlMatches = [];
     const urlRegex = /(https?:\/\/[^\s]+)/g;
     let m_url;
     while ((m_url = urlRegex.exec(rest)) !== null) {
+      if (_musicTagRanges.some(range => m_url.index >= range.start && m_url.index < range.end)) continue;
       urlMatches.push({ start: m_url.index, end: m_url.index + m_url[0].length });
     }
 
@@ -4248,9 +4380,6 @@
       _htmlRangeEnd = rest.lastIndexOf('[/HTML]');
       if (_htmlRangeEnd !== -1) _htmlRangeEnd += 7;
     }
-
-    // QQ音乐分享标签/原文分享整体保护：JSON 值或歌手名里的 “/” 不能拆散分享
-    var _musicTagRanges = findMusicShareRanges(rest);
 
     for (let i = 0; i < rest.length; i++) {
       const tagEnd = window.KunigamiImageTags?.protectedTagEnd?.(rest, i);
@@ -4484,126 +4613,6 @@
       });
       var s = parts.filter(Boolean).join(' / ');
       if (s) groupEl.dataset.resolvedFulltext = SakiMessageTags.canonical(s);
-    }
-
-    function parseMusicSharePayload(jsonStr) {
-      try {
-        const payload = JSON.parse(jsonStr);
-        if (payload && typeof payload === 'object' && payload.u) {
-          return {
-            artist: String(payload.a || ''),
-            title: String(payload.t || ''),
-            url: String(payload.u || ''),
-            rest: ''
-          };
-        }
-      } catch (e) { /* 解析失败回落纯文本 */ }
-      return null;
-    }
-
-    // QQ音乐分享区间（标签 + 原文分享，含歌手段内斜杠）：分段时整体保护
-    function findMusicShareRanges(text) {
-      const ranges = [];
-      const marker = /\[MUSIC_SHARE:\{/g;
-      let match;
-      while ((match = marker.exec(text)) !== null) {
-        const jsonStart = match.index + '[MUSIC_SHARE:'.length;
-        const close = text.indexOf('}]', jsonStart);
-        if (close === -1) break;
-        ranges.push({ start: match.index, end: close + 2 });
-        marker.lastIndex = close + 2;
-      }
-      const tailRe = /《([^《》\n]+)》\s*(https:\/\/c6\.y\.qq\.com\/base\/fcgi-bin\/u\?__=\S+?)\s*@QQ音乐(?=[/\n]|$)/g;
-      while ((match = tailRe.exec(text)) !== null) {
-        let boundary = -1;
-        for (let i = match.index - 1; i >= 0; i--) {
-          if (text[i] === '/' || text[i] === '\n') { boundary = i; break; }
-        }
-        let start = boundary + 1;
-        // 歌手段内的斜杠不拆段：向左拼回 “AC/DC” 这类纯西文艺人片段
-        while (start >= 2 && text[start - 1] === '/') {
-          let prevBoundary = -1;
-          for (let i = start - 2; i >= 0; i--) {
-            if (text[i] === '/' || text[i] === '\n') { prevBoundary = i; break; }
-          }
-          const fragment = text.slice(prevBoundary + 1, start - 1);
-          if (!/^[A-Za-z0-9.&+'\-]{1,20}$/.test(fragment)) break;
-          start = prevBoundary + 1;
-        }
-        ranges.push({ start, end: tailRe.lastIndex });
-      }
-      return ranges;
-    }
-
-    // 原文分享尾锚识别（短链内部含“/”，不能按分隔符切段）：
-    // 用《歌名》短链@QQ音乐 定位尾部，歌手取最近的“/”、换行之后到歌名前的部分。
-    function splitRawMusicShares(segText) {
-      const segments = [];
-      const tailRe = /《([^《》\n]+)》\s*(https:\/\/c6\.y\.qq\.com\/base\/fcgi-bin\/u\?__=\S+?)\s*@QQ音乐(?=[/\n]|$)/g;
-      let cursor = 0;
-      let match;
-      while ((match = tailRe.exec(segText)) !== null) {
-        const tailIndex = match.index;
-        let boundary = -1;
-        for (let i = tailIndex - 1; i >= 0; i--) {
-          if (segText[i] === '/' || segText[i] === '\n') { boundary = i; break; }
-        }
-        let start = boundary + 1;
-        // 歌手段内的斜杠不拆段：向左拼回 “AC/DC” 这类纯西文艺人片段
-        while (start >= 2 && segText[start - 1] === '/') {
-          let prevBoundary = -1;
-          for (let i = start - 2; i >= 0; i--) {
-            if (segText[i] === '/' || segText[i] === '\n') { prevBoundary = i; break; }
-          }
-          const fragment = segText.slice(prevBoundary + 1, start - 1);
-          if (!/^[A-Za-z0-9.&+'\-]{1,20}$/.test(fragment)) break;
-          start = prevBoundary + 1;
-        }
-        const artist = segText.slice(start, tailIndex).trim();
-        if (artist.indexOf('《') !== -1 || artist.indexOf('》') !== -1) continue;
-        if (start > cursor) segments.push({ type: 'text', text: segText.slice(cursor, start) });
-        segments.push({ type: 'music', info: { artist, title: match[1].trim(), url: match[2], rest: '' } });
-        cursor = tailRe.lastIndex;
-      }
-      if (!segments.length) return null;
-      if (cursor < segText.length) segments.push({ type: 'text', text: segText.slice(cursor) });
-      return segments;
-    }
-
-    // QQ音乐分享切分：标签（可与其他文字混排）优先；文本段再做原文尾锚兜底。
-    // 返回 null 表示不含分享；否则返回 [{type:'text', text} | {type:'music', info}] 序列。
-    function splitMusicShareSegments(text) {
-      if (!text) return null;
-      const segments = [];
-      const marker = /\[MUSIC_SHARE:\{/g;
-      let cursor = 0;
-      let match;
-      while ((match = marker.exec(text)) !== null) {
-        const jsonStart = match.index + '[MUSIC_SHARE:'.length;
-        const close = text.indexOf('}]', jsonStart);
-        if (close === -1) break;
-        const info = parseMusicSharePayload(text.slice(jsonStart, close + 1));
-        if (!info) { marker.lastIndex = jsonStart; continue; }
-        if (match.index > cursor) segments.push({ type: 'text', text: text.slice(cursor, match.index) });
-        segments.push({ type: 'music', info });
-        cursor = close + 2;
-        marker.lastIndex = cursor;
-      }
-      if (cursor < text.length) segments.push({ type: 'text', text: text.slice(cursor) });
-      if (!segments.length) segments.push({ type: 'text', text });
-      const expanded = [];
-      let found = false;
-      for (const segment of segments) {
-        if (segment.type === 'music') { expanded.push(segment); found = true; continue; }
-        const rawSegments = splitRawMusicShares(segment.text);
-        if (!rawSegments) { expanded.push(segment); continue; }
-        found = true;
-        for (const part of rawSegments) {
-          if (part.type === 'text' && !part.text) continue;
-          expanded.push(part);
-        }
-      }
-      return found ? expanded : null;
     }
 
     function appendMusicShareCard(bubble, info) {
@@ -6561,7 +6570,8 @@
             return;
         }
 
-        btn.textContent = SakiI18n.t("发送中…");
+        const musicSegments = splitMusicShareSegments(originalText);
+        btn.textContent = SakiI18n.t(musicSegments ? '正在获取歌词…' : '发送中…');
 
       await sendChatContent(originalText, pendingSource, () => {
         pendingFailedDelivery = null;
@@ -6634,6 +6644,11 @@
           persistStatus = persistRes.status;
           const persistData = await persistRes.json();
           if (!persistRes.ok || persistData.user_id == null) {
+            if (persistData.error === 'music_lyrics_unavailable') {
+              const error = new Error(SakiI18n.t('未取到歌词，消息尚未发送，请重试。'));
+              error.code = persistData.error;
+              throw error;
+            }
             throw new Error(persistData.message || persistData.error || '消息落库失败');
           }
           persistedUserId = String(persistData.user_id);
@@ -6701,6 +6716,10 @@
           if (persistedUserId == null) {
             if (onPersistFailure) onPersistFailure(e, { requestId: persistRequestId, status: persistStatus });
             if (rethrowOnPersistFailure) throw e; // Keep the editor, uploaded image and caption available for retry.
+            if (e.code === 'music_lyrics_unavailable') {
+              renderSystemMessage(e.message);
+              return;
+            }
             const failureText = typeof (options && options.failureMessage) === 'function'
               ? options.failureMessage(e)
               : (options && options.failureMessage) || SakiI18n.t('[消息发送失败，请稍后重试]');
@@ -7953,6 +7972,45 @@
     }
 
     // 3. 导出生成逻辑 (修改为弹窗显示)
+    let exportLyrics = new Map();
+
+    async function loadExportLyrics(groups) {
+      const lyrics = new Map();
+      const urls = new Set();
+      for (const group of groups) {
+        const segments = splitMusicShareSegments(selectedMessageRawContent(group)) || [];
+        for (const segment of segments) {
+          if (segment.type !== 'music') continue;
+          if (segment.info.lyric) lyrics.set(segment.info.url, segment.info.lyric);
+          else urls.add(segment.info.url);
+        }
+      }
+      const missing = [...urls].filter(url => !lyrics.has(url));
+      for (let i = 0; i < missing.length; i += 100) {
+        try {
+          const response = await fetch('/api/music/lyrics', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({urls: missing.slice(i, i + 100)})
+          });
+          if (response.ok) {
+            for (const [url, lyric] of Object.entries(await response.json())) lyrics.set(url, lyric);
+          }
+        } catch { /* The card can still be shared offline. */ }
+      }
+      return lyrics;
+    }
+
+    function formatMusicRecord(text, lyrics) {
+      const segments = splitMusicShareSegments(text);
+      if (!segments) return text;
+      return segments.map(segment => {
+        if (segment.type === 'text') return segment.text;
+        const {artist, title, url, lyric} = segment.info;
+        const lines = lyric || lyrics.get(url);
+        return artist + '《' + title + '》 ' + url + ' (QQ音乐)' + (lines ? '\n' + lines : '');
+      }).join('');
+    }
+
     async function exportSelectedMessages() {
       const selectedEls = Array.from(document.querySelectorAll('.message-group.selected'));
       if (selectedEls.length === 0) return alert(SakiI18n.t("请先选择消息！"));
@@ -7965,6 +8023,7 @@
       const callsResolved = await preloadSelectedCallRecords(selectedEls);
       if (!callsResolved) alert(SakiI18n.t('部分语音通话记录暂时无法读取'));
 
+      exportLyrics = await loadExportLyrics(selectedEls);
       // --- 【修改】使用从后端传入的用户姓名 ---
       const roleMap = {
         'user': currentUserName,
@@ -8020,7 +8079,7 @@
             if (idx < bubbles.length - 1) contentText += " / ";
           });
         }
-        contentText = stripRubyTags(contentText);
+        contentText = formatMusicRecord(stripRubyTags(contentText), exportLyrics);
 
         // 时间
         const timeStr = recordTimeKey(dateObj);
@@ -8305,6 +8364,15 @@
         }
 
         const clonedGroup = group.cloneNode(true);
+        for (const card of clonedGroup.querySelectorAll('.music-share-card')) {
+          const lyric = exportLyrics.get(card.getAttribute('href'));
+          if (lyric) {
+            const lines = document.createElement('div');
+            lines.style.whiteSpace = 'pre-wrap';
+            lines.textContent = lyric;
+            card.after(lines);
+          }
+        }
         clonedGroup.classList.remove('selected');
         if (hideCharName) {
           clonedGroup.querySelectorAll('.bubble-name').forEach(bn => bn.style.display = 'none');

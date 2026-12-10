@@ -302,6 +302,11 @@
 - **群聊系统增强**:
   - 修复了群聊接口 `group_chat` 未能正确包含全局格式规范（Global Format）的问题。
 
+## 2026-12-10 · QQ 音乐歌词分享
+
+- 单聊和群聊在用户点发送后获取 QQ 音乐歌词，歌词就绪才发送卡片并进入回复流程；失败保留草稿。[记录](docs/changes/CHG-20261210-002-wait-for-music-lyrics.md)
+- QQ 音乐分享会保存已获取的歌词，角色可读取歌词片段，文字和图片聊天记录也会附上可用歌词。[记录](docs/changes/CHG-20261210-001-qq-music-lyrics.md)
+
 ## 2026-12-08 · 关系图谱提示词
 
 - 关系图谱提示词在“我的视角”可生成对象中加入用户名字，双方视角均补充不认识的人不用写关系。[记录](docs/changes/CHG-20261208-004-relationship-prompt-user-and-unknown.md)
