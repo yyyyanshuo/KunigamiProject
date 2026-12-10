@@ -7,6 +7,8 @@
 
 ## [Unreleased] - 未发布
 
+- 中期记忆总结改为客观记录事件、约定和待办，不再整理心理变化。[记录](docs/changes/CHG-20261210-004-medium-memory-factual.md)
+
 - 修复含撤回提示的消息整段译文位置。[记录](docs/changes/CHG-20261208-002-recall-translation.md)
 
 - 聊天和朋友圈发图按失败原因给出处理提示。[变更记录](docs/changes/CHG-20261208-001-vision-errors.md)

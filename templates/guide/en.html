@@ -228,7 +228,7 @@
   <p>If memory generation fails, check whether the summary model is available on your current API route. The chat model can still reply when the summary model is unavailable. Switch to an available summary model and retry.</p>
   <h3>When are memories summarized?</h3>
   <p>Moving between direct chat, group chat, and Moments triggers relevant short-term memory summaries. During a continuous conversation, use the <strong>brain button</strong> at the top right of chat to summarize manually at suitable moments.</p>
-  <p>Short-term summaries of private and group chats record what happened, who was involved, and any commitments or open tasks. They quote a speaker briefly only when the wording matters, such as a promise or refusal. They omit psychological changes.</p>
+  <p>Short-term summaries of private and group chats record what happened, who was involved, and any commitments or open tasks. They quote a speaker briefly only when the wording matters, such as a promise or refusal. They omit psychological changes. Medium-term memories compiled daily from these short-term records follow the same rule: they record events, decisions, and open tasks without organizing psychological changes.</p>
   <ul>
     <li><strong>Every day at 04:00 Beijing time:</strong> the background job summarizes the previous Beijing day, turning short-term memory into medium-term memory. Group conversations are summarized and distributed first.</li>
     {% if not long_frozen_since %}
