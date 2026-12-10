@@ -304,6 +304,8 @@
 
 ## 2026-12-10 · QQ 音乐歌词分享
 
+- 修复生产歌词缓存的写入权限，已用《愿与愁》的分享短链验收。[记录](docs/changes/CHG-20261210-003-qq-lyrics-cache-owner.md)
+
 - 单聊和群聊在用户点发送后获取 QQ 音乐歌词，歌词就绪才发送卡片并进入回复流程；失败保留草稿。[记录](docs/changes/CHG-20261210-002-wait-for-music-lyrics.md)
 - QQ 音乐分享会保存已获取的歌词，角色可读取歌词片段，文字和图片聊天记录也会附上可用歌词。[记录](docs/changes/CHG-20261210-001-qq-music-lyrics.md)
 
