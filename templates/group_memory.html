@@ -139,6 +139,49 @@
         input:checked + .slider { background-color: #34C759 !important; }
         input:checked + .slider:before { transform: translateX(20px); }
 
+        /* 主动消息频率：独立折叠行，展开后才显示两档控件 */
+        .frequency-section { margin: 20px 0; text-align: left; }
+        .frequency-row {
+            width: 100%; margin: 0; border: none; font: inherit; color: inherit;
+            cursor: pointer; text-align: left;
+        }
+        .frequency-row:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+        .frequency-summary-text { flex: 1; min-width: 0; display: block; }
+        .frequency-title { font-size: 14px; font-weight: 700; color: var(--primary-dark); line-height: 1.6; margin-bottom: 2px; }
+        .frequency-summary { display: block; font-size: 11px; color: var(--primary); line-height: 1.6; }
+        .frequency-summary strong { color: var(--primary-dark); }
+        .frequency-chevron {
+            flex-shrink: 0; width: 8px; height: 8px; margin: 0 4px 4px 2px;
+            border-right: 2px solid var(--primary); border-bottom: 2px solid var(--primary);
+            transform: rotate(45deg); transition: transform 0.2s ease;
+        }
+        .frequency-row[aria-expanded="true"] .frequency-chevron { transform: rotate(-135deg); margin-bottom: 0; margin-top: 4px; }
+        .frequency-panel {
+            margin-top: 10px; padding: 16px; text-align: left;
+            background: rgba(255, 255, 255, 0.72); border: 1px solid var(--border-color);
+            border-radius: var(--radius-md); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+        }
+        .frequency-panel[hidden] { display: none; }
+        .frequency-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+        .frequency-desc { flex: 1; min-width: 0; font-size: 11px; color: var(--primary); line-height: 1.6; margin: 0; }
+        .frequency-modes { display: flex; flex-shrink: 0; background: #f0f0f0; border-radius: 15px; padding: 2px; }
+        .mode-btn {
+            border: none; background: transparent; padding: 4px 12px;
+            border-radius: 13px; font-size: 11px; color: #888; cursor: pointer;
+            transition: all 0.2s;
+        }
+        .mode-btn.active {
+            background: var(--primary); color: white; font-weight: bold;
+            box-shadow: 0 2px 5px var(--primary-rgba-dark, rgba(0,0,0,0.12));
+        }
+        .range-container { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 14px; }
+        input[type=range] { flex: 1; min-width: 0; accent-color: var(--primary); }
+        .num-input {
+            width: 70px; flex-shrink: 0; text-align: center; padding: 6px 4px;
+            border: 1px solid #ddd; border-radius: 8px; background: #fff; color: var(--text-main);
+        }
+        .frequency-save-status { min-height: 17px; margin-top: 6px; font-size: 11px; color: var(--text-muted); text-align: right; }
+
         /* 成员标签 */
         .member-list-wrapper { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
         .member-tag {
@@ -227,12 +270,41 @@
             <div class="switch-row">
                 <div>
                     <div style="font-size:14px; font-weight:700; color:var(--primary-dark); margin-bottom:2px;">🔔 主动消息 (Active Chat)</div>
-                    <div style="font-size:11px; color:var(--primary);">开启后，群成员会定时随机发起话题</div>
+                    <div style="font-size:11px; color:var(--primary);">按每位成员距上次群内发言的时间分别判断，由符合概率的成员发起话题</div>
                 </div>
                 <label class="switch">
                     <input type="checkbox" id="group-active-chk" onchange="saveGroupActiveState()">
                     <span class="slider"></span>
                 </label>
+            </div>
+
+            <!-- 主动消息频率：独立折叠行，展开后才可调节 -->
+            <div class="frequency-section">
+                <button type="button" class="switch-row frequency-row" id="group-active-frequency-toggle"
+                        aria-expanded="false" aria-controls="group-active-frequency-panel"
+                        onclick="toggleGroupActiveFrequencyPanel()">
+                    <span class="frequency-summary-text">
+                        <span class="frequency-title" style="display:block;">主动消息频率 (Active Frequency)</span>
+                        <span class="frequency-summary">当前 <strong id="group-active-frequency-value">1</strong>× · <span class="frequency-expand-hint">展开后调节</span></span>
+                    </span>
+                    <span class="frequency-chevron" aria-hidden="true"></span>
+                </button>
+                <div class="frequency-panel" id="group-active-frequency-panel" hidden>
+                    <div class="frequency-panel-head">
+                        <div class="frequency-desc">时间概率 × 频率，默认值为 1；每 10 分钟检查一次，不代表定时发送</div>
+                        <div class="frequency-modes" aria-label="主动消息频率档位">
+                            <button type="button" class="mode-btn active" id="group-active-mode-normal" onclick="switchGroupActiveFrequencyMode('normal')">0~1</button>
+                            <button type="button" class="mode-btn" id="group-active-mode-high" onclick="switchGroupActiveFrequencyMode('high')">1~20</button>
+                        </div>
+                    </div>
+                    <div class="range-container">
+                        <input type="range" aria-label="主动消息频率滑杆" id="group-active-frequency-range" min="0" max="1" step="0.01" value="1"
+                               oninput="syncGroupActiveFrequency('range'); scheduleGroupActiveFrequencySave()">
+                        <input type="number" aria-label="主动消息频率数值" id="group-active-frequency-num" min="0" max="1" step="0.01" value="1" class="num-input"
+                               oninput="syncGroupActiveFrequency('num'); scheduleGroupActiveFrequencySave()">
+                    </div>
+                    <div class="frequency-save-status" id="group-active-frequency-status" aria-live="polite"></div>
+                </div>
             </div>
 
             <!-- 置顶开关（与单聊一致，通讯录中置顶显示） -->
@@ -481,8 +553,15 @@
         const avatarUrl = meta.avatar || '/static/default_group.png';
         document.getElementById('group-avatar').src = window.getCosUrl ? window.getCosUrl(avatarUrl) : avatarUrl;
 
-        // 【修改】默认为 false (如果 active_mode 是 undefined 或者是 false 都算 false)
+        // 主动消息默认关闭；旧群未保存频率时按 1 处理。
         document.getElementById('group-active-chk').checked = meta.active_mode || false;
+        const activeFrequency = Number(meta.active_frequency ?? 1);
+        savedGroupActiveFrequency = Number.isFinite(activeFrequency) && activeFrequency >= 0 && activeFrequency <= 20 ? activeFrequency : 1;
+        updateGroupActiveFrequencyUI(savedGroupActiveFrequency);
+        switchGroupActiveFrequencyMode(savedGroupActiveFrequency > 1 ? 'high' : 'normal', false);
+        setGroupActiveFrequencyExpanded(false);
+        syncGroupActiveFrequencyRowHeight();
+        requestAnimationFrame(syncGroupActiveFrequencyRowHeight);
 
         // 置顶开关（与单聊一致）
         document.getElementById('group-pinned-chk').checked = meta.pinned || false;
@@ -844,6 +923,125 @@
             }
         } catch(e) {
             alert(SakiI18n.t("网络错误"));
+        }
+    }
+
+    // 主动消息频率：复用角色 memory 页面的 0~1 / 1~20 两档交互。
+    let savedGroupActiveFrequency = 1;
+    let groupActiveFrequencyTimer = null;
+    let groupActiveFrequencyRevision = 0;
+    let groupActiveFrequencyQueue = Promise.resolve();
+
+    function syncGroupActiveFrequencyRowHeight() {
+        const activeRow = document.getElementById('group-active-chk')?.closest('.switch-row');
+        const row = document.getElementById('group-active-frequency-toggle');
+        if (!activeRow || !row) return;
+        row.style.minHeight = Math.round(activeRow.getBoundingClientRect().height * 10) / 10 + 'px';
+    }
+
+    window.addEventListener('resize', syncGroupActiveFrequencyRowHeight);
+
+    function updateGroupActiveFrequencyUI(value) {
+        document.getElementById('group-active-frequency-range').value = value;
+        document.getElementById('group-active-frequency-num').value = value;
+        const summaryValue = document.getElementById('group-active-frequency-value');
+        if (summaryValue) summaryValue.textContent = String(value);
+    }
+
+    function setGroupActiveFrequencyExpanded(expanded) {
+        const toggle = document.getElementById('group-active-frequency-toggle');
+        const panel = document.getElementById('group-active-frequency-panel');
+        if (!toggle || !panel) return;
+        toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        panel.hidden = !expanded;
+    }
+
+    function toggleGroupActiveFrequencyPanel() {
+        const toggle = document.getElementById('group-active-frequency-toggle');
+        if (!toggle) return;
+        setGroupActiveFrequencyExpanded(toggle.getAttribute('aria-expanded') !== 'true');
+    }
+
+    function switchGroupActiveFrequencyMode(mode, shouldSave = true) {
+        const range = document.getElementById('group-active-frequency-range');
+        const num = document.getElementById('group-active-frequency-num');
+        const normalButton = document.getElementById('group-active-mode-normal');
+        const highButton = document.getElementById('group-active-mode-high');
+        let value = Number(num.value);
+        if (!Number.isFinite(value)) value = savedGroupActiveFrequency;
+
+        if (mode === 'normal') {
+            normalButton.classList.add('active');
+            highButton.classList.remove('active');
+            if (value > 1) value = 1;
+            range.min = num.min = 0;
+            range.max = num.max = 1;
+            range.step = num.step = 0.01;
+        } else {
+            highButton.classList.add('active');
+            normalButton.classList.remove('active');
+            range.min = num.min = 1;
+            range.max = num.max = 20;
+            range.step = num.step = 0.1;
+            if (value < 1) value = 1;
+        }
+        if (value < Number(num.min) || value > Number(num.max)) value = Number(num.min);
+        updateGroupActiveFrequencyUI(value);
+        if (shouldSave) scheduleGroupActiveFrequencySave();
+    }
+
+    function syncGroupActiveFrequency(source) {
+        const range = document.getElementById('group-active-frequency-range');
+        const num = document.getElementById('group-active-frequency-num');
+        if (source === 'range') num.value = range.value;
+        else range.value = num.value;
+    }
+
+    function scheduleGroupActiveFrequencySave() {
+        const revision = ++groupActiveFrequencyRevision;
+        document.getElementById('group-active-frequency-status').textContent = SakiI18n.t('保存中...');
+        if (groupActiveFrequencyTimer) clearTimeout(groupActiveFrequencyTimer);
+        groupActiveFrequencyTimer = setTimeout(() => {
+            groupActiveFrequencyQueue = groupActiveFrequencyQueue.then(
+                () => persistGroupActiveFrequency(revision),
+                () => persistGroupActiveFrequency(revision)
+            );
+        }, 800);
+    }
+
+    async function persistGroupActiveFrequency(revision) {
+        const num = document.getElementById('group-active-frequency-num');
+        const value = Number(num.value);
+        const min = Number(num.min);
+        const max = Number(num.max);
+        if (num.value === '' || !Number.isFinite(value) || value < min || value > max) {
+            if (revision === groupActiveFrequencyRevision) {
+                updateGroupActiveFrequencyUI(savedGroupActiveFrequency);
+                switchGroupActiveFrequencyMode(savedGroupActiveFrequency > 1 ? 'high' : 'normal', false);
+                document.getElementById('group-active-frequency-status').textContent = '';
+                alert(SakiI18n.t('请输入当前档位范围内的频率数值。'));
+            }
+            return;
+        }
+
+        try {
+            const res = await fetch(`/api/group/${groupId}/update_meta`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ active_frequency: value })
+            });
+            if (!res.ok) throw new Error('save failed');
+            savedGroupActiveFrequency = value;
+            if (revision === groupActiveFrequencyRevision) {
+                document.getElementById('group-active-frequency-status').textContent = SakiI18n.t('已保存');
+            }
+        } catch (e) {
+            if (revision === groupActiveFrequencyRevision) {
+                updateGroupActiveFrequencyUI(savedGroupActiveFrequency);
+                switchGroupActiveFrequencyMode(savedGroupActiveFrequency > 1 ? 'high' : 'normal', false);
+                document.getElementById('group-active-frequency-status').textContent = '';
+                alert(SakiI18n.t('保存失败'));
+            }
         }
     }
 

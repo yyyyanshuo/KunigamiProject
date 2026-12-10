@@ -1510,6 +1510,7 @@ def ensure_directive_chat(directive, initiator_id):
             "pinned": False,
             "members": all_members,
             "active_mode": False,
+            "active_frequency": 1,
             "include_user": include_user,
             "group_chat_mode": "online",
         }
@@ -5042,9 +5043,9 @@ def trigger_bedtime_diary(char_id, user_id=None, diary_date=None, *, attempt=Non
         return False
 
 
-# --- 【修正版】群聊主动消息 (伪装成 User 指令) ---
-def trigger_group_active_chat(group_id, user_id=None):
-    print(f"💓 [GroupActive] 尝试触发群 {group_id} 的主动消息...")
+# --- 群聊主动消息：由调度器按成员沉默时长指定首位发言人 ---
+def trigger_group_active_chat(group_id, user_id=None, *, initiator_id):
+    print(f"💓 [GroupActive] 尝试由 {initiator_id} 触发群 {group_id} 的主动消息...")
 
     # 【强制保护】
     if user_id is not None:
@@ -5090,6 +5091,9 @@ def trigger_group_active_chat(group_id, user_id=None):
                 online_members.append(cid)
 
     if not online_members: return False
+    if initiator_id not in online_members:
+        print(f"   -> 指定发起成员 {initiator_id} 已不在群聊可用成员中，取消本次主动消息")
+        return False
 
     # --- 3. 多轮对话参数 ---
     MAX_ROUNDS = 5
@@ -5108,12 +5112,15 @@ def trigger_group_active_chat(group_id, user_id=None):
         n_online = len(online_members)
         k = random.randint(1, n_online) if n_online >= 2 else 1
 
-        # 选本轮发言人：第一个避开上一轮最后一人
+        # 首轮由沉默时长通过检测的成员发起；后续仍随机选择接话成员。
         candidates = list(online_members)
         round_speakers = []
-        if prev_last_speaker and len(candidates) > 1 and prev_last_speaker in candidates:
-            candidates.remove(prev_last_speaker)
-        first = random.choice(candidates)
+        if round_i == 0:
+            first = initiator_id
+        else:
+            if prev_last_speaker and len(candidates) > 1 and prev_last_speaker in candidates:
+                candidates.remove(prev_last_speaker)
+            first = random.choice(candidates)
         round_speakers.append(first)
         rest_pool = [m for m in online_members if m not in round_speakers]
         rest_k = min(k - 1, len(rest_pool))
@@ -5150,20 +5157,20 @@ def trigger_group_active_chat(group_id, user_id=None):
                 if lang == "zh":
                     instruction = (
                         f"\n\n【System Event / 系统事件】\n"
-                        f"现在是 {time_str}。群里很久没人说话了。\n"
+                        f"现在是 {time_str}。你有一阵子没在群里发言了。\n"
                         f"请根据当前时间、群聊氛围及人际关系，使用中文**主动发起**一个新话题。\n"
                         f"要求：自然、简短。"
                     )
                 elif lang == "ja":
                     instruction = (
                         f"\n\n【System Event / システムイベント】\n"
-                        f"現在は {time_str} です。チャットが静かです。\n"
+                        f"現在は {time_str} です。あなたはしばらくグループで発言していません。\n"
                         f"日本語で**自発的に**新しい話題を振ってください。自然で簡潔に。"
                     )
                 else:
                     instruction = (
                         f"\n\n【System Event】\n"
-                        f"It is now {time_str}. The group chat is silent.\n"
+                        f"It is now {time_str}. You have not spoken in this group for a while.\n"
                         f"Please use {lang} to **proactively start** a new topic based on the time and group atmosphere.\n"
                         f"Requirements: Natural and concise."
                     )

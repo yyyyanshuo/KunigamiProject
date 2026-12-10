@@ -69,4 +69,4 @@ def test_direct_active_message_entrypoints_recheck_live_call(monkeypatch):
     )
 
     assert app.trigger_active_chat("rin", user_id=91) is False
-    assert app.trigger_group_active_chat("blue-lock", user_id=91) is False
+    assert app.trigger_group_active_chat("blue-lock", user_id=91, initiator_id="rin") is False

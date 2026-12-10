@@ -7,6 +7,8 @@
 
 ## [Unreleased] - 未发布
 
+- 群聊主动消息改按每位成员自己的群内发言时间判断，由满足条件的成员发起话题，从未发言的成员按长期沉默处理；群聊设置新增独立可折叠的两档主动消息频率。[记录](docs/changes/CHG-20261210-005-group-active-per-member.md)
+
 - 中期记忆总结改为客观记录事件、约定和待办，不再整理心理变化。[记录](docs/changes/CHG-20261210-004-medium-memory-factual.md)
 
 - 修复含撤回提示的消息整段译文位置。[记录](docs/changes/CHG-20261208-002-recall-translation.md)

@@ -8,6 +8,7 @@ from core.runtime import DATA_ROOT
 import os
 import time
 import json
+import math
 import re
 import random
 import shutil
@@ -1634,9 +1635,19 @@ def update_group_meta(group_id):
                 try: all_groups[group_id]["language"] = normalize_language(data["language"])
                 except ValueError: return jsonify(error="Invalid language"), 400
 
-            # 【新增】主动消息开关
+            # 主动消息开关与频率（普通 0~1，高频 1~20；0 表示不触发）
             if "active_mode" in data:
                 all_groups[group_id]["active_mode"] = bool(data["active_mode"])
+            if "active_frequency" in data:
+                frequency = data["active_frequency"]
+                if (
+                    isinstance(frequency, bool)
+                    or not isinstance(frequency, (int, float))
+                    or not math.isfinite(frequency)
+                    or not 0 <= frequency <= 20
+                ):
+                    return jsonify(error="active_frequency must be a number between 0 and 20"), 400
+                all_groups[group_id]["active_frequency"] = float(frequency)
 
             # 置顶开关（与单聊一致，通讯录中置顶显示）
             if "pinned" in data:
@@ -1846,6 +1857,7 @@ def add_group():
                 "pinned": False,
                 "members": members,
                 "active_mode": False,
+                "active_frequency": 1,
                 "group_chat_mode": "online",
             }
             safe_save_json(groups_cfg, groups_config)

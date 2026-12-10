@@ -1,0 +1,42 @@
+{
+  "app.py": {
+    "before": "072694f97c84aa446159f746be56051ecd55eac8919755b05ad0e537f020a0c8",
+    "after": "35aba13a72d821f07b8df34d875f83fe7d0773289e0940d0f144dbebb78a29fb"
+  },
+  "blueprints/group.py": {
+    "before": "102689eb2e5e2dcb4d88693c902dd0c3728ec9c726815a1fb9e38279cba1d447",
+    "after": "a131bd2d0159c1da6f870bc0e4ea0c8c57ca007e1482bf844c2572bcffb85d3a"
+  },
+  "memory_jobs.py": {
+    "before": "e9a675b8d48d314034d425dd30d1609b85b440898bd02da038d8c3ad8bbcee6a",
+    "after": "e5347318aeaa19f5778a6a24be470151b1f5b03dce69ca26bffebd2f4c862b31"
+  },
+  "templates/group_memory.html": {
+    "before": "b1ece69335625068169a854a9cdb3e680ea4a16ac4599d4875f9fda442ac5d44",
+    "after": "c47174aaafe85145a9779c54bc50b90600f930bbf66010710b65ab54843b20ec"
+  },
+  "static/locales/ui.json": {
+    "before": "436b3ddb0a855b1ee3b93dea652352a85be726f528adaa2058cadc932f2c4b7b",
+    "after": "d73264296dc5600cc7ea1004c932681286bd0d2fa63b5adeaa4af1a266c20666"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "50b20e44c0070264523ad6b4503a286c6a3d1270f6cdaeb3a90d421677e691ae",
+    "after": "72c21ab0929cc1312f9486047fc1ceae4b2caeb3c35b313cafeb9cf85242d3c6"
+  },
+  "templates/guide/ja.html": {
+    "before": "33db0959523900f4ae84e96983af21103d40cc9cc951e6426304161629f77cf0",
+    "after": "78bdc0e82d8e077c530fa7824ce2e0b114943edc3ec24e988813572e4cd76f48"
+  },
+  "templates/guide/en.html": {
+    "before": "d3a5d237dc9efaa1e004aee529205a487505778868636935067b1c7f780f4c0e",
+    "after": "80373b205feff5015b64e7e9fd3d7b529a9e8ce1dc6bf8dda623f40a647929ab"
+  },
+  "CHANGELOG.md": {
+    "before": "336fb838f4ad59cc5ec7b08214a981e8b5ed3d13733b8b54a75f5736b531012c",
+    "after": "05bab3ee803bc235295199112bf62261e73621fe41e9baa9de0e90f02ce9c192"
+  },
+  "docs/changes/CHG-20261210-005-group-active-per-member.md": {
+    "before": null,
+    "after": "27c496e8612914c5f9d385ef29473630f47dab22b1ff659b9cb569d0b94a357d"
+  }
+}

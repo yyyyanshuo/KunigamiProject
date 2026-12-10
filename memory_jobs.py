@@ -324,6 +324,8 @@ def run_yearly_age_increment():
 # - 将原来的“精确等于 HH:MM”改为“在目标时间点附近的容错窗口内触发”
 # - 每个角色每天最多自动入睡一次、自动起床一次（用 *_last_applied_date 记录）
 DEEP_SLEEP_TIME_TOLERANCE_MINUTES = 2
+# 从未在群里发过言的成员按已沉默 30 天处理，而不是永久跳过。
+GROUP_NEVER_SPOKEN_MINUTES = 24 * 60 * 30
 BEDTIME_DIARY_MAX_USER_WORKERS = 2
 BEDTIME_DIARY_MAX_PER_USER_PER_CHECK = 1
 BEDTIME_DIARY_RETRY_DELAY_MINUTES = 10
@@ -718,12 +720,20 @@ def _beijing_now_naive(value=None):
     return current.astimezone(BEIJING_TZ).replace(tzinfo=None)
 
 
-def _heartbeat_last_message(db_path, user_id, conversation_id, *, group=False):
-    """Skip uninitialized/broken chat databases without aborting the user's scan."""
+def _query_last_message(
+    db_path, user_id, conversation_id, *, group=False, member_id=None
+):
+    """Return (query_ok, row); query_ok is False for missing/broken databases.
+
+    A valid messages table with no matching row returns (True, None), which lets
+    callers treat a never-spoken member as long-silent instead of skipping them.
+    """
     if not os.path.isfile(db_path):
-        return None
+        return False, None
 
     label = f"用户 {user_id} {'群聊' if group else '角色'} {conversation_id}"
+    if member_id is not None:
+        label += f" 成员 {member_id}"
     conn = None
     try:
         conn = sqlite3.connect(db_path)
@@ -731,19 +741,36 @@ def _heartbeat_last_message(db_path, user_id, conversation_id, *, group=False):
             "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'messages'"
         ).fetchone():
             print(f"   ⚠️ {label} 缺少 messages 表，跳过本次心跳检测: {db_path}")
-            return None
+            return False, None
 
-        # 群聊中的角色消息以角色 ID 作为 role，排除用户及系统消息。
+        # 群聊主动消息按成员自己的最后发言计算，其他成员发言不重置其计时。
+        if group and member_id is not None:
+            row = conn.execute(
+                "SELECT timestamp FROM messages WHERE role = ? ORDER BY id DESC LIMIT 1",
+                (member_id,),
+            ).fetchone()
+            return True, row
+
         role_filter = "role NOT IN ('user', 'system')" if group else "role = 'assistant'"
-        return conn.execute(
+        row = conn.execute(
             f"SELECT timestamp FROM messages WHERE {role_filter} ORDER BY id DESC LIMIT 1"
         ).fetchone()
+        return True, row
     except sqlite3.Error as exc:
         print(f"   ⚠️ {label} 聊天数据库读取失败，跳过本次心跳检测: {db_path}: {exc}")
-        return None
+        return False, None
     finally:
         if conn is not None:
             conn.close()
+
+
+def _heartbeat_last_message(
+    db_path, user_id, conversation_id, *, group=False, member_id=None
+):
+    """Skip uninitialized/broken chat databases without aborting the user's scan."""
+    return _query_last_message(
+        db_path, user_id, conversation_id, group=group, member_id=member_id
+    )[1]
 
 
 def _process_single_user_active_messaging(user_id):
@@ -752,7 +779,7 @@ def _process_single_user_active_messaging(user_id):
         trigger_active_chat, trigger_group_active_chat,
         set_background_user, clear_background_user,
         get_characters_config_for_current_user, get_groups_config_for_current_user,
-        get_paths, get_group_dir,
+        get_paths, get_group_dir, is_character_available_for_group_chat,
     )
     from core.circuit_breaker import is_user_frozen
     from services.voice_calls import get_latest_ended_call, get_live_call
@@ -771,8 +798,6 @@ def _process_single_user_active_messaging(user_id):
                 f"   ☎️ 用户 {user_id} 正在响铃或通话中，跳过全部主动聊天消息"
             )
             return
-
-        latest_user_call = get_latest_ended_call(user_id)
 
         for char_id, info in chars_config.items():
             if info.get("light_sleep", False) or info.get("deep_sleep", False):
@@ -812,32 +837,69 @@ def _process_single_user_active_messaging(user_id):
             if not info.get("active_mode", False):
                 continue
 
+            try:
+                frequency = float(info.get("active_frequency", 1))
+                if not 0 <= frequency <= 20:
+                    raise ValueError("active_frequency out of range")
+            except (TypeError, ValueError):
+                frequency = 1
+
             group_dir_path = get_group_dir(group_id)
             db_path = os.path.join(group_dir_path, "chat.db")
-            row = _heartbeat_last_message(db_path, user_id, group_id, group=True)
+            eligible_initiators = []
+            for member_id in info.get("members", []):
+                if member_id in ("user", "system"):
+                    continue
+                member_info = chars_config.get(member_id)
+                if member_info is None or not is_character_available_for_group_chat(
+                    member_info, info.get("group_chat_mode", "online")
+                ):
+                    continue
 
-            if not row: continue  # 尚无角色发言的群不主动
-
-            last_ts_str = row[0]
-            last_dt = datetime.datetime.strptime(last_ts_str, '%Y-%m-%d %H:%M:%S')
-            activity_dt = _latest_activity_datetime(last_dt, latest_user_call)
-            minutes_diff = max(
-                0, (_beijing_now_naive() - activity_dt).total_seconds() / 60
-            )
-
-            if minutes_diff < 10: continue
-
-            p_final = 0.005 * minutes_diff
-            if p_final > 1.0: p_final = 1.0
-            dice = random.random()
-            print(f"   > [群:{group_id}] 距上次角色消息或通话结束 {int(minutes_diff)}分, 概率 {p_final:.2f}, 骰子 {dice:.2f}")
-
-            if dice < p_final:
-                triggered = trigger_group_active_chat(group_id, user_id=user_id)
-                print(
-                    f"   > [群:{group_id}] 主动消息执行结果: "
-                    f"{'已写入' if triggered else '未写入'}"
+                query_ok, row = _query_last_message(
+                    db_path, user_id, group_id, group=True, member_id=member_id
                 )
+                if not query_ok:
+                    continue
+                if row:
+                    try:
+                        last_dt = datetime.datetime.strptime(row[0], '%Y-%m-%d %H:%M:%S')
+                    except (TypeError, ValueError):
+                        print(f"   ⚠️ [群:{group_id}] 成员 {member_id} 的发言时间无效，跳过")
+                        continue
+                    minutes_diff = max(
+                        0, (_beijing_now_naive() - last_dt).total_seconds() / 60
+                    )
+                    silence_desc = f"{int(minutes_diff)}分"
+                else:
+                    # 没有发言记录不是“永远不触发”，而是“已经很久没有发言”。
+                    minutes_diff = GROUP_NEVER_SPOKEN_MINUTES
+                    silence_desc = "从未发言（按长期沉默处理）"
+
+                if minutes_diff < 10:
+                    continue
+
+                p_final = min(1.0, 0.005 * minutes_diff * frequency)
+                dice = random.random()
+                print(
+                    f"   > [群:{group_id}] 成员 {member_id} 距本人上次群内发言 "
+                    f"{silence_desc}, 频率 {frequency}, 概率 {p_final:.2f}, 骰子 {dice:.2f}"
+                )
+                if dice < p_final:
+                    eligible_initiators.append(member_id)
+
+            if not eligible_initiators:
+                continue
+
+            # 每个群每轮最多开启一个话题，避免多位成员同时通过判断后连续刷屏。
+            initiator_id = random.choice(eligible_initiators)
+            triggered = trigger_group_active_chat(
+                group_id, user_id=user_id, initiator_id=initiator_id
+            )
+            print(
+                f"   > [群:{group_id}] 成员 {initiator_id} 主动消息执行结果: "
+                f"{'已写入' if triggered else '未写入'}"
+            )
 
     except Exception as e:
         print(f"❌ 用户 {user_id} 心跳检测出错: {e}")

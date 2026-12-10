@@ -1869,10 +1869,45 @@
     "en": "🔔 Proactive messages",
     "ja": "🔔 自発的メッセージ"
   },
-  "开启后，群成员会定时随机发起话题": {
-    "zh-CN": "开启后，群成员会定时随机发起话题",
-    "en": "Members will periodically start conversations",
-    "ja": "メンバーが定期的に話題を始めます"
+  "按每位成员距上次群内发言的时间分别判断，由符合概率的成员发起话题": {
+    "zh-CN": "按每位成员距上次群内发言的时间分别判断，由符合概率的成员发起话题",
+    "en": "Checks how long each member has been silent; a member who passes the probability check starts a topic",
+    "ja": "メンバー各自の前回発言からの時間で判定し、確率判定を通過したメンバーが話題を始めます"
+  },
+  "主动消息频率 (Active Frequency)": {
+    "zh-CN": "主动消息频率",
+    "en": "Proactive message frequency",
+    "ja": "自発的メッセージの頻度"
+  },
+  "时间概率 × 频率，默认值为 1；每 10 分钟检查一次，不代表定时发送": {
+    "zh-CN": "时间概率 × 频率，默认值为 1；每 10 分钟检查一次，不代表定时发送",
+    "en": "Time probability × frequency. Default: 1. Checked every 10 minutes; this is not a fixed sending schedule",
+    "ja": "時間確率 × 頻度。既定値は1。10分ごとに確認しますが、定時送信ではありません"
+  },
+  "主动消息频率档位": {
+    "zh-CN": "主动消息频率档位",
+    "en": "Proactive message frequency range",
+    "ja": "自発的メッセージ頻度の範囲"
+  },
+  "主动消息频率滑杆": {
+    "zh-CN": "主动消息频率滑杆",
+    "en": "Proactive message frequency slider",
+    "ja": "自発的メッセージ頻度スライダー"
+  },
+  "主动消息频率数值": {
+    "zh-CN": "主动消息频率数值",
+    "en": "Proactive message frequency value",
+    "ja": "自発的メッセージ頻度の数値"
+  },
+  "请输入当前档位范围内的频率数值。": {
+    "zh-CN": "请输入当前档位范围内的频率数值。",
+    "en": "Enter a frequency within the selected range.",
+    "ja": "選択した範囲内の頻度を入力してください。"
+  },
+  "已保存": {
+    "zh-CN": "已保存",
+    "en": "Saved",
+    "ja": "保存しました"
   },
   "📌 置顶此群聊 (Pin to Top)": {
     "zh-CN": "📌 置顶此群聊",
@@ -9604,5 +9639,10 @@
   "自定义币种": {"zh-CN": "自定义币种", "en": "Custom currency", "ja": "通貨を手入力"},
   "币种代码或货币符号，如 USD、元、€": {"zh-CN": "币种代码或货币符号，如 USD、元、€", "en": "Currency code or symbol, e.g. USD, ¥, €", "ja": "通貨コードや記号（USD、円、€など）"},
   "[消息发送失败，请稍后重试]": {"zh-CN": "[消息发送失败，请稍后重试]", "en": "[Failed to send message. Please try again later.]", "ja": "[メッセージを送信できませんでした。しばらくしてから再試行してください]"},
-  "[消息发送失败，内容已保留在输入框，请稍后重试]": {"zh-CN": "[消息发送失败，内容已保留在输入框，请稍后重试]", "en": "[Failed to send message. Your text was kept in the input box; please try again later.]", "ja": "[メッセージを送信できませんでした。入力内容は入力欄に残っているため、しばらくしてから再試行してください]"}
+  "[消息发送失败，内容已保留在输入框，请稍后重试]": {"zh-CN": "[消息发送失败，内容已保留在输入框，请稍后重试]", "en": "[Failed to send message. Your text was kept in the input box; please try again later.]", "ja": "[メッセージを送信できませんでした。入力内容は入力欄に残っているため、しばらくしてから再試行してください]"},
+  "展开后调节": {
+    "zh-CN": "展开后调节",
+    "en": "Expand to adjust",
+    "ja": "展開して調整"
+  }
 }

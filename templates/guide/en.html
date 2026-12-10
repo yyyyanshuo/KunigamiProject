@@ -197,9 +197,10 @@
     <li>Select the plus button on Contacts and create a group chat.</li>
     <li>Enter an ID using English letters, digits, and underscores, enter a group name, and select at least two characters. You do not select yourself during creation.</li>
     <li>Open the group chat and use the top-right settings control to open Group memory.</li>
-    <li>In Basic information, set the group language, proactive messages, pinning, chat mode, and “Include user”. Including or excluding yourself changes the same group; it does not create a separate group chat.</li>
+    <li>In Basic information, set the group language, proactive messages and frequency, pinning, chat mode, and “Include user”. Including or excluding yourself changes the same group; it does not create a separate group chat.</li>
   </ol>
   <p class="notice"><strong>The group language overrides individual character languages.</strong> When set, every character uses it in that group. Existing group membership cannot currently be changed; create a new group to use different members.</p>
+  <p><strong>Proactive group messages:</strong> The background task checks every 10 minutes and measures how long each character member has been silent in that group. Another member speaking does not reset that member’s timer. Once the minimum interval is met, “silent time × frequency” determines the chance; a member who passes starts a new topic. If several members pass in the same check, only one starts a topic per group, and the others are reconsidered next time. Members who have never spoken in the group are treated as having been silent for a very long time, and that long silence is used in the probability calculation. Frequency has two ranges: 0–1 in steps of 0.01, and 1–20 in steps of 0.1. The default is 1; higher values trigger more easily, and 0 prevents triggering. Turning proactive messages off keeps the frequency for when you turn them back on. Click the “Proactive message frequency” row in group settings to expand the controls; when collapsed, it shows only the current multiplier. A 10-minute check is not a fixed sending schedule; probability still decides whether a topic starts.</p>
   <h3>Choose who replies with @</h3>
   <ul>
     <li><strong>@everyone:</strong> all members reply in a random order.</li>
@@ -257,7 +258,7 @@
 <section class="doc-section" id="character-state">
   <h2>10. Character states</h2>
   <dl>
-    <dt>Emotion index</dt><dd>Affects the likelihood and frequency of proactive messages. The background task checks as often as once every 10 minutes; a check does not guarantee a message. In one-to-one chats, the background task skips proactive messages if there was a message in the last 10 minutes or the character is already replying. A new message during proactive generation discards the stale reply.</dd>
+    <dt>Emotion index</dt><dd>Affects the likelihood and frequency of proactive messages. The background task checks as often as once every 10 minutes; a check does not guarantee a message. In one-to-one chats, the background task skips proactive messages if there was a message in the last 10 minutes or the character is already replying. A new message during proactive generation discards the stale reply. Proactive group messages use a separate frequency in the group settings and are not affected by the emotion index.</dd>
     <dt>Personality index</dt><dd>Affects proactive Moments posts, checked as often as every 30 minutes. You can lock both the emotion and personality indices to prevent the character from changing them.</dd>
     <dt>Intimacy</dt><dd>Can change with each conversation and affects the likelihood of characters liking or commenting on your Moments posts.</dd>
     <dt>Chat mode</dt><dd>Online mode supports special messages and generally avoids describing actions or surroundings. Offline mode focuses on actions and surroundings without online special messages. Offline characters can respond during deep sleep but do not send proactive messages.</dd>
