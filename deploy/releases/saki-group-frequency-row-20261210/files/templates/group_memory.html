@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="{{ ui_language }}" data-ai-brand-line="{{ ui_t('ai_brand_line', brand=saki_brand) }}">
+<head>
+  {% include "ui_language_head.html" %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>群聊管理</title>
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#e6eeff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <!-- 【新增】主题加载脚本 -->
+    <script src="/static/theme-loader.js"></script>
+    <style>
+        :root {
+            /* 专属冷色调主题 (降级使用) */
+            --primary: #7e8ce0; 
+            --primary-light: #eff1fc;
+            --primary-dark: #5a6abf;
+            --bg-gradient: linear-gradient(135deg, #e6eeff 0%, #f0e6ff 100%);
+            
+            /* 使用全局主题变量 (如果可用) */
+            --primary: var(--primary-color, #7e8ce0);
+            --primary-dark: var(--primary-dark, #5a6abf);
+            --primary-light: var(--primary-rgba-light, #eff1fc);
+            --bg-gradient: linear-gradient(135deg, var(--primary-rgba-light, #e6eeff) 0%, var(--bg-color, #f0e6ff) 100%);
+            
+            --card-bg: #ffffff;
+            --text-main: #2c3e50;
+            --text-muted: #8ca0b3;
+            --border-color: #edf1f5;
+            --danger: #ff3b30;
+            --danger-light: #fff0f0;
+            --shadow-sm: 0 4px 15px rgba(0, 0, 0, 0.04);
+            --radius-md: 14px;
+            --radius-lg: 20px;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Helvetica Neue", sans-serif;
+            background: var(--bg-gradient);
+            margin: 0; padding: 0 0 100px 0; color: var(--text-main); min-height: 100vh;
+        }
+        
+        .container { max-width: 800px; margin: 0 auto; padding: 16px; }
+
+        /* 头部毛玻璃 */
+        .header {
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            padding: 14px 20px; border-radius: 24px; margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02); border: 1px solid rgba(255,255,255,0.8);
+            position: sticky; top: 16px; z-index: 10;
+        }
+        .back-btn { 
+            font-size: 22px; cursor: pointer; color: var(--primary); 
+            width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+            background: var(--card-bg); border-radius: 50%; box-shadow: 0 2px 6px var(--primary-rgba-medium, rgba(0,0,0,0.08));
+            transition: transform 0.2s;
+        }
+        .back-btn:active { transform: scale(0.9); }
+        h1 { margin: 0; font-size: 17px; color: var(--text-main); font-weight: 700; flex: 1; text-align: center; margin-right: 32px; }
+
+        /* 模块卡片 */
+        .module {
+            background: var(--card-bg); border-radius: var(--radius-lg); margin-bottom: 20px;
+            box-shadow: var(--shadow-sm); overflow: hidden; transition: box-shadow 0.3s;
+        }
+
+        .mod-header {
+            padding: 18px 20px; font-weight: 600; color: var(--text-main);
+            background: rgba(255,255,255,0.9); display: flex; justify-content: space-between; align-items: center;
+            user-select: none;
+        }
+
+        /* 记忆模块折叠动画 */
+        .collapsible-header { cursor: pointer; }
+        .chevron {
+            display: inline-block; font-size: 14px; color: var(--text-muted);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); margin-left: 6px;
+        }
+        .module.collapsed .chevron { transform: rotate(-90deg); }
+        .mod-body {
+            max-height: min(320px, 40vh); transition: max-height 0.3s ease-in-out, opacity 0.3s ease-in-out;
+            opacity: 1; border-top: 1px solid var(--border-color);
+            overflow-y: auto; overflow-x: hidden;
+            -webkit-overflow-scrolling: touch; /* 移动端顺滑滚动 */
+        }
+        .module.collapsed .mod-body { max-height: 0; opacity: 0; border-top: none; overflow: hidden; }
+        /* 基本信息模块：不限制高度、不滚动，全部直接展示 */
+        .module.module-info .mod-body { max-height: none; overflow: visible; }
+
+        .content-box { padding: 20px; }
+
+        /* 头像上传区 */
+        .avatar-wrapper { position: relative; display: inline-block; margin-bottom: 20px; cursor: pointer; }
+        .avatar-img {
+            width: 86px; height: 86px; border-radius: 28%; /* Squircle圆角 */
+            object-fit: cover; box-shadow: 0 6px 16px var(--primary-rgba-strong, rgba(0,0,0,0.12));
+            border: 3px solid #fff; transition: transform 0.2s;
+        }
+        .avatar-wrapper:active .avatar-img { transform: scale(0.95); }
+        .camera-badge {
+            position: absolute; bottom: -4px; right: -4px;
+            background: var(--primary); color: white; border-radius: 50%;
+            width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+            border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+
+        /* 表单输入 */
+        .input-label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 6px; font-weight: 500; }
+        .input-full {
+            width: 100%; padding: 12px 14px; border: 1px solid transparent; border-radius: var(--radius-md);
+            background: #f4f6f9; font-size: 14px; color: var(--text-main); outline: none; transition: all 0.2s;
+            box-sizing: border-box; font-family: inherit;
+        }
+        .input-full:focus { background: #fff; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-rgba-lighter, rgba(0,0,0,0.06)); }
+
+        /* iOS 风格开关 */
+        .switch-row {
+            display: flex; align-items: center; justify-content: space-between;
+            background: var(--primary-light); padding: 14px 16px; border-radius: var(--radius-md);
+            margin: 20px 0;
+            text-align: left; gap: 12px;
+        }
+        .switch-row > div { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.6; }
+        .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #d1d5db; transition: .3s; border-radius: 26px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 22px; width: 22px; left: 2px; bottom: 2px;
+            background-color: white; transition: .3s; border-radius: 50%; box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+        }
+        input:checked + .slider { background-color: #34C759 !important; }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* 主动消息频率：独立折叠行，展开后才显示两档控件 */
+        .frequency-section { margin: 20px 0; text-align: left; }
+        .frequency-row {
+            width: 100%; margin: 0; border: none; font: inherit; color: inherit;
+            cursor: pointer; text-align: left;
+        }
+        .frequency-row:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+        .frequency-summary-text { flex: 1; min-width: 0; display: block; }
+        .frequency-title { font-size: 14px; font-weight: 700; color: var(--primary-dark); line-height: 1.6; margin-bottom: 2px; }
+        .frequency-summary { display: block; font-size: 11px; color: var(--primary); line-height: 1.6; }
+        .frequency-summary strong { color: var(--primary-dark); }
+        .frequency-chevron {
+            flex-shrink: 0; width: 8px; height: 8px; margin: 0 4px 4px 2px;
+            border-right: 2px solid var(--primary); border-bottom: 2px solid var(--primary);
+            transform: rotate(45deg); transition: transform 0.2s ease;
+        }
+        .frequency-row[aria-expanded="true"] .frequency-chevron { transform: rotate(-135deg); margin-bottom: 0; margin-top: 4px; }
+        .frequency-panel {
+            margin-top: 10px; padding: 16px; text-align: left;
+            background: rgba(255, 255, 255, 0.72); border: 1px solid var(--border-color);
+            border-radius: var(--radius-md); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+        }
+        .frequency-panel[hidden] { display: none; }
+        .frequency-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+        .frequency-desc { flex: 1; min-width: 0; font-size: 11px; color: var(--primary); line-height: 1.6; margin: 0; }
+        .frequency-modes { display: flex; flex-shrink: 0; background: #f0f0f0; border-radius: 15px; padding: 2px; }
+        .mode-btn {
+            border: none; background: transparent; padding: 4px 12px;
+            border-radius: 13px; font-size: 11px; color: #888; cursor: pointer;
+            transition: all 0.2s;
+        }
+        .mode-btn.active {
+            background: var(--primary); color: white; font-weight: bold;
+            box-shadow: 0 2px 5px var(--primary-rgba-dark, rgba(0,0,0,0.12));
+        }
+        .range-container { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 14px; }
+        input[type=range] { flex: 1; min-width: 0; accent-color: var(--primary); }
+        .num-input {
+            width: 70px; flex-shrink: 0; text-align: center; padding: 6px 4px;
+            border: 1px solid #ddd; border-radius: 8px; background: #fff; color: var(--text-main);
+        }
+        .frequency-save-status { min-height: 17px; margin-top: 6px; font-size: 11px; color: var(--text-muted); text-align: right; }
+
+        /* 成员标签 */
+        .member-list-wrapper { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+        .member-tag {
+            display: inline-flex; align-items: center; background: #fff; border: 1px solid var(--border-color);
+            color: var(--primary-dark); padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 500;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+        .member-tag::before { content: "👤"; font-size: 12px; margin-right: 4px; }
+
+        /* 按钮 */
+        .btn {
+            padding: 8px 18px; border-radius: 20px; font-size: 13px; font-weight: 600;
+            cursor: pointer; border: none; transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center;
+        }
+        .btn:active { transform: scale(0.96); }
+        .btn-save { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; box-shadow: 0 4px 12px var(--primary-rgba-strong); }
+        .btn-edit { background: #f0f2f5; color: var(--text-main); }
+        .btn-del { background: var(--danger-light); color: var(--danger); width: 32px; padding: 0; border-radius: 8px; }
+
+        /* 记忆列表项 */
+        .input-group { display: flex; gap: 8px; margin-bottom: 12px; align-items: flex-start; }
+        .input-key { width: 90px; flex-shrink: 0; font-weight: 600; color: var(--primary-dark); }
+        .input-val { flex: 1; }
+
+        /* 危险区域 - 半透明柔和风格 */
+        .danger-zone {
+            margin-top: 30px; padding: 20px; border: 1px dashed rgba(255,59,48,0.35);
+            background: rgba(255,59,48,0.06); border-radius: var(--radius-lg); text-align: center; transition: all 0.2s;
+        }
+        .danger-zone:hover { background: rgba(255,59,48,0.1); }
+        .danger-title { color: rgba(210,47,47,0.85); font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+        .danger-desc { font-size: 12px; color: rgba(210,47,47,0.75); margin-bottom: 16px; }
+        .btn-danger-full {
+            width: 100%; padding: 12px; border-radius: 12px;
+            background: rgba(255,59,48,0.55); color: white;
+            font-weight: 600; font-size: 14px; border: none; cursor: pointer;
+            box-shadow: 0 2px 8px rgba(255,59,48,0.15);
+        }
+        .btn-danger-full:hover { background: rgba(255,59,48,0.7); }
+        .btn-danger-full:active { transform: scale(0.98); box-shadow: 0 2px 6px rgba(255,59,48,0.1); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <!-- 返回按钮动态生成 -->
+        <div class="back-btn" id="backBtn">
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        </div>
+        <h1>群组信息 (Group Info)</h1>
+    </div>
+
+    <!-- 1. 群资料模块（全部展示，不滑动） -->
+    <div class="module module-info">
+        <div class="mod-header">📋 基本信息</div>
+        <div class="mod-body content-box" style="text-align: center;">
+            
+            <!-- 头像区域 -->
+            <div class="avatar-wrapper" onclick="document.getElementById('avatar-upload').click()">
+                <img id="group-avatar" src="" class="avatar-img" onerror="this.src='https://api.dicebear.com/7.x/shapes/svg?seed=Group'">
+                <div class="camera-badge">
+                    <svg viewBox="0 0 24 24" style="width:14px; height:14px; fill:currentColor;"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+                </div>
+                <input type="file" id="avatar-upload" style="display:none" onchange="uploadGroupAvatar(this)" accept="image/*">
+            </div>
+
+            <div style="text-align:left; margin-bottom: 16px;">
+                <label class="input-label">群名称</label>
+                <input aria-describedby="group-name-hint" type="text" id="group-name" class="input-full" placeholder="输入群聊名称..." onblur="saveGroupName()">
+                <small id="group-name-hint">群聊名最多可用 15 个全角字符，两个半角字符算一个。</small>
+            </div>
+
+            <div style="text-align:left; margin-bottom: 16px;">
+                <label class="input-label">群聊交流语言</label>
+                <input type="text" id="group-language" class="input-full" placeholder="输入语言 (如: ja, en, zh, Spanish...)" onblur="saveGroupLanguage()" list="lang-list">
+                <datalist id="lang-list">
+                    <option value="ja">日本語 (Japanese)</option>
+                    <option value="zh">中文 (Chinese)</option>
+                    <option value="en">English</option>
+                </datalist>
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">留空时用户发送跟随默认对话语言，角色回复保留各自语言。</div>
+            </div>
+
+            <!-- 主动消息开关 -->
+            <div class="switch-row">
+                <div>
+                    <div style="font-size:14px; font-weight:700; color:var(--primary-dark); margin-bottom:2px;">🔔 主动消息 (Active Chat)</div>
+                    <div style="font-size:11px; color:var(--primary);">按每位成员距上次群内发言的时间分别判断，由符合概率的成员发起话题</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="group-active-chk" onchange="saveGroupActiveState()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <!-- 主动消息频率：独立折叠行，展开后才可调节 -->
+            <div class="frequency-section">
+                <button type="button" class="switch-row frequency-row" id="group-active-frequency-toggle"
+                        aria-expanded="false" aria-controls="group-active-frequency-panel"
+                        onclick="toggleGroupActiveFrequencyPanel()">
+                    <span class="frequency-summary-text">
+                        <span class="frequency-title" style="display:block;"><span aria-hidden="true">⏱️</span> 主动消息频率 (Active Frequency)</span>
+                        <span class="frequency-summary">当前 <strong id="group-active-frequency-value">1</strong>× · <span class="frequency-expand-hint">展开后调节</span></span>
+                    </span>
+                    <span class="frequency-chevron" aria-hidden="true"></span>
+                </button>
+                <div class="frequency-panel" id="group-active-frequency-panel" hidden>
+                    <div class="frequency-panel-head">
+                        <div class="frequency-desc">时间概率 × 频率，默认值为 1；每 10 分钟检查一次，不代表定时发送</div>
+                        <div class="frequency-modes" aria-label="主动消息频率档位">
+                            <button type="button" class="mode-btn active" id="group-active-mode-normal" onclick="switchGroupActiveFrequencyMode('normal')">0~1</button>
+                            <button type="button" class="mode-btn" id="group-active-mode-high" onclick="switchGroupActiveFrequencyMode('high')">1~20</button>
+                        </div>
+                    </div>
+                    <div class="range-container">
+                        <input type="range" aria-label="主动消息频率滑杆" id="group-active-frequency-range" min="0" max="1" step="0.01" value="1"
+                               oninput="syncGroupActiveFrequency('range'); scheduleGroupActiveFrequencySave()">
+                        <input type="number" aria-label="主动消息频率数值" id="group-active-frequency-num" min="0" max="1" step="0.01" value="1" class="num-input"
+                               oninput="syncGroupActiveFrequency('num'); scheduleGroupActiveFrequencySave()">
+                    </div>
+                    <div class="frequency-save-status" id="group-active-frequency-status" aria-live="polite"></div>
+                </div>
+            </div>
+
+            <!-- 置顶开关（与单聊一致，通讯录中置顶显示） -->
+            <div class="switch-row">
+                <div>
+                    <div style="font-size:14px; font-weight:700; color:var(--primary-dark); margin-bottom:2px;">📌 置顶此群聊 (Pin to Top)</div>
+                    <div style="font-size:11px; color:var(--primary);">开启后，该群聊将显示在通讯录顶部</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="group-pinned-chk" onchange="saveGroupPinnedState()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <!-- 群聊线上线下模式 -->
+            <div class="switch-row">
+                <div>
+                    <div style="font-size:14px; font-weight:700; color:var(--primary-dark); margin-bottom:2px;">📡 群聊模式 (Online/Offline)</div>
+                    <div style="font-size:11px; color:var(--primary);">线上聊天 / 线下相处</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="group-mode-chk" onchange="saveGroupChatMode()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <!-- 是否包含用户 -->
+            <div class="switch-row">
+                <div>
+                    <div style="font-size:14px; font-weight:700; color:var(--primary-dark); margin-bottom:2px;">👤 包含用户 (Include User)</div>
+                    <div style="font-size:11px; color:var(--primary);">开启：用户也在场 / 关闭：用户不在</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="include-user-chk" onchange="saveIncludeUser()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div style="text-align:left;">
+                <label class="input-label">群成员列表 (Members)</label>
+                <div id="member-list" class="member-list-wrapper">
+                    <!-- JS 生成标签 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 【新增】背景设置区域 ================= -->
+    <div class="module" id="module-chat-bg">
+        <div class="mod-header">🎨 聊天背景 (Chat Background)</div>
+        <div class="mod-body content-box">
+            
+            <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+                <!-- 背景预览 -->
+                <div style="flex: 1;">
+                    <div id="chat-bg-preview" style="width: 100%; height: 100px; border: 2px dashed #ddd; border-radius: 12px; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; color: #999; font-size: 12px; overflow: hidden; background-color: #f8f9fa;">
+                        <span id="bg-preview-text">点击上传背景</span>
+                    </div>
+                </div>
+                
+                <!-- 操作按钮 -->
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <button class="btn btn-save" style="font-size: 12px;" onclick="document.getElementById('chat-bg-input').click()">
+                        📤 上传
+                    </button>
+                    <button id="clear-chat-bg-btn" class="btn" style="background: #f1f3f5; color: #555; font-size: 12px; display: none;" onclick="clearChatBg()">
+                        🗑️ 删除
+                    </button>
+                    <button class="btn btn-edit" style="font-size: 12px;" onclick="resetToDefault()">
+                        ↩️ 默认
+                    </button>
+                </div>
+            </div>
+            
+            <div style="font-size: 12px; color: #999; line-height: 1.4;">
+                💡 若不上传，此聊天将使用主题设置中的默认背景。
+            </div>
+            
+            <input type="file" id="chat-bg-input" accept="image/*" style="display: none;" onchange="uploadChatBackground(this)">
+        </div>
+    </div>
+
+    <!-- 2. 群记忆模块 -->
+    <!-- 默认加上 collapsed 类名可初始折叠，去掉则初始展开 -->
+    <div class="module collapsed" id="memory-module">
+        <div class="mod-header collapsible-header" onclick="document.getElementById('memory-module').classList.toggle('collapsed')">
+            <div style="display:flex; align-items:center;">
+                <span>🧠 群聊记忆 (Shared Memory)</span><small> · UTC+08:00</small>
+                <span class="chevron">▾</span>
+            </div>
+            <!-- 点击编辑按钮时阻止事件冒泡，防止触发折叠 -->
+            <button class="btn btn-edit" onclick="event.stopPropagation(); toggleEditMode()" id="editToggleBtn">编辑 Edit</button>
+        </div>
+
+        <div class="mod-body">
+            <div class="content-box" id="memory-container">
+                <!-- JS 渲染列表 -->
+                <div style="text-align:center; padding:20px; color:var(--text-muted); font-size:14px;">加载中...</div>
+            </div>
+
+            <!-- 编辑按钮组 -->
+            <div id="edit-actions" style="display:none; padding:16px 20px; border-top:1px solid var(--border-color); background:#fafbfc; justify-content:flex-end; flex-wrap:wrap; align-items:center; gap:12px;">
+                <input type="date" id="memory-entry-date" class="input-full" aria-label="日期" style="width:auto;">
+                <button class="btn btn-edit" onclick="addMemoryRow()">+ 添加条目</button>
+                <button class="btn btn-save" onclick="saveMemory()">保存修改</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 危险区域 -->
+    <div class="danger-zone">
+        <div class="danger-title">⚠️ 危险区域 / Danger Zone</div>
+        <div class="danger-desc">解散群聊将无法恢复，所有的聊天历史记录及记忆设定将永久丢失。</div>
+        <button class="btn-danger-full" onclick="deleteGroup()">解散该群聊</button>
+    </div>
+</div>
+
+<script>
+    const pathParts = window.location.pathname.split('/').filter(Boolean);
+    const groupId = pathParts[pathParts.length - 1];
+    let globalData = {};
+    let isEditing = false;
+
+    // 初始化链接
+    document.getElementById('backBtn').onclick = () => window.location.href = `/chat/group/${groupId}`;
+
+    // ========================= 【新增】背景管理函数 =========================
+    
+    // 当前聊天的背景配置
+    let chatBgConfig = null;
+
+    // 初始化背景UI
+    async function initChatBackground() {
+        try {
+            const res = await fetch(`/api/group/${groupId}/chat_background`);
+            if (res.ok) {
+                chatBgConfig = await res.json();
+                renderChatBackgroundUI();
+            }
+        } catch(e) {
+            console.warn('获取聊天背景配置失败:', e);
+            chatBgConfig = { filename: null };
+        }
+    }
+
+    // 渲染背景UI
+    function renderChatBackgroundUI() {
+        const bgPreview = document.getElementById('chat-bg-preview');
+        const bgText = document.getElementById('bg-preview-text');
+        const clearBtn = document.getElementById('clear-chat-bg-btn');
+
+        if (chatBgConfig && chatBgConfig.filename) {
+            bgPreview.style.backgroundImage = `url(/group_backgrounds/${groupId}/${chatBgConfig.filename})`;
+            bgText.style.display = 'none';
+            clearBtn.style.display = 'block';
+        } else {
+            bgPreview.style.backgroundImage = 'none';
+            bgText.style.display = 'block';
+            bgText.textContent = SakiI18n.t('点击上传背景');
+            clearBtn.style.display = 'none';
+        }
+    }
+
+    // 上传聊天背景
+    async function uploadChatBackground(input) {
+        const file = input.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const previewEl = document.getElementById('chat-bg-preview');
+        previewEl.style.opacity = '0.5';
+
+        try {
+            const res = await fetch(`/api/group/${groupId}/upload_chat_background`, {
+                method: 'POST',
+                body: formData
+            });
+            const result = await res.json();
+
+            if (result.status === 'success') {
+                chatBgConfig = { filename: result.filename };
+                renderChatBackgroundUI();
+                // 保存配置到服务器
+                saveChatBgConfig();
+            } else {
+                alert(SakiI18n.t('上传失败: ') + (result.error || SakiI18n.t('未知错误')));
+            }
+        } catch(e) {
+            console.error("Upload error:", e);
+            alert(SakiI18n.t('网络错误或服务器异常: ') + e.message);
+        } finally {
+            previewEl.style.opacity = '1';
+            input.value = '';
+        }
+    }
+
+    // 清除聊天背景
+    function clearChatBg() {
+        if (confirm(SakiI18n.t('确定要删除此群聊的背景吗？'))) {
+            chatBgConfig = { filename: null };
+            renderChatBackgroundUI();
+            saveChatBgConfig();
+        }
+    }
+
+    // 重置为默认背景
+    function resetToDefault() {
+        chatBgConfig = { filename: null };
+        renderChatBackgroundUI();
+        saveChatBgConfig();
+    }
+
+    // 保存背景配置
+    async function saveChatBgConfig() {
+        try {
+            await fetch(`/api/group/${groupId}/save_chat_background`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(chatBgConfig)
+            });
+        } catch(e) {
+            console.warn('保存背景配置失败:', e);
+        }
+    }
+
+    // ======================================================================
+
+    // 加载数据
+    async function loadData() {
+        const res = await fetch(`/api/group/${groupId}/prompts_data`);
+        globalData = await res.json();
+        renderMeta();
+        renderMemoryView();
+        // 初始化背景
+        initChatBackground();
+    }
+
+    // 渲染基本信息
+    function renderMeta() {
+        const meta = globalData.meta;
+        document.getElementById('group-name').value = meta.name;
+        document.getElementById('group-language').value = meta.language || '';
+        
+        const avatarUrl = meta.avatar || '/static/default_group.png';
+        document.getElementById('group-avatar').src = window.getCosUrl ? window.getCosUrl(avatarUrl) : avatarUrl;
+
+        // 主动消息默认关闭；旧群未保存频率时按 1 处理。
+        document.getElementById('group-active-chk').checked = meta.active_mode || false;
+        const activeFrequency = Number(meta.active_frequency ?? 1);
+        savedGroupActiveFrequency = Number.isFinite(activeFrequency) && activeFrequency >= 0 && activeFrequency <= 20 ? activeFrequency : 1;
+        updateGroupActiveFrequencyUI(savedGroupActiveFrequency);
+        switchGroupActiveFrequencyMode(savedGroupActiveFrequency > 1 ? 'high' : 'normal', false);
+        setGroupActiveFrequencyExpanded(false);
+
+        // 置顶开关（与单聊一致）
+        document.getElementById('group-pinned-chk').checked = meta.pinned || false;
+
+        // 群聊线上线下模式 (默认 online = unchecked)
+        document.getElementById('group-mode-chk').checked = (meta.group_chat_mode === 'offline');
+
+        // 是否包含用户 (默认 true = checked)
+        document.getElementById('include-user-chk').checked = (meta.include_user !== false);
+
+        const membersDiv = document.getElementById('member-list');
+        membersDiv.innerHTML = meta.members.map(m => `<span class="member-tag">${m}</span>`).join('');
+    }
+
+    // 渲染记忆 (查看模式)
+    function renderMemoryView() {
+        const container = document.getElementById('memory-container');
+        const data = globalData.short || {};
+
+        if (Object.keys(data).length === 0) {
+            container.innerHTML = SakiI18n.fragment('<div style="text-align:center; color:#ccc; font-style:italic;">暂无群聊记忆</div>');
+            return;
+        }
+
+        container.replaceChildren();
+        Object.keys(data).sort().reverse().forEach(date => {
+            const dayInfo = data[date];
+            const events = Array.isArray(dayInfo) ? dayInfo : (dayInfo.events || []);
+            if (!events.length) return;
+            const day = document.createElement('div');
+            day.style.marginBottom = '15px';
+            const title = document.createElement('div');
+            title.style.cssText = 'font-size:12px; color:var(--primary-dark); font-weight:bold; border-bottom:1px dashed #ddd; margin-bottom:5px;';
+            title.textContent = '📅 ' + date;
+            day.appendChild(title);
+            events.forEach(event => {
+                const row = document.createElement('div');
+                row.style.cssText = 'display:flex; gap:10px; font-size:13px; margin-bottom:4px;';
+                const time = document.createElement('span');
+                time.style.cssText = 'font-family:monospace; color:#888;';
+                time.textContent = event.time;
+                const content = document.createElement('span');
+                content.setAttribute('data-model-output', '');
+                content.textContent = event.event;
+                row.append(time, content);
+                day.appendChild(row);
+            });
+            container.appendChild(day);
+        });
+    }
+
+    function memoryDateString(value = new Date()) {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: {{ memory_timezone | default('Asia/Shanghai') | tojson }},
+            year: 'numeric', month: '2-digit', day: '2-digit'
+        }).formatToParts(value);
+        const get = type => parts.find(part => part.type === type).value;
+        return `${get('year')}-${get('month')}-${get('day')}`;
+    }
+
+    // 切换编辑模式
+    function toggleEditMode() {
+        isEditing = !isEditing;
+        const container = document.getElementById('memory-container');
+        const actionDiv = document.getElementById('edit-actions');
+        const toggleBtn = document.getElementById('editToggleBtn');
+
+        if (isEditing) {
+            toggleBtn.textContent = SakiI18n.t('取消');
+            actionDiv.style.display = 'flex';
+            document.getElementById('memory-entry-date').value = memoryDateString();
+            renderMemoryEditor();
+        } else {
+            toggleBtn.textContent = SakiI18n.t('编辑');
+            actionDiv.style.display = 'none';
+            renderMemoryView(); // 恢复查看
+        }
+    }
+
+    function createMemoryDay(date, events = []) {
+        const block = document.createElement('div');
+        block.className = 'day-block';
+        block.dataset.date = date;
+        block.style.cssText = 'margin-bottom:20px; border:1px solid #eee; padding:10px; border-radius:8px;';
+        block.innerHTML = SakiI18n.ui`<div style="font-weight:bold; margin-bottom:10px; color:var(--primary-dark); display:flex; justify-content:space-between; align-items:center;">
+            <span class="memory-date-label"></span>
+            <label style="font-size:12px; color:#666; font-weight:normal; display:flex; align-items:center; cursor:pointer;">
+                <input type="checkbox" class="reset-chk" style="margin-right:4px;">重置进度 (重新总结)
+            </label>
+        </div><div class="event-list"></div>
+        <button class="btn" style="width:100%; margin-top:5px; background:#fff; border:1px dashed #ccc; color:#888;" onclick="addEventRow(this)">+ 添加事件</button>`;
+        block.querySelector('.memory-date-label').textContent = date;
+        const list = block.querySelector('.event-list');
+        events.forEach(event => list.appendChild(createInputRow(event.time, event.event)));
+        return block;
+    }
+
+    function renderMemoryEditor() {
+        const container = document.getElementById('memory-container');
+        const data = globalData.short || {};
+        container.replaceChildren();
+        Object.keys(data).sort().reverse().forEach(date => {
+            const dayInfo = data[date];
+            const events = Array.isArray(dayInfo) ? dayInfo : (dayInfo.events || []);
+            container.appendChild(createMemoryDay(date, events));
+        });
+    }
+
+    function createInputRow(time = '', event = '') {
+        const row = document.createElement('div');
+        row.className = 'input-group';
+        row.innerHTML = SakiI18n.ui`<input type="text" class="input-full input-key" placeholder="HH:MM" style="width:70px;">
+            <input type="text" class="input-full input-val" placeholder="事件内容">
+            <button class="btn btn-del" onclick="this.parentElement.remove()">×</button>`;
+        row.querySelector('.input-key').value = time;
+        row.querySelector('.input-val').value = event;
+        return row;
+    }
+
+    function addMemoryRow() {
+        if (!isEditing) toggleEditMode();
+        const input = document.getElementById('memory-entry-date');
+        input.required = true;
+        if (!input.reportValidity()) return;
+        const date = input.value;
+        const container = document.getElementById('memory-container');
+        let block = Array.from(container.querySelectorAll('.day-block')).find(item => item.dataset.date === date);
+        if (!block) {
+            block = createMemoryDay(date);
+            const next = Array.from(container.children).find(item => item.dataset.date < date);
+            container.insertBefore(block, next || null);
+        }
+        const row = createInputRow();
+        block.querySelector('.event-list').appendChild(row);
+        row.querySelector('.input-key').focus();
+    }
+
+    window.addEventRow = function(btn) {
+        const row = createInputRow();
+        btn.previousElementSibling.appendChild(row);
+        row.querySelector('.input-key').focus();
+    }
+
+    // --- 【修正版】保存记忆 (支持重置 last_id) ---
+    async function saveMemory() {
+        const dayBlocks = document.querySelectorAll('.day-block');
+        const newData = { ...globalData.short };
+
+        dayBlocks.forEach(block => {
+            const date = block.dataset.date;
+            const rows = block.querySelectorAll('.input-group');
+            const newEvents = [];
+
+            rows.forEach(row => {
+                const t = row.querySelector('.input-full.input-key').value;
+                const v = row.querySelector('.input-full.input-val').value;
+                if(t && v) newEvents.push({time: t, event: v});
+            });
+
+            // 获取原始 last_id
+            const oldInfo = (globalData.short || {})[date] || {};
+            let lastId = 0;
+            if (!Array.isArray(oldInfo)) lastId = oldInfo.last_id || 0;
+
+            // 【新增】检查是否勾选了重置
+            const resetChk = block.querySelector('.reset-chk');
+            if (resetChk && resetChk.checked) {
+                lastId = 0; // 归零，下次AI会自动重读群聊记录
+            }
+
+            newData[date] = {
+                events: newEvents,
+                last_id: lastId,
+                reset_progress: Boolean(resetChk && resetChk.checked)
+            };
+        });
+
+        // 发送请求
+        const btn = document.querySelector('#edit-actions .btn-save');
+        const originalText = btn.textContent;
+        btn.textContent = SakiI18n.t('保存中...');
+        btn.disabled = true;
+
+        try {
+            const res = await fetch(`/api/group/${groupId}/save_memory`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ content: newData })
+            });
+
+            if (res.ok) {
+                globalData.short = newData;
+                toggleEditMode();
+                alert(SakiI18n.t('保存成功！'));
+            } else {
+                alert(SakiI18n.t('保存失败'));
+            }
+        } catch(e) {
+            alert(SakiI18n.t('网络错误'));
+        } finally {
+            btn.textContent = originalText;
+            btn.disabled = false;
+        }
+    }
+
+    // 群名称失焦时即时保存
+    async function saveGroupName() {
+        const name = document.getElementById('group-name').value.trim();
+        try {
+            const res = await fetch(`/api/group/${groupId}/update_meta`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ name: name || globalData.meta?.name || '' })
+            });
+            if (!res.ok) {
+                const error = await res.json();
+                alert(error.error || SakiI18n.t('群名称保存失败'));
+                return;
+            }
+            globalData.meta.name = name || globalData.meta.name;
+            if (!name && !document.getElementById('group-name').value.trim()) {
+                document.getElementById('group-name').value = globalData.meta.name;
+            }
+        } catch (e) { alert(SakiI18n.t('网络错误')); }
+    }
+
+    // 保存语言设置
+    async function saveGroupLanguage() {
+        const lang = document.getElementById('group-language').value.trim();
+        try {
+            const res = await fetch(`/api/group/${groupId}/update_meta`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ language: lang })
+            });
+            if (!res.ok) alert(SakiI18n.t('语言设置保存失败'));
+        } catch (e) { alert(SakiI18n.t('网络错误')); }
+    }
+
+    // 置顶开关即时保存
+    async function saveGroupPinnedState() {
+        const pinned = document.getElementById('group-pinned-chk').checked;
+        try {
+            const res = await fetch(`/api/group/${groupId}/update_meta`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ pinned: pinned })
+            });
+            if (!res.ok) {
+                alert(SakiI18n.t('置顶状态保存失败'));
+                document.getElementById('group-pinned-chk').checked = !pinned;
+            }
+        } catch (e) {
+            alert(SakiI18n.t('网络错误'));
+            document.getElementById('group-pinned-chk').checked = !pinned;
+        }
+    }
+
+    // 群聊线上线下模式即时保存
+    async function saveGroupChatMode() {
+        const isOffline = document.getElementById('group-mode-chk').checked;
+        const mode = isOffline ? 'offline' : 'online';
+        try {
+            const res = await fetch(`/api/group/${groupId}/update_meta`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ group_chat_mode: mode })
+            });
+            if (!res.ok) {
+                alert(SakiI18n.t('群聊模式保存失败'));
+                document.getElementById('group-mode-chk').checked = !isOffline;
+            }
+        } catch (e) {
+            alert(SakiI18n.t('网络错误'));
+            document.getElementById('group-mode-chk').checked = !isOffline;
+        }
+    }
+
+    // 包含用户开关即时保存
+    async function saveIncludeUser() {
+        const include = document.getElementById('include-user-chk').checked;
+        try {
+            const res = await fetch(`/api/group/${groupId}/update_meta`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ include_user: include })
+            });
+            if (!res.ok) {
+                alert(SakiI18n.t('保存失败'));
+                document.getElementById('include-user-chk').checked = !include;
+            }
+        } catch (e) {
+            alert(SakiI18n.t('网络错误'));
+            document.getElementById('include-user-chk').checked = !include;
+        }
+    }
+
+    // --- 上传群头像（上传后直接生效） ---
+    async function uploadGroupAvatar(inputElement) {
+        const file = inputElement.files[0];
+        if (!file) return;
+
+        // 1. 本地预览
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('group-avatar').src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+
+        // 2. 上传
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const imgEl = document.getElementById('group-avatar');
+        imgEl.style.opacity = '0.5'; // 提示上传中
+
+        try {
+            const res = await fetch(`/api/group/${groupId}/upload_avatar`, {
+                method: 'POST',
+                body: formData
+            });
+            const result = await res.json();
+
+            if (result.status === 'success') {
+                imgEl.src = result.url;
+                imgEl.style.opacity = '1';
+                alert(SakiI18n.t('群头像更新成功！'));
+            } else {
+                alert(SakiI18n.t('上传失败: ') + result.error);
+                imgEl.style.opacity = '1';
+            }
+        } catch (e) {
+            alert(SakiI18n.t('网络错误'));
+            imgEl.style.opacity = '1';
+        }
+
+        // 清空 input
+        inputElement.value = '';
+    }
+
+    loadData();
+
+    // --- 【新增】删除群聊 ---
+    async function deleteGroup() {
+        const confirm1 = confirm(SakiI18n.t("⚠️ 警告：您确定要解散这个群聊吗？"));
+        if (!confirm1) return;
+
+        try {
+            const res = await fetch(`/api/group/${groupId}/delete`, {
+                method: 'DELETE'
+            });
+            const result = await res.json();
+
+            if (result.status === 'success') {
+                alert(SakiI18n.t("群聊已解散。"));
+                window.location.href = '/'; // 跳回首页
+            } else {
+                alert(SakiI18n.t("删除失败: ") + result.error);
+            }
+        } catch(e) {
+            alert(SakiI18n.t("网络错误"));
+        }
+    }
+
+    // 主动消息频率：复用角色 memory 页面的 0~1 / 1~20 两档交互。
+    let savedGroupActiveFrequency = 1;
+    let groupActiveFrequencyTimer = null;
+    let groupActiveFrequencyRevision = 0;
+    let groupActiveFrequencyQueue = Promise.resolve();
+
+    function updateGroupActiveFrequencyUI(value) {
+        document.getElementById('group-active-frequency-range').value = value;
+        document.getElementById('group-active-frequency-num').value = value;
+        const summaryValue = document.getElementById('group-active-frequency-value');
+        if (summaryValue) summaryValue.textContent = String(value);
+    }
+
+    function setGroupActiveFrequencyExpanded(expanded) {
+        const toggle = document.getElementById('group-active-frequency-toggle');
+        const panel = document.getElementById('group-active-frequency-panel');
+        if (!toggle || !panel) return;
+        toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        panel.hidden = !expanded;
+    }
+
+    function toggleGroupActiveFrequencyPanel() {
+        const toggle = document.getElementById('group-active-frequency-toggle');
+        if (!toggle) return;
+        setGroupActiveFrequencyExpanded(toggle.getAttribute('aria-expanded') !== 'true');
+    }
+
+    function switchGroupActiveFrequencyMode(mode, shouldSave = true) {
+        const range = document.getElementById('group-active-frequency-range');
+        const num = document.getElementById('group-active-frequency-num');
+        const normalButton = document.getElementById('group-active-mode-normal');
+        const highButton = document.getElementById('group-active-mode-high');
+        let value = Number(num.value);
+        if (!Number.isFinite(value)) value = savedGroupActiveFrequency;
+
+        if (mode === 'normal') {
+            normalButton.classList.add('active');
+            highButton.classList.remove('active');
+            if (value > 1) value = 1;
+            range.min = num.min = 0;
+            range.max = num.max = 1;
+            range.step = num.step = 0.01;
+        } else {
+            highButton.classList.add('active');
+            normalButton.classList.remove('active');
+            range.min = num.min = 1;
+            range.max = num.max = 20;
+            range.step = num.step = 0.1;
+            if (value < 1) value = 1;
+        }
+        if (value < Number(num.min) || value > Number(num.max)) value = Number(num.min);
+        updateGroupActiveFrequencyUI(value);
+        if (shouldSave) scheduleGroupActiveFrequencySave();
+    }
+
+    function syncGroupActiveFrequency(source) {
+        const range = document.getElementById('group-active-frequency-range');
+        const num = document.getElementById('group-active-frequency-num');
+        if (source === 'range') num.value = range.value;
+        else range.value = num.value;
+    }
+
+    function scheduleGroupActiveFrequencySave() {
+        const revision = ++groupActiveFrequencyRevision;
+        document.getElementById('group-active-frequency-status').textContent = SakiI18n.t('保存中...');
+        if (groupActiveFrequencyTimer) clearTimeout(groupActiveFrequencyTimer);
+        groupActiveFrequencyTimer = setTimeout(() => {
+            groupActiveFrequencyQueue = groupActiveFrequencyQueue.then(
+                () => persistGroupActiveFrequency(revision),
+                () => persistGroupActiveFrequency(revision)
+            );
+        }, 800);
+    }
+
+    async function persistGroupActiveFrequency(revision) {
+        const num = document.getElementById('group-active-frequency-num');
+        const value = Number(num.value);
+        const min = Number(num.min);
+        const max = Number(num.max);
+        if (num.value === '' || !Number.isFinite(value) || value < min || value > max) {
+            if (revision === groupActiveFrequencyRevision) {
+                updateGroupActiveFrequencyUI(savedGroupActiveFrequency);
+                switchGroupActiveFrequencyMode(savedGroupActiveFrequency > 1 ? 'high' : 'normal', false);
+                document.getElementById('group-active-frequency-status').textContent = '';
+                alert(SakiI18n.t('请输入当前档位范围内的频率数值。'));
+            }
+            return;
+        }
+
+        try {
+            const res = await fetch(`/api/group/${groupId}/update_meta`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ active_frequency: value })
+            });
+            if (!res.ok) throw new Error('save failed');
+            savedGroupActiveFrequency = value;
+            updateGroupActiveFrequencyUI(value);
+            if (revision === groupActiveFrequencyRevision) {
+                document.getElementById('group-active-frequency-status').textContent = SakiI18n.t('已保存');
+            }
+        } catch (e) {
+            if (revision === groupActiveFrequencyRevision) {
+                updateGroupActiveFrequencyUI(savedGroupActiveFrequency);
+                switchGroupActiveFrequencyMode(savedGroupActiveFrequency > 1 ? 'high' : 'normal', false);
+                document.getElementById('group-active-frequency-status').textContent = '';
+                alert(SakiI18n.t('保存失败'));
+            }
+        }
+    }
+
+    // 主动消息开关即时保存
+    async function saveGroupActiveState() {
+        const isChecked = document.getElementById('group-active-chk').checked;
+        try {
+            const res = await fetch(`/api/group/${groupId}/update_meta`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ active_mode: isChecked })
+            });
+            if (!res.ok) {
+                alert(SakiI18n.t('保存失败'));
+                document.getElementById('group-active-chk').checked = !isChecked;
+            }
+        } catch (e) {
+            alert(SakiI18n.t('网络错误'));
+            document.getElementById('group-active-chk').checked = !isChecked;
+        }
+    }
+</script>
+
+  <!-- AI巡航悬浮球 -->
+  <script src="/static/ai-cruise.js"></script>
+</body>
+</html>

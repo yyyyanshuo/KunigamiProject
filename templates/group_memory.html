@@ -284,7 +284,7 @@
                         aria-expanded="false" aria-controls="group-active-frequency-panel"
                         onclick="toggleGroupActiveFrequencyPanel()">
                     <span class="frequency-summary-text">
-                        <span class="frequency-title" style="display:block;">主动消息频率 (Active Frequency)</span>
+                        <span class="frequency-title" style="display:block;"><span aria-hidden="true">⏱️</span> 主动消息频率 (Active Frequency)</span>
                         <span class="frequency-summary">当前 <strong id="group-active-frequency-value">1</strong>× · <span class="frequency-expand-hint">展开后调节</span></span>
                     </span>
                     <span class="frequency-chevron" aria-hidden="true"></span>
@@ -560,8 +560,6 @@
         updateGroupActiveFrequencyUI(savedGroupActiveFrequency);
         switchGroupActiveFrequencyMode(savedGroupActiveFrequency > 1 ? 'high' : 'normal', false);
         setGroupActiveFrequencyExpanded(false);
-        syncGroupActiveFrequencyRowHeight();
-        requestAnimationFrame(syncGroupActiveFrequencyRowHeight);
 
         // 置顶开关（与单聊一致）
         document.getElementById('group-pinned-chk').checked = meta.pinned || false;
@@ -932,15 +930,6 @@
     let groupActiveFrequencyRevision = 0;
     let groupActiveFrequencyQueue = Promise.resolve();
 
-    function syncGroupActiveFrequencyRowHeight() {
-        const activeRow = document.getElementById('group-active-chk')?.closest('.switch-row');
-        const row = document.getElementById('group-active-frequency-toggle');
-        if (!activeRow || !row) return;
-        row.style.minHeight = Math.round(activeRow.getBoundingClientRect().height * 10) / 10 + 'px';
-    }
-
-    window.addEventListener('resize', syncGroupActiveFrequencyRowHeight);
-
     function updateGroupActiveFrequencyUI(value) {
         document.getElementById('group-active-frequency-range').value = value;
         document.getElementById('group-active-frequency-num').value = value;
@@ -1032,6 +1021,7 @@
             });
             if (!res.ok) throw new Error('save failed');
             savedGroupActiveFrequency = value;
+            updateGroupActiveFrequencyUI(value);
             if (revision === groupActiveFrequencyRevision) {
                 document.getElementById('group-active-frequency-status').textContent = SakiI18n.t('已保存');
             }

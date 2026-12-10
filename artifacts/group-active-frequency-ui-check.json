@@ -1,40 +1,49 @@
 {
+  "title": "⏱️ 主动消息频率",
+  "summary": "当前 6.5× · 展开后调节",
+  "desktopCollapsed": {
+    "activeRow": {
+      "height": 70,
+      "top": 498
+    },
+    "frequency": {
+      "height": 70,
+      "top": 588
+    },
+    "pinned": {
+      "height": 70,
+      "top": 678
+    }
+  },
+  "mobileCollapsed": {
+    "activeRow": {
+      "height": 87.6,
+      "top": 519
+    },
+    "frequency": {
+      "height": 70,
+      "top": 626.6
+    },
+    "pinned": {
+      "height": 70,
+      "top": 716.6
+    }
+  },
   "collapsed": {
     "expanded": "false",
     "panelHidden": true,
-    "rangeVisible": false,
-    "summary": "主动消息频率 当前 8.5× · 展开后调节"
-  },
-  "heights": {
-    "active": 70,
-    "frequency": 70,
-    "pinned": 70
+    "rangeVisible": false
   },
   "expanded": {
     "expanded": "true",
     "panelHidden": false,
     "rangeVisible": true
   },
-  "expandedHeight": 70,
-  "recollapsed": {
+  "savedSummary": "当前 5.5× · 展开后调节",
+  "reloadSummary": "当前 5.5× · 展开后调节",
+  "reloadCollapsed": {
     "expanded": "false",
-    "panelHidden": true,
-    "rangeVisible": false
+    "panelHidden": true
   },
-  "savedInPage": "8.5",
-  "statusAfterSave": "已保存",
-  "afterReload": {
-    "summary": "主动消息频率 当前 8.5× · 展开后调节",
-    "panelHidden": true,
-    "rangeVisible": false
-  },
-  "mobile": {
-    "active": 87.6,
-    "frequency": 87.6,
-    "pinned": 70,
-    "hidden": true
-  },
-  "errors": [
-    "401 http://127.0.0.1:5099/api/admin/impersonation/status"
-  ]
+  "errors": []
 }
