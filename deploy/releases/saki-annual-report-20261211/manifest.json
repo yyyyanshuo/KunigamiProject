@@ -1,0 +1,66 @@
+{
+  "CHANGELOG.md": {
+    "before": "1df4bab7f6b307f72691cbac414c31a1d4ffbb081026cd105ed4c444a198891e",
+    "after": "24c7bf08e19ccdbe78314f8e635384ab897f57ba1248c91a51e6457aaea6ef29"
+  },
+  "app.py": {
+    "before": "f0c302b8921d872e364a59d72a71f8162d764221fa4daaca8e91cda8b317aa8e",
+    "after": "eeee631934b2a80fd9bce4cee98f6443042a878f3c2b0a7a0b1cd2fd5214dad4"
+  },
+  "blueprints/annual_report.py": {
+    "before": null,
+    "after": "03ba4f40107dcd37cbc1db97efa40affc666db4849a5e79db62520d59d45f4d1"
+  },
+  "docs/changes/CHG-20261211-003-annual-report.md": {
+    "before": null,
+    "after": "46d1fe77b96ff27efb1b586e03f5388a5036d021f74391ac7eb0b25375567366"
+  },
+  "memory_jobs.py": {
+    "before": "e5347318aeaa19f5778a6a24be470151b1f5b03dce69ca26bffebd2f4c862b31",
+    "after": "76de1057ee8a51e624b5517b46789a6d0b6c931e87a5bcff0de4314fcaed1cf9"
+  },
+  "run_scheduler.py": {
+    "before": "5b0dd2023271697a59cf88e5efeca293aa2ed643a8592fd374b0f0d5094e8f2c",
+    "after": "6e01e9edf8609f2d081b13a2b93444494c9005d722e39a7614085f3b66eb0ef7"
+  },
+  "services/annual_report.py": {
+    "before": null,
+    "after": "669d7a09e35de45a99a99df50803f5f7fd3c1e2f30e363a2b8305b46e1dd42f5"
+  },
+  "static/annual-report-art.js": {
+    "before": null,
+    "after": "5e9cce58abb84081f2898c5ca640b1c093c77fcc53a36f15e648cb1af61e7579"
+  },
+  "static/annual-report-entry.js": {
+    "before": null,
+    "after": "e32490b1b462706d4765566a6691ecaff4b68cf7f5735234a7e22dcf3b929c7a"
+  },
+  "static/annual-report-export.js": {
+    "before": null,
+    "after": "708720892190d654dc25c5c84a304e7ab07867a6619f9502a6a1ead304f07794"
+  },
+  "static/annual-report.js": {
+    "before": null,
+    "after": "5847a39b1b7d464b1d3bae9d38c51359e399624ca8815bd516cdc1a6a9ee1d20"
+  },
+  "templates/annual_report.html": {
+    "before": null,
+    "after": "61afe53cb53b2887b54415532cab8d9da98a32152e0f102d8e15180fdf780285"
+  },
+  "templates/guide/en.html": {
+    "before": "00510740baf5feb242614ebe45d338658109378f9770c8d5a258c3823594ca2a",
+    "after": "ec23d24c587b2a485c93be8a5a3b01e3ce77a3d39d905997d504e7c9cab46c4c"
+  },
+  "templates/guide/ja.html": {
+    "before": "bef1d8b7f5efa3465ff3eeec59ef9232851089f6e6fc8ac69923e65db30fee50",
+    "after": "06915e2c58d10cf4515f2dd177907cb09de42fab66ad6eebb52b4a7af14b3466"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "d90b8f486eb7bdeca58b8ce7fb270b6bb558188cee5ebc7a48de3f41d80ab66d",
+    "after": "4dcc1fe0dadf24795dcf71495cfe344dfc59593d203057f4deb5b65584d75b37"
+  },
+  "templates/ui_language_head.html": {
+    "before": "5e529d4d9ae9aacdfee0e3a1f421d323f70345c41268dbcf71b3748ebe38e960",
+    "after": "359752563a4b150ef7515cd2981ebe6846393686461c3872f01a42712b85fef2"
+  }
+}

@@ -54,7 +54,7 @@ for language, brand, title in [('ja', '咲き', '使い方ガイド'),
     manifest = client.get('/manifest.json').get_json()
     assert manifest['name'] == manifest['short_name'] == brand
     assert len(page.ids) == len(set(page.ids)), 'Duplicate anchor'
-    assert len(page.sections) == 21
+    assert len(page.sections) == 22
     if baseline is None: baseline = page.sections
     assert baseline == page.sections, 'Section parity across languages'
     assert all(link[1:] in page.ids for link in page.links if link.startswith('#'))

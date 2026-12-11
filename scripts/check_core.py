@@ -22,6 +22,7 @@ CORE = (
     "test_bedtime_diary_maintenance.py",
     "test_history_retrieval.py",
     "test_legacy_memory_freeze.py",
+    "test_annual_report.py",
 )
 
 

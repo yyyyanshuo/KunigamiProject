@@ -26,6 +26,7 @@ def build_scheduler(maintenance, jobs):
     scheduler.add_job(jobs.run_active_messaging_check, 'cron', id='active_messages', minute='*/10')
     scheduler.add_job(jobs.run_active_moments_check, 'cron', id='active_moments', minute='*/30')
     scheduler.add_job(jobs.run_pending_call_memory_jobs, 'cron', id='call_memory', minute='*/5')
+    scheduler.add_job(jobs.run_annual_report_refresh, 'cron', id='annual_report', hour=4, minute=30)
     return scheduler
 
 
@@ -41,7 +42,7 @@ def main():
     import memory_jobs
     if args.check:
         build_scheduler(lambda: None, memory_jobs)
-        print('PASS：6 项后台任务加载成功；未启动调度、未执行任务。', flush=True)
+        print('PASS：7 项后台任务加载成功；未启动调度、未执行任务。', flush=True)
         return
     os.umask(0o077)
     with (Path(DATA_ROOT) / '.scheduler.lock').open('a') as lock:
@@ -54,7 +55,9 @@ def main():
             signal.signal(number, lambda *_: stopping.set())
         scheduler = build_scheduler(maintenance_callback(DATA_ROOT, memory_now), memory_jobs)
         scheduler.start()
-        print('SakiGlobal 后台任务已启动：日维护、年度年龄、睡眠状态、主动消息、主动朋友圈、通话记忆补录。', flush=True)
+        # One-off, right after start: not one of the recurring jobs counted above.
+        scheduler.add_job(memory_jobs.run_annual_report_preview, 'date', id='annual_report_preview')
+        print('SakiGlobal 后台任务已启动：日维护、年度年龄、睡眠状态、主动消息、主动朋友圈、通话记忆补录、年度报告。', flush=True)
         try:
             stopping.wait()
         finally:
