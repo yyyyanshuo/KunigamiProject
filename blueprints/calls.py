@@ -49,6 +49,7 @@ from services.elevenlabs import (
     scribe_has_spoken_text,
     transcribe_speech,
 )
+from services.stt_vocabulary import conversation_keyterms
 from services.voice_messages import consume_voice_stt_quota
 
 
@@ -806,6 +807,7 @@ def call_stt_token(call_id):
         }), 502
     response = jsonify({
         "token": token, "model_id": "scribe_v2_realtime",
+        "keyterms": conversation_keyterms("chat", call["char_id"]),
         "audio_format": "pcm_16000",
     })
     response.headers["Cache-Control"] = "no-store"
@@ -873,6 +875,7 @@ def call_transcribe(call_id):
             audio_bytes=audio_bytes,
             content_type=content_type,
             model_id="scribe_v2",
+            keyterms=conversation_keyterms("chat", call["char_id"]),
             # Whole-recording recognition is authoritative for every call turn.
             # Separate connection and recognition budgets. The browser starts
             # its response timer only after the complete recording is uploaded.

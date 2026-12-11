@@ -1,4 +1,39 @@
 {
+  "语音识别词表": {
+    "zh-CN": "语音识别词表",
+    "en": "Speech recognition vocabulary",
+    "ja": "音声認識の単語リスト"
+  },
+  "使用语音识别词表": {
+    "zh-CN": "使用语音识别词表",
+    "en": "Use vocabulary for speech recognition",
+    "ja": "音声認識で単語リストを使う"
+  },
+  "开启后，语音消息和通话识别时会将当前对话的姓名、角色备注和自定义词条发送给 ElevenLabs。": {
+    "zh-CN": "开启后，语音消息和通话识别时会将当前对话的姓名、角色备注和自定义词条发送给 ElevenLabs。",
+    "en": "When enabled, voice message and call transcription sends names from this conversation, character nicknames, and your custom terms to ElevenLabs.",
+    "ja": "オンにすると、音声メッセージや通話の文字起こしの際に、この会話の名前、キャラクターの表示名、登録した単語を ElevenLabs に送信します。"
+  },
+  "自定义词条（每行一个）": {
+    "zh-CN": "自定义词条（每行一个）",
+    "en": "Custom terms (one per line)",
+    "ja": "登録する単語（1行に1件）"
+  },
+  "最多 90 条、合计 850 个字符，每条最多 50 个字符及 5 个单词。": {
+    "zh-CN": "最多 90 条、合计 850 个字符，每条最多 50 个字符及 5 个单词。",
+    "en": "Up to 90 terms and 850 characters in total. Each term can contain up to 50 characters and 5 words.",
+    "ja": "最大90件、合計850文字まで。1件につき50文字、5語までです。"
+  },
+  "保存词表": {
+    "zh-CN": "保存词表",
+    "en": "Save vocabulary",
+    "ja": "単語リストを保存"
+  },
+  "词表格式或长度超出限制": {
+    "zh-CN": "词表格式或长度超出限制",
+    "en": "Check the vocabulary format and length limits.",
+    "ja": "単語リストの形式と文字数を確認してください。"
+  },
   "正在获取歌词…": {
     "zh-CN": "正在获取歌词…",
     "en": "Fetching lyrics…",

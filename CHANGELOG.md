@@ -5,6 +5,10 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)，
 版本遵循[语义化版本](https://semver.org/spec/v2.0.0.html)。
 
+## 2026-12-11 · 语音识别词表
+
+- 新增账号级语音识别词表，可将当前对话姓名、角色备注和多语言自定义词条用于语音消息及通话识别。[记录](docs/changes/CHG-20261211-003-stt-vocabulary.md)
+
 ## 2026-12-11 · ElevenLabs 语音收尾
 
 - ElevenLabs 合成按模型添加句末停顿提示；v3 语音气泡和通话在句末静音分界清晰时自动裁去多余尾音。[记录](docs/changes/CHG-20261211-002-elevenlabs-tts-ending.md)

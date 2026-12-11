@@ -359,6 +359,7 @@
           audio_format: 'pcm_16000', commit_strategy: 'vad', vad_silence_threshold_secs: '1.5',
           min_speech_duration_ms: '100', min_silence_duration_ms: '100', include_timestamps: 'false',
         }).forEach(([key, value]) => url.searchParams.set(key, value));
+        for (const term of token.keyterms || []) url.searchParams.append('keyterms', term);
         const socket = new WebSocket(url); this.socket = socket;
         const current = () => this.enabled && this.epoch === epoch && this.socket === socket;
         this.connectTimer = setTimeout(() => { if (current()) this.connectionFailed(epoch); }, this.options.connectTimeoutMs);

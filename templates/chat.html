@@ -6937,7 +6937,8 @@
 
         const tokenResponse = await fetch('/api/voice-messages/realtime-token', {
           method: 'POST',
-          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          headers: { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/json' },
+          body: JSON.stringify({scope_type: isGroupMode ? 'group' : 'chat', scope_id: currentId}),
           cache: 'no-store',
         });
         const tokenPayload = await tokenResponse.json().catch(() => ({}));
@@ -6950,6 +6951,7 @@
         realtimeUrl.searchParams.set('model_id', tokenPayload.model_id || 'scribe_v2_realtime');
         realtimeUrl.searchParams.set('audio_format', tokenPayload.audio_format || 'pcm_16000');
         realtimeUrl.searchParams.set('token', tokenPayload.token);
+        for (const term of tokenPayload.keyterms || []) realtimeUrl.searchParams.append('keyterms', term);
         const socket = new WebSocket(realtimeUrl.toString());
         state.socket = socket;
         socket.addEventListener('open', () => {

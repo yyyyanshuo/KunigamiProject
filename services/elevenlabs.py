@@ -298,6 +298,7 @@ def transcribe_speech(
     audio_bytes: bytes,
     content_type: str,
     model_id: str = "scribe_v2",
+    keyterms=None,
     timeout: int = 120,
 ) -> str:
     """Transcribe one recorded voice message using ElevenLabs Scribe."""
@@ -310,6 +311,7 @@ def transcribe_speech(
             "tag_audio_events": "true",
             "diarize": "false",
             "timestamps_granularity": "none",
+            **({"keyterms": keyterms} if keyterms else {}),
         },
         timeout=timeout,
     )

@@ -46,6 +46,7 @@ from services.voice_messages import (
     new_voice_filename,
     save_voice_message,
 )
+from services.stt_vocabulary import conversation_keyterms
 from services.vision_errors import VisionFailure, image_failure_response
 from services.image_tags import normalize_image_description, normalize_vision_prompt
 import music_api
@@ -1275,6 +1276,7 @@ def upload_voice_message():
     try:
         transcript = transcribe_speech(
             api_key,
+            keyterms=conversation_keyterms(scope_type, scope_id),
             filename=filename,
             audio_bytes=audio_bytes,
             content_type=mime_type,
@@ -1348,8 +1350,10 @@ def create_voice_message_realtime_token():
             "error": "无法连接 ElevenLabs，请稍后重试",
             "code": "elevenlabs_unreachable",
         }), 502
+    scope = request.get_json(silent=True) or {}
     response = jsonify({
         "token": token,
+        "keyterms": conversation_keyterms(scope.get("scope_type"), scope.get("scope_id")) if isinstance(scope, dict) else [],
         "model_id": "scribe_v2_realtime",
         "audio_format": "pcm_16000",
     })

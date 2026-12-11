@@ -528,6 +528,16 @@
       <div class="field-row"><label class="field-label" for="furigana-enabled">日语注音</label>
         <input type="checkbox" id="furigana-enabled" onchange="saveFurigana(this)">
       </div>
+      <fieldset id="stt-vocabulary" disabled style="border:0; padding:0; margin:12px 0">
+        <legend>{{ ui_t('语音识别词表') }}</legend>
+        <label><input type="checkbox" id="stt-vocabulary-enabled"> {{ ui_t('使用语音识别词表') }}</label>
+        <p class="privacy-note">{{ ui_t('开启后，语音消息和通话识别时会将当前对话的姓名、角色备注和自定义词条发送给 ElevenLabs。') }}</p>
+        <label for="stt-vocabulary-terms">{{ ui_t('自定义词条（每行一个）') }}</label>
+        <textarea id="stt-vocabulary-terms" rows="4" style="display:block;width:100%;box-sizing:border-box" placeholder="凛凛&#10;凛くん&#10;米修"></textarea>
+        <small>{{ ui_t('最多 90 条、合计 850 个字符，每条最多 50 个字符及 5 个单词。') }}</small>
+        <button type="button" class="btn" onclick="saveSttVocabulary()">{{ ui_t('保存词表') }}</button>
+        <span id="stt-vocabulary-status" role="status"></span>
+      </fieldset>
       <div class="field-row">
         <label class="field-label">用户时区</label>
         <input id="user-timezone-input" class="field-input"
@@ -1128,6 +1138,9 @@
       const langSelect = document.getElementById('ai-lang-select');
       if (langSelect) langSelect.value = dataUser.default_chat_language || '';
       document.getElementById('furigana-enabled').checked = dataUser.furigana_enabled !== false;
+      document.getElementById('stt-vocabulary-enabled').checked = !!dataUser.stt_vocabulary?.enabled;
+      document.getElementById('stt-vocabulary-terms').value = (dataUser.stt_vocabulary?.terms || []).join('\n');
+      document.getElementById('stt-vocabulary').disabled = false;
       const timezoneInput = document.getElementById('user-timezone-input');
       if (timezoneInput) timezoneInput.value = dataUser.timezone || 'Asia/Shanghai';
 
@@ -1146,6 +1159,28 @@
       console.error("配置加载失败", e);
       return false;
       // alert('配置加载失败'); // 建议注释掉，防止一个接口失败导致一直弹窗
+    }
+  }
+
+  async function saveSttVocabulary() {
+    const fieldset = document.getElementById('stt-vocabulary');
+    const input = document.getElementById('stt-vocabulary-terms');
+    const status = document.getElementById('stt-vocabulary-status');
+    const terms = [...new Set(input.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean))];
+    fieldset.disabled = true;
+    status.textContent = '';
+    try {
+      const response = await fetchWithAuthGuard('/api/user/profile_settings', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({stt_vocabulary: {enabled: document.getElementById('stt-vocabulary-enabled').checked, terms}}),
+      });
+      if (!response.ok) throw new Error(response.status === 400 ? '词表格式或长度超出限制' : '保存失败，请重试');
+      input.value = terms.join('\n');
+      status.textContent = SakiI18n.t('保存成功');
+    } catch (error) {
+      status.textContent = SakiI18n.t(error.message === '词表格式或长度超出限制' ? error.message : '保存失败');
+    } finally {
+      fieldset.disabled = false;
     }
   }
 

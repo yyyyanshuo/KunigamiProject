@@ -1,0 +1,62 @@
+{
+  "services/stt_vocabulary.py": {
+    "before": null,
+    "after": "66f5916aecfc13a2f0c94928a796f13d7003699cd5b40c860bbb6ad2a6a48e24"
+  },
+  "services/elevenlabs.py": {
+    "before": "f7dc9591d7456f5bcb4d324a44345b83a1427522c871b9e053db8ab2ada7d0a4",
+    "after": "1e23d08ca20600ab452ef138debcb048d853ab733d05b74e4d6b1000e329cfd0"
+  },
+  "app.py": {
+    "before": "35aba13a72d821f07b8df34d875f83fe7d0773289e0940d0f144dbebb78a29fb",
+    "after": "f0c302b8921d872e364a59d72a71f8162d764221fa4daaca8e91cda8b317aa8e"
+  },
+  "blueprints/media.py": {
+    "before": "99e1f3e8df1dabb58293f615f2a3644f67cb70049b128ada68eb85fc0a29c1f0",
+    "after": "5adb54dd1b369c08afa0e1fb8cfa3043817678ec92669e45dab95ca05d74c7c3"
+  },
+  "blueprints/calls.py": {
+    "before": "f0b605c94ee192c008f535c93112f76e403a67ab82113c75f8e03950e98dd1a3",
+    "after": "eaa2b93d4b64c6b3ce4c3a2f3c07a64aabeab36247eb20fba7e7b2b766f76f6e"
+  },
+  "static/call-speech.js": {
+    "before": "c9960cd37715d4eb46bd34ea5b6de85ca9e810b1ce499fc5b8986504342cc74b",
+    "after": "0a6982df8b4c4798620caaaad9a7d4f940ff807fa7744a3ba510d1e15e7e4ff2"
+  },
+  "static/locales/ui.json": {
+    "before": "d73264296dc5600cc7ea1004c932681286bd0d2fa63b5adeaa4af1a266c20666",
+    "after": "b6f79eb38b4b5d6c0a110ab703eb64876a5fdfe21ecd61349f556077cc53613b"
+  },
+  "templates/call.html": {
+    "before": "854bad06674bdc8d5ad0cd70105fe67d1144180316e7fdddc0659ae6cb24bb24",
+    "after": "291c4e3cbec47924e4e93c58fe5cacc50e9ba5e714e6654418f859c470fb3f5a"
+  },
+  "templates/chat.html": {
+    "before": "891e3133b6d14d415bb7aa23f5c80f58d556845afc2ed677317d6260d8df7d13",
+    "after": "ca80947d031349a02577693da865f6540860ce1c3d94d74d76ee58a7e89ba4ff"
+  },
+  "templates/profile.html": {
+    "before": "7533a8e2d0aae51ecf54baa2e79ebc0c5ac327418100cb6ee15dc80b35648339",
+    "after": "6e4118399cda836a70220358e0261526737144e23b05ca3caf9d3009a68e4992"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "7a1553e0d76bc3fd3e24f37f271073c534ed75f6bb1f7a7c0d1c64f2ba2598bf",
+    "after": "d90b8f486eb7bdeca58b8ce7fb270b6bb558188cee5ebc7a48de3f41d80ab66d"
+  },
+  "templates/guide/ja.html": {
+    "before": "622a3636559a3151fd86a8391a21b3cae53ab151616ba56d108b5eb19f3f36be",
+    "after": "bef1d8b7f5efa3465ff3eeec59ef9232851089f6e6fc8ac69923e65db30fee50"
+  },
+  "templates/guide/en.html": {
+    "before": "e4212cb5d95d4b0107bcf81b4a75341b6ed7919d89bfbcc4bc0a0e33f7e7df6e",
+    "after": "00510740baf5feb242614ebe45d338658109378f9770c8d5a258c3823594ca2a"
+  },
+  "CHANGELOG.md": {
+    "before": "0a33ca2d9579638bdb294f4de59cdfe4c988bcb4bf0a8ba8f672760fd23cc319",
+    "after": "1df4bab7f6b307f72691cbac414c31a1d4ffbb081026cd105ed4c444a198891e"
+  },
+  "docs/changes/CHG-20261211-003-stt-vocabulary.md": {
+    "before": null,
+    "after": "1a7e6298766f04c0d42acd91f135448ff17ceae202d166872ca7fbe916d24acb"
+  }
+}
