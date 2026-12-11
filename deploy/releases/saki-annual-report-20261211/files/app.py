@@ -2687,6 +2687,7 @@ def serve_theme_background(filename):
 
 @app.route("/api/user/profile_settings", methods=["GET", "POST"])
 def user_profile_settings():
+    from services.stt_vocabulary import validate_vocabulary
     uid = get_current_user_id()
     if not uid:
         return jsonify({"status": "error", "message": "未登录"}), 401
@@ -2707,6 +2708,7 @@ def user_profile_settings():
             "ai_language": default_chat_language(uid),
             "default_chat_language": data.get("default_chat_language", data.get("ai_language", "")),
             "furigana_enabled": data.get("furigana_enabled", True),
+            "stt_vocabulary": data.get("stt_vocabulary", {"enabled": False, "terms": []}),
             "user_language": user_language(uid),
             "timezone": get_user_timezone(data),
             "age": data.get("user_age"),
@@ -2736,6 +2738,11 @@ def user_profile_settings():
             changes["user_language"] = data_in["user_language"]
 
         # 更新字段
+        if "stt_vocabulary" in data_in:
+            try:
+                changes["stt_vocabulary"] = validate_vocabulary(data_in["stt_vocabulary"])
+            except ValueError:
+                return jsonify(error=tr("词表格式或长度超出限制")), 400
         if "name" in data_in:
             display_name = str(data_in.get("name") or "").strip()
             if not display_name:
