@@ -18,6 +18,13 @@
     .replace(/（[^（）]{1,40}）|\([^()]{1,40}\)|\[[^\[\]]{1,40}\]/g, '')
     .replace(/\s+/g, ' ').trim();
   const hasSpeech = text => /[\p{L}\p{N}]/u.test(spokenText(text));
+  function hasAudioEvent(text) {
+    for (const match of text.matchAll(/（([^（）]+)）|\(([^()]+)\)|\[([^\[\]]+)\]/g)) {
+      const label = (match[1] || match[2] || match[3]).trim();
+      if (/[\p{L}]/u.test(label) && !/^(?:silence|silent|no sound|静音|无声|無音)$/i.test(label)) return true;
+    }
+    return false;
+  }
   const textKey = text => spokenText(text).replace(/[\p{P}\p{Z}\s]/gu, '');
 
   class TurnDetector {
@@ -453,7 +460,7 @@
           this.options.batchTimeoutMs, pending.controller);
         if (!current()) return;
         const speech = result.hasSpeech ? spokenText(result.text) : '';
-        if (!hasSpeech(speech)) {
+        if (!hasSpeech(speech) && !hasAudioEvent(result.text)) {
           pending.running = false;
           pending.explicit = false; // Empty audio can be extended by fresh speech.
           this.status('empty'); // Retain the recording for retry or further speech.
@@ -480,7 +487,7 @@
         const metrics = {source: 'batch_recording', endpointMs: pending.detectedAt - pending.speechEndedAt,
           recognitionWaitMs: performance.now() - pending.detectedAt};
         this.pause();
-        // Keep the batch transcript's sound cues once the speech-only gate passes.
+        // Only a completed recording can deliver a sound-only turn.
         this.options.onTurn({text: result.text.trim(), clientTurnId: pending.clientTurnId, metrics});
       } catch (error) {
         if (current()) this.options.onError?.(error, true);
