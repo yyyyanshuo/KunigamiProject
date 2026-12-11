@@ -1,0 +1,26 @@
+{
+  "templates/chat.html": {
+    "before": "ad6dc695786411bf66520e46fa6a3b2abe34715cce0f244e937127be8ced3204",
+    "after": "891e3133b6d14d415bb7aa23f5c80f58d556845afc2ed677317d6260d8df7d13"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "72c21ab0929cc1312f9486047fc1ceae4b2caeb3c35b313cafeb9cf85242d3c6",
+    "after": "5c4a519a6da05539134883a30ece301acd100a0166df7b6e6e48d5ef0a4c0eda"
+  },
+  "templates/guide/ja.html": {
+    "before": "78bdc0e82d8e077c530fa7824ce2e0b114943edc3ec24e988813572e4cd76f48",
+    "after": "d531da43ada990df0a0ae807a4a8b5ad24b96a10eb41a453c034489f40c60a10"
+  },
+  "templates/guide/en.html": {
+    "before": "80373b205feff5015b64e7e9fd3d7b529a9e8ce1dc6bf8dda623f40a647929ab",
+    "after": "9cb25972c30fa03828f1efba339c35b60b20a3a5ae763210cbd72194fe2da85a"
+  },
+  "CHANGELOG.md": {
+    "before": "05bab3ee803bc235295199112bf62261e73621fe41e9baa9de0e90f02ce9c192",
+    "after": "b05076e2d120cdbfe73fafde356fafc6157bc14960b58adeca46d30730b370d0"
+  },
+  "docs/changes/CHG-20261211-001-chat-selection-button.md": {
+    "before": null,
+    "after": "9a2b46f123cc09aa03fe466654322c7357967d44b487c0395a14f9bf77a8b61a"
+  }
+}

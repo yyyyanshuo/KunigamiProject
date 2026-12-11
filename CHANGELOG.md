@@ -5,6 +5,10 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)，
 版本遵循[语义化版本](https://semver.org/spec/v2.0.0.html)。
 
+## 2026-12-11 · 聊天页多选按钮
+
+- 聊天页的多选按钮在多选期间持续高亮，退出后恢复原样。[记录](docs/changes/CHG-20261211-001-chat-selection-button.md)
+
 ## [Unreleased] - 未发布
 
 - 群聊主动消息改按每位成员自己的群内发言时间判断，由满足条件的成员发起话题，从未发言的成员按长期沉默处理；群聊设置新增独立可折叠的两档主动消息频率，折叠行保持自身高度并带频率图标。[记录](docs/changes/CHG-20261210-005-group-active-per-member.md)

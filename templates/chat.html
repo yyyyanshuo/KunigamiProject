@@ -285,6 +285,10 @@
       .chat-header .header-btn:hover::before { background: rgba(0, 0, 0, 0.05); }
     }
     .chat-header .header-btn:active::before { background: rgba(0, 0, 0, 0.05); }
+    #toggleSelectBtn[aria-pressed="true"]::before {
+      background: var(--primary-rgba-strong);
+      box-shadow: inset 0 0 0 1px currentColor;
+    }
     .header-btn svg { width: 24px; height: 24px; fill: currentColor; }
 
     /* 中间文字区域 */
@@ -2252,7 +2256,7 @@
       <svg t="1765075314487" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="5653" width="200" height="200"><path d="M469.333333 108.16A170.666667 170.666667 0 0 0 213.333333 256v75.690667c-36.309333 14.592-66.090667 37.290667-87.850666 67.2C97.792 436.992 85.333333 483.626667 85.333333 533.333333c0 66.602667 33.92 125.269333 85.333334 159.658667V746.666667a192 192 0 0 0 298.666666 159.658666V746.666667c0-56.874667-14.08-93.226667-36.693333-117.76-23.168-25.045333-60.757333-43.690667-119.637333-53.504l13.994666-84.138667c55.552 9.216 104.192 26.581333 142.336 56.021333V108.16z m85.333334 0v439.125333c38.144-29.44 86.784-46.805333 142.336-56.021333l13.994666 84.138667c-58.88 9.813333-96.469333 28.458667-119.637333 53.546666-22.613333 24.490667-36.693333 60.842667-36.693333 117.717334v159.658666a192 192 0 0 0 298.666666-159.658666v-53.674667c51.413333-34.389333 85.333333-93.013333 85.333334-159.658667 0-49.706667-12.458667-96.341333-40.149334-134.4-21.76-29.952-51.541333-52.650667-87.850666-67.242666V256a170.666667 170.666667 0 0 0-256-147.84z" p-id="5654"></path></svg>
     </button>
     <!-- 多选按钮 -->
-    <button class="header-btn" id="toggleSelectBtn" onclick="toggleSelectionMode()">
+    <button class="header-btn" id="toggleSelectBtn" aria-label="{{ ui_t('多选') }}" aria-pressed="false" onclick="toggleSelectionMode()">
       <svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
     </button>
     <!-- 详情按钮 -->
@@ -7847,6 +7851,7 @@
     function toggleSelectionMode() {
       isSelectionMode = !isSelectionMode;
       document.body.classList.toggle('selection-mode', isSelectionMode);
+      document.getElementById('toggleSelectBtn').setAttribute('aria-pressed', String(isSelectionMode));
       selectionBar.style.display = isSelectionMode ? 'flex' : 'none';
       lastCheckedIndex = null; // 重置
 
