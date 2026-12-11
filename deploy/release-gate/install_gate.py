@@ -139,7 +139,9 @@ for label, names in (('.env refused', ['.env']), ('data root refused', ['../../l
 hashes = subprocess.run(['sudo', '-n', '-u', USER, 'env', 'SSH_ORIGINAL_COMMAND=hashes', str(GATE)],
                         input='["app.py"]', capture_output=True, text=True, cwd='/')
 tests['code hashes'] = hashes.returncode == 0 and re.fullmatch(r'[0-9a-f]{64}', json.loads(hashes.stdout or '{}').get('app.py') or '') is not None
-host_keys = sorted(path.read_text().split()[:2] for path in Path('/etc/ssh').glob('ssh_host_*_key.pub'))
+# DSA host keys are disabled in current OpenSSH; pin only the kinds sshd can offer.
+host_keys = sorted(path.read_text().split()[:2] for path in Path('/etc/ssh').glob('ssh_host_*_key.pub')
+                   if path.name != 'ssh_host_dsa_key.pub')
 if not all(tests.values()):
     remove()
     tests['removed after failed test'] = True
