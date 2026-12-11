@@ -59,6 +59,19 @@ def run_pending_call_memory_jobs():
             clear_background_user()
 
 
+def run_annual_report_refresh():
+    """Nightly annual report recomputation; the web page only reads the result."""
+    from services.annual_report import run_nightly_refresh
+    run_nightly_refresh()
+
+
+def run_annual_report_preview():
+    """Once, when the task process starts: the preview accounts' reports, so their
+    entry appears right after a release instead of the next night."""
+    from services.annual_report import run_preview_refresh
+    run_preview_refresh()
+
+
 def _process_single_char_daily(char_id, target_date_str, user_id=None):
     """处理单个角色的日结（调用时需已 set_background_user）"""
     from services.memory import generate_medium_memory_for_date, update_short_memory_for_date

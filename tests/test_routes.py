@@ -168,6 +168,10 @@ BLUEPRINT_ROUTES = {
         "/api/square/add_to_local",
         "/api/square/ai_complete_graph",
     ],
+    "annual_report": [
+        "/annual-report",
+        "/api/annual-report",
+    ],
     "calls": [
         "/call/<call_id>",
         "/api/calls",
@@ -276,7 +280,7 @@ class TestRouteRegistration:
 
     def test_total_route_count(self):
         count = sum(1 for _ in self.app.url_map.iter_rules())
-        assert count == 257, f"Expected 257 routes, got {count}"
+        assert count == 259, f"Expected 259 routes, got {count}"
 
 
 class TestRouteEndpoints:
@@ -336,6 +340,10 @@ class TestRouteEndpoints:
     def test_chat_requires_auth(self):
         resp = self.client.post("/api/test_char/chat", json={"message": "hi"},
                                 content_type="application/json")
+        assert resp.status_code in (302, 401), f"Expected 302 or 401, got {resp.status_code}"
+
+    def test_annual_report_requires_auth(self):
+        resp = self.client.get("/api/annual-report")
         assert resp.status_code in (302, 401), f"Expected 302 or 401, got {resp.status_code}"
 
     def test_group_chat_requires_auth(self):

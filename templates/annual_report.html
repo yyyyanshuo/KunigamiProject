@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="{{ ui_language }}">
+<head>
+  {% include "ui_language_head.html" %}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{ saki_brand }} {{ report_year }}</title>
+  <script src="/static/theme-loader.js"></script>
+  <style>
+    /* A personal exhibition: gallery wall, gilt frames, wall labels. Paintings live in annual-report-art.js. */
+    :root {
+      --ink:#2c2824; --muted:#8b8378; --wall:#f4eee3; --wall-2:#ebe2d1; --card:#fffdf8; --line:#e4d9c6;
+      --sakura:#cf5f79; --sakura-soft:rgba(207,95,121,.10);
+      --accent:var(--sakura); --accent-soft:var(--sakura-soft); --text:var(--ink);
+      --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","Noto Serif CJK SC","Hiragino Mincho ProN","Yu Mincho",Georgia,serif;
+      --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Microsoft YaHei",sans-serif;
+    }
+    html:lang(ja) { --serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP","Songti SC",Georgia,serif; }
+    /* English: a Latin serif first, so punctuation such as ’ is not set in a full-width CJK glyph; names in CJK still fall through. */
+    html:lang(en) { --serif:"Noto Serif","Source Serif 4","Source Serif Pro",Georgia,"Times New Roman","Noto Serif SC","Noto Serif CJK SC",serif; }
+    * { box-sizing:border-box; }
+    html, body { margin:0; height:100%; }
+    body { font-family:var(--sans); color:var(--ink); overflow:hidden;
+           background:radial-gradient(120% 80% at 50% 0%, #fbf8f1 0%, var(--wall) 55%, var(--wall-2) 100%); }
+    .bar { position:fixed; inset:0 0 auto 0; height:calc(52px + env(safe-area-inset-top,0px)); padding:env(safe-area-inset-top,0px) 16px 0;
+           display:flex; align-items:center; justify-content:space-between; z-index:5; max-width:480px; margin:0 auto; }
+    .bar-end { display:flex; align-items:center; gap:8px; }
+    .bar a, .bar span, .bar button { color:var(--ink); font-size:13px; text-decoration:none; font-family:var(--serif); letter-spacing:.12em; border:none;
+                        padding:3px 11px; border-radius:999px; background:rgba(255,253,248,.72);
+                        -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+    .bar a { font-size:18px; letter-spacing:0; padding:0 12px 2px; }
+    .bar button { line-height:inherit; cursor:pointer; letter-spacing:.06em; }
+    .bar button:disabled { opacity:.6; cursor:default; }
+    .bar button[hidden] { display:none; }
+    /* Pages fill the screen; header and buttons float over them, so paintings can run edge to edge. */
+    .deck { position:absolute; inset:0; max-width:480px; margin:0 auto; }
+    .page { position:absolute; inset:0; overflow-y:auto; opacity:0; pointer-events:none; transition:opacity .3s;
+            padding:calc(56px + env(safe-area-inset-top,0px)) 20px calc(84px + env(safe-area-inset-bottom,0px)); }
+    .page.active { opacity:1; pointer-events:auto; }
+    .page h1 { font-family:var(--serif); font-size:26px; font-weight:700; letter-spacing:.03em; margin:6px 0 6px; }
+    .page h2 { font-size:14px; color:var(--muted); font-weight:500; margin:0 0 16px; }
+    .kicker { font-family:var(--serif); font-size:12px; letter-spacing:.2em; color:var(--muted); margin:8px 0 0; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:14px 16px; margin:0 0 12px;
+            box-shadow:0 6px 18px rgba(80,60,30,.06); }
+    .big { font-family:var(--serif); font-size:30px; font-weight:700; color:var(--sakura); line-height:1.15; }
+    .label { font-size:13px; color:var(--muted); }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .grid .card { margin:0; }
+    .row { display:flex; align-items:center; gap:12px; }
+    .row + .row { margin-top:10px; }
+    .avatar { width:44px; height:44px; border-radius:50%; object-fit:cover; background:#e9e1d3; flex:none; }
+    .avatar.sm { width:30px; height:30px; }
+    .grow { flex:1; min-width:0; }
+    .name { font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .rank { width:26px; font-family:var(--serif); font-weight:800; color:var(--sakura); text-align:center; }
+    .empty { color:var(--muted); text-align:center; padding:40px 10px; }
+    .quote { border-left:3px solid var(--sakura); padding:4px 0 4px 10px; margin-top:8px; white-space:pre-wrap; }
+    .hours { display:flex; align-items:flex-end; gap:2px; height:90px; margin-top:8px; }
+    .hours div { flex:1; background:var(--sakura); border-radius:3px 3px 0 0; min-height:2px; opacity:.85; }
+    .axis { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:4px; }
+    .calendar { display:grid; grid-auto-flow:column; grid-template-rows:repeat(7,1fr); gap:2px; overflow-x:auto; padding-bottom:4px; }
+    .calendar i { width:9px; height:9px; border-radius:2px; background:#ece4d6; display:block; }
+    .pills { display:flex; flex-wrap:wrap; gap:8px; }
+    .pill { background:var(--sakura-soft); color:var(--ink); border-radius:999px; padding:6px 12px; }
+    .sticker { max-width:96px; max-height:96px; border-radius:8px; }
+
+    /* A page with a painting: one screen, the painting behind, text in the calm areas it leaves. */
+    .page.scene { display:flex; flex-direction:column; }
+    .page.scene > .backdrop { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; background:var(--wall); }
+    .page.scene > :not(.backdrop) { position:relative; z-index:1; }
+    .spacer { flex:1 1 auto; min-height:8px; }
+    .scene .card { background:rgba(255,253,248,.9); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+                   padding:clamp(8px,1.3vh,12px) 14px; margin:0 0 clamp(6px,1vh,10px); font-size:14px; }
+    .scene .card .label { font-size:12px; }
+    .lines div { margin-top:3px; line-height:1.45; }
+    .one-line { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .excerpt { margin:2px 0 1px; }
+    .divided { margin-top:7px; padding-top:6px; border-top:1px solid var(--line); }
+    .scene-cover h1, .scene-cover .kicker { color:#fffdf8; text-shadow:0 1px 10px rgba(10,50,60,.5), 0 0 2px rgba(10,50,60,.35); }
+    .scene-cover h1 { font-size:clamp(28px,4.8vh,40px); margin-top:4px; padding-right:44px;  /* the seal sits to its right */
+                      word-break:keep-all; overflow-wrap:anywhere; text-wrap:balance; }  /* break at the space, not mid-word */
+    .scene-cover .kicker { margin-top:clamp(8px,3vh,28px); }
+
+    .plaque { margin:clamp(4px,1vh,10px) 0 0 auto; width:84%; background:rgba(255,253,248,.94); border:1px solid var(--line);
+              padding:8px 12px; font-size:12px; line-height:1.55; color:var(--muted); box-shadow:0 6px 18px rgba(40,30,15,.14);
+              -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+    .plaque-title { font-family:var(--serif); font-size:15px; font-weight:700; color:var(--ink); margin-bottom:1px; }
+    html:lang(en) .plaque-title, html:lang(en) .poster-title { font-style:italic; }
+    .plaque-key { color:var(--ink); }
+    .plaque-note { font-style:italic; }
+    .plaque-foot { margin-top:5px; padding-top:5px; border-top:1px solid var(--line); }
+    @media (max-height:700px) {  /* short phones: leave room for the pond */
+      .scene-pond .plaque-note { display:none; }
+      .minor { display:none; }
+      .scene .card { font-size:13px; }
+      .lines div { margin-top:2px; line-height:1.4; }
+    }
+
+    /* Pages 2–9: data over the painting, a compact wall label, everything on one screen. */
+    .plaque.compact { width:auto; max-width:92%; padding:5px 10px; font-size:11.5px; line-height:1.5; }
+    .scene h1 { margin:2px 0 4px; text-shadow:0 0 10px rgba(255,250,241,.95), 0 0 2px rgba(255,250,241,.9); }
+    .scene h2 { margin:0 0 8px; font-size:13px; color:var(--ink); text-shadow:0 0 8px rgba(255,250,241,.95), 0 0 2px rgba(255,250,241,.9); }
+    .scene .grid { gap:clamp(6px,1vh,10px); margin-bottom:clamp(6px,1vh,10px); }
+    .scene .grid .card { margin:0; min-width:0; }
+    .scene .big { font-size:clamp(20px,3.2vh,26px); }
+    .scene .avatar { width:38px; height:38px; }
+    .scene .avatar.sm { width:26px; height:26px; }
+    .scene .row + .row { margin-top:6px; }
+    .scene .quote { margin-top:6px; padding:2px 0 2px 10px; }
+    .stats { grid-template-columns:repeat(3,1fr); }
+    .stats .card { padding:8px 10px; }
+    .stats .big { font-size:clamp(18px,2.9vh,24px); }
+    .stats .label { font-size:11px; line-height:1.3; }
+    .row.first { margin-top:6px; }
+    .months { display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(4px,.8vh,6px); }
+    .month { min-width:0; padding:clamp(3px,.7vh,6px) 8px; border-radius:6px; border:1px solid var(--line);
+             background:rgba(255,253,248,.88); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+    .month.none { opacity:.65; }
+    .month-head { display:flex; justify-content:space-between; gap:4px; font-size:11px; color:var(--muted); }
+    .month-who { display:flex; align-items:center; gap:5px; margin-top:2px; font-size:13px; min-width:0; }
+    .month-who .avatar.sm { width:22px; height:22px; }
+    .month .label { font-size:11px; margin-top:2px; line-height:1.3; }
+    .award { color:var(--sakura); font-family:var(--serif); font-weight:700; margin-right:4px; }
+    .scene .hours { height:clamp(40px,7vh,76px); }
+    .scene .calendar { grid-template-columns:repeat(53,1fr); gap:1px; overflow:hidden; margin-top:4px; }
+    .scene .calendar i { width:auto; height:auto; aspect-ratio:1; border-radius:1px; }
+    .scene .pills { gap:6px; }
+    .scene .pill { padding:3px 10px; font-size:13px; }
+    .scene .sticker { max-width:52px; max-height:52px; }
+    .typed { margin:0 0 6px; color:var(--ink); text-shadow:0 0 8px rgba(255,250,241,.95), 0 0 2px rgba(255,250,241,.9); }
+    .tiles { display:grid; grid-template-columns:1fr 1fr; gap:clamp(6px,1vh,8px); margin-bottom:clamp(6px,1vh,10px); }
+    .tiles .card { margin:0; min-width:0; }
+    .tile.wide { grid-column:1 / -1; }
+    .tile-main { font-family:var(--serif); font-weight:700; font-size:clamp(15px,2.3vh,18px); margin:2px 0;
+                 overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+    .tile-main .avatar { vertical-align:middle; margin-right:6px; }
+    .tile-main .name { display:inline; }
+    /* Night paintings: dark glass instead of paper. */
+    .scene-starry h1, .scene-cafe h1, .scene-starry h2, .scene-cafe h2 { color:#fbf6ea; text-shadow:0 1px 10px rgba(5,10,30,.8), 0 0 3px rgba(5,10,30,.9); }
+    .scene-starry .card, .scene-cafe .card, .scene-starry .plaque, .scene-cafe .plaque {
+      background:rgba(16,24,56,.64); border-color:rgba(255,255,255,.14); color:#f4efe6; box-shadow:0 6px 18px rgba(0,0,10,.25); }
+    .scene-starry .label, .scene-cafe .label, .scene-starry .plaque, .scene-cafe .plaque { color:rgba(244,239,230,.74); }
+    .scene-starry .award, .scene-cafe .tile-main { color:#f3cf72; }
+
+    /* Summary page: the whole screen is the exhibition poster, with a ticket at the bottom. */
+    .poster-top { text-align:center; padding:4px 8px 18px;
+                  background:radial-gradient(ellipse 72% 70% at 50% 62%, rgba(255,250,241,.9), rgba(255,250,241,.6) 55%, rgba(255,250,241,0)); }
+    .poster-head { display:inline-block; font-family:var(--serif); font-size:12px; letter-spacing:.16em; color:var(--ink);
+                   padding:3px 12px; border-radius:999px; background:rgba(255,253,248,.8); margin:0 0 clamp(6px,1.6vh,16px); }
+    .poster-kicker { font-size:11px; letter-spacing:.24em; color:var(--ink); opacity:.65; }
+    .poster-title { font-family:var(--serif); font-size:clamp(28px,5vh,40px); font-weight:800; color:var(--sakura); margin:2px 0; line-height:1.2;
+                    text-shadow:0 0 12px rgba(255,250,241,.9); }
+    .poster-desc { font-size:13px; color:var(--ink); }
+    .ticket-card { text-align:center; padding:clamp(8px,1.4vh,12px) 14px 0; border-radius:8px; overflow:hidden;
+                   background:rgba(255,250,241,.95); box-shadow:0 12px 30px rgba(30,30,40,.22); }
+    .poster-hero { display:flex; align-items:center; justify-content:center; gap:8px; }
+    .poster-stats { display:grid; grid-template-columns:1fr 1fr; margin-top:clamp(6px,1.2vh,10px); border-top:1px solid var(--line); }
+    .poster-stats div { padding:clamp(5px,1vh,9px) 4px; border-bottom:1px solid var(--line); }
+    .poster-stats div:nth-child(odd) { border-right:1px solid var(--line); }
+    .poster-stats b { display:block; font-family:var(--serif); font-size:clamp(19px,3.2vh,24px); color:var(--ink); line-height:1.25;
+                      overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .poster-stats span { font-size:11px; color:var(--muted); letter-spacing:.06em; }
+    .poster-credit { font-size:11px; color:var(--muted); margin:6px 0; font-style:italic; }
+    .ticket { display:flex; justify-content:space-between; gap:12px; margin:0 -14px; padding:10px 18px;
+              border-top:2px dashed #dfcfb4; background:#f8efe0; font-family:var(--serif); font-size:12px; letter-spacing:.1em; }
+    .ticket span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+    .nav { position:fixed; bottom:0; left:0; right:0; max-width:480px; margin:0 auto; height:calc(76px + env(safe-area-inset-bottom,0px));
+           padding:0 20px env(safe-area-inset-bottom,0px); display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .nav button, .saver-actions button { flex:1; border:none; border-radius:999px; padding:13px; font:inherit; font-family:var(--serif); letter-spacing:.1em;
+                  font-weight:600; background:var(--ink); color:#fbf8f1; cursor:pointer; }
+    .nav button.secondary, .saver-actions button.secondary { background:rgba(255,253,248,.85); color:var(--ink); border:1px solid rgba(44,40,36,.2);
+                            -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+    .nav button:disabled { color:rgba(44,40,36,.35); cursor:default; }
+    /* Save as image: a preview of the finished picture, with download and share. */
+    .saver { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
+             padding:calc(16px + env(safe-area-inset-top,0px)) 20px calc(16px + env(safe-area-inset-bottom,0px)); background:rgba(28,24,20,.86); }
+    .saver[hidden], .saver [hidden] { display:none; }
+    .saver img { display:block; max-width:min(100%,420px); max-height:calc(100vh - 160px); max-height:calc(100dvh - 160px);
+                 border-radius:6px; box-shadow:0 12px 40px rgba(0,0,0,.45); background:var(--wall); -webkit-touch-callout:default; }
+    .saver-status { color:#fbf8f1; font-family:var(--serif); letter-spacing:.08em; text-align:center; max-width:300px; line-height:1.7; }
+    .saver-status:empty { display:none; }
+    .saver-hint { margin:0; color:rgba(251,248,241,.75); font-size:12px; letter-spacing:.04em; text-align:center; }
+    .saver-actions { display:flex; gap:10px; width:100%; max-width:420px; }
+    .loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <a href="/" id="ar-back">‹</a>
+    <div class="bar-end">
+      <button type="button" id="ar-save" hidden></button>
+      <span id="ar-counter"></span>
+    </div>
+  </header>
+  <main class="deck" id="ar-deck"><div class="loading" id="ar-loading">…</div></main>
+  <nav class="nav">
+    <button type="button" class="secondary" id="ar-prev"></button>
+    <button type="button" id="ar-next"></button>
+  </nav>
+  <div class="saver" id="ar-saver" role="dialog" aria-modal="true" aria-labelledby="ar-save" hidden>
+    <img id="ar-saver-img" alt="" hidden>
+    <div class="saver-status" id="ar-saver-status" role="status"></div>
+    <p class="saver-hint" id="ar-saver-hint" hidden></p>
+    <div class="saver-actions">
+      <button type="button" class="secondary" id="ar-saver-close"></button>
+      <button type="button" class="secondary" id="ar-saver-share" hidden></button>
+      <button type="button" id="ar-saver-download" hidden></button>
+    </div>
+  </div>
+  <script>window.SakiAnnualReport = { year: {{ report_year | tojson }}, lang: {{ ui_language | tojson }}, brand: {{ saki_brand | tojson }} };</script>
+  <script src="/static/annual-report-art.js?v=20261211d"></script>
+  <script src="/static/annual-report-export.js?v=20261211d"></script>
+  <script src="/static/annual-report.js?v=20261211d"></script>
+</body>
+</html>

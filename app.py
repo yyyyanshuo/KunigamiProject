@@ -235,6 +235,7 @@ from blueprints.chat import chat_bp
 from blueprints.forum import forum_bp
 from blueprints.calls import calls_bp
 from blueprints.assessments import assessment_bp
+from blueprints.annual_report import annual_report_bp
 app.register_blueprint(admin_bp)
 app.register_blueprint(map_bp)
 app.register_blueprint(media_bp)
@@ -247,6 +248,7 @@ app.register_blueprint(chat_bp)
 app.register_blueprint(forum_bp)
 app.register_blueprint(calls_bp)
 app.register_blueprint(assessment_bp)
+app.register_blueprint(annual_report_bp)
 
 
 @app.after_request
