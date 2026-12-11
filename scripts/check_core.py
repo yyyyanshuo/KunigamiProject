@@ -23,6 +23,7 @@ CORE = (
     "test_history_retrieval.py",
     "test_legacy_memory_freeze.py",
     "test_annual_report.py",
+    "test_release_gate.py",
 )
 
 

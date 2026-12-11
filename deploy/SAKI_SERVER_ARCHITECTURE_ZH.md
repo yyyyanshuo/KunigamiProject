@@ -420,6 +420,29 @@ sudo certbot renew --cert-name hellosaki.com --dry-run --run-deploy-hooks
 
 回退代码和回退数据应分开处理。新站恢复使用后直接覆盖整库旧备份，会丢失其他用户后续写入。用户迁移与补迁按 [迁移 SKILL](../skills/sakiglobal-user-migration/SKILL.md)及其分步手册操作，不能直接套用写死用户 1 的历史脚本。
 
+### 开发机发布入口
+
+开发机（Linux）不持有管理员私钥。它通过一把专用钥匙，以账号 `saki-release` 连到服务器；登录后只能运行 `/usr/local/sbin/saki-release`。入口允许的操作只有这些：
+
+- 确认主机；
+- 读取发布路径的摘要和内容，路径清单与 `deploy/check-release.py` 相同，不含 `.env`、`venv` 和数据目录；
+- 把发布包上传到 `/home/ubuntu/saki-releases/<批次>`；
+- 以 `<批次>-install` 单元启动包内 `install.py`；
+- 查看安装日志和年度报告日志。
+
+| 位置 | 内容 |
+| --- | --- |
+| `/var/lib/saki-release/.ssh/authorized_keys` | 只有一行 `restrict,command="/usr/local/sbin/saki-release"` 公钥，文件归 root |
+| `/usr/local/sbin/saki-release` | 入口，源码在仓库 `deploy/release-gate/saki-release` |
+| `/etc/sudoers.d/saki-release` | 只允许 `/usr/local/sbin/saki-release --root *` |
+| 系统日志标签 `saki-release` | 每个请求，包括被拒绝的 |
+
+安装、更新和撤销都在用户电脑上用管理员私钥运行 `deploy/release-gate/install_gate.py`，撤销时加 `--remove`。开发机端用 `deploy/saki_release.py`，服务器指纹固定在 `deploy/release-gate/known_hosts`。
+
+安装器以 root 运行，所以这把钥匙实际上可以改动生产代码：只在用户明确要求时使用，只发布已推送到 GitHub 的提交。查看开发机的请求记录：`sudo journalctl -t saki-release --no-pager -n 50`。
+
+安装状态和设计原因见 [CHG-20261211-004](../docs/changes/CHG-20261211-004-release-gate.md)。
+
 ## 常见故障定位
 
 | 现象 | 优先检查 |

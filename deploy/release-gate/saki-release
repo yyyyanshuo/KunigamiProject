@@ -1,0 +1,264 @@
+#!/usr/bin/python3 -I
+"""Release gate for the Saki dev machine's dedicated deploy key.
+
+Installed as /usr/local/sbin/saki-release. It is the forced command of the only authorized
+key of the `saki-release` account (`restrict`: no shell, no forwarding, no terminal), so over
+SSH that key can do exactly the operations below and nothing else:
+
+  ping                    print the host name
+  hashes                  SHA-256 of release paths (JSON list on stdin)
+  read                    contents of release paths, base64 (JSON list on stdin)
+  upload BATCH SHA256     store a release package (tar.gz on stdin) in
+                          /home/ubuntu/saki-releases/BATCH, as deploy_release.py did
+  install BATCH           start BATCH/install.py as the systemd unit BATCH-install
+  status BATCH            state of that unit and its last 80 journal lines
+  report-log              annual report lines of sakiglobal-task from the last 2 days
+
+Release paths follow deploy/check-release.py: code directories and named root files of
+/var/www/sakiglobal only; never dotfiles such as .env, never venv, never the data root
+/var/lib/sakiglobal.
+
+The unprivileged half checks SSH_ORIGINAL_COMMAND and re-runs this file through sudo; the
+root half checks the arguments again before acting. Every accepted or refused request is
+written to the system log under the tag saki-release.
+"""
+import base64
+import hashlib
+import io
+import json
+import os
+from pathlib import Path, PurePosixPath
+import pwd
+import re
+import shlex
+import shutil
+import socket
+import subprocess
+import sys
+import syslog
+import tarfile
+
+SELF = '/usr/local/sbin/saki-release'
+ROOT = Path('/var/www/sakiglobal')
+RELEASES = Path('/home/ubuntu/saki-releases')
+OWNER = 'ubuntu'
+BATCH = re.compile(r'saki-[a-z0-9][a-z0-9-]{2,62}')
+DIGEST = re.compile(r'[0-9a-f]{64}')
+# Same lists as deploy/check-release.py.
+RELEASE_DIRS = {'blueprints', 'core', 'services', 'static', 'templates', 'agent-test', 'docs'}
+ROOT_FILES = {
+    'app.py', 'agent_utils.py', 'admin_stats.py', 'cos_utils.py', 'memory_jobs.py',
+    'music_api.py', 'music_manager.py', 'run_agent.py', 'run_scheduler.py', 'weather_api.py',
+    'CHANGELOG.md', 'requirements.txt', 'package.json', 'package-lock.json',
+}
+EXCLUDED = {'node_modules', 'venv', '__pycache__'}
+PACKAGE_FILES = {'manifest.json', 'install.py', 'probe.py'}
+MAX_PACKAGE = 64 * 1024 * 1024
+MAX_PATHS = 512
+ARITY = {'ping': 0, 'hashes': 0, 'read': 0, 'upload': 2, 'install': 1, 'status': 1, 'report-log': 0}
+
+
+class Refused(Exception):
+    pass
+
+
+def parse(args):
+    if not args or args[0] not in ARITY or len(args) - 1 != ARITY[args[0]]:
+        raise Refused('unsupported command')
+    op, rest = args[0], list(args[1:])
+    if rest and not BATCH.fullmatch(rest[0]):
+        raise Refused('invalid batch name')
+    if op == 'upload' and not DIGEST.fullmatch(rest[1]):
+        raise Refused('invalid SHA-256')
+    return op, rest
+
+
+def valid_name(name):
+    """The path rules of deploy/check-release.py read_manifest, without touching the disk."""
+    if not isinstance(name, str):
+        return False
+    path = PurePosixPath(name)
+    parts = path.parts
+    return bool(
+        parts and path.as_posix() == name and not name.startswith('/')
+        and not any(part.startswith('.') or part in EXCLUDED for part in parts)
+        and all(re.fullmatch(r'[\w.-]+', part, re.ASCII) for part in parts)
+        and (name in ROOT_FILES or (len(parts) >= 2 and parts[0] in RELEASE_DIRS))
+    )
+
+
+def release_path(name):
+    if not valid_name(name):
+        raise Refused(f'unsupported release path: {name!r}')
+    path = ROOT / name
+    if path.resolve() != path or not path.is_relative_to(ROOT):
+        raise Refused(f'unexpected production path: {name}')
+    if path.exists() and not path.is_file():
+        raise Refused(f'not a regular file: {name}')
+    return path
+
+
+def requested_paths(stream):
+    names = json.loads(stream.read(1_000_000))
+    if not isinstance(names, list) or not 0 < len(names) <= MAX_PATHS:
+        raise Refused('expected a JSON list of release paths')
+    return {name: release_path(name) for name in names}
+
+
+def hashes(stream):
+    return {name: hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
+            for name, path in requested_paths(stream).items()}
+
+
+def read(stream):
+    return {name: base64.b64encode(path.read_bytes()).decode() if path.exists() else None
+            for name, path in requested_paths(stream).items()}
+
+
+def package_members(archive):
+    """Only manifest.json, install.py, probe.py and files/<release path>; regular files and folders."""
+    members = archive.getmembers()
+    for member in members:
+        name = member.name.rstrip('/')
+        parts = PurePosixPath(name).parts
+        if member.isdir():
+            ok = name == 'files' or (parts[:1] == ('files',) and all(
+                part and not part.startswith('.') and part not in EXCLUDED
+                and re.fullmatch(r'[\w.-]+', part, re.ASCII) for part in parts[1:]))
+        elif member.isfile():
+            ok = name in PACKAGE_FILES or (
+                parts[:1] == ('files',) and valid_name(PurePosixPath(*parts[1:]).as_posix() if len(parts) > 1 else ''))
+        else:
+            ok = False
+        if not ok or name != PurePosixPath(name).as_posix():
+            raise Refused(f'unexpected package entry: {member.name!r}')
+    names = {member.name for member in members if member.isfile()}
+    if not PACKAGE_FILES <= names:
+        raise Refused('package needs manifest.json, install.py and probe.py')
+    return members
+
+
+def own(path, owner):
+    os.chown(path, owner.pw_uid, owner.pw_gid, follow_symlinks=False)
+
+
+def upload(batch, digest, stream):
+    data = stream.read(MAX_PACKAGE + 1)
+    if len(data) > MAX_PACKAGE:
+        raise Refused('package too large')
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise Refused('package SHA-256 mismatch')
+    owner = pwd.getpwnam(OWNER)
+    target = RELEASES / batch
+    staging = RELEASES / f'.{batch}.upload'
+    if target.exists() or target.is_symlink():
+        raise Refused('batch already uploaded')
+    if not RELEASES.exists():
+        RELEASES.mkdir(mode=0o700, parents=True)
+        own(RELEASES, owner)
+    if RELEASES.is_symlink() or not RELEASES.is_dir():
+        raise Refused('unexpected release folder')
+    if staging.is_symlink():
+        staging.unlink()
+    elif staging.exists():
+        shutil.rmtree(staging)
+    with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as archive:
+        members = package_members(archive)
+        staging.mkdir(mode=0o700)
+        try:
+            for member in sorted(members, key=lambda item: item.name):
+                path = staging / member.name.rstrip('/')
+                if member.isdir():
+                    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+                    continue
+                path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                with archive.extractfile(member) as source, open(path, 'xb') as handle:
+                    shutil.copyfileobj(source, handle)
+                path.chmod(0o600)
+            (staging / 'payload.tgz').write_bytes(data)
+            for path in [staging, *staging.rglob('*')]:
+                own(path, owner)
+            staging.rename(target)
+        except BaseException:
+            shutil.rmtree(staging, ignore_errors=True)
+            raise
+    return f'uploaded {batch} ({len(data)} bytes, {sum(member.isfile() for member in members)} files)'
+
+
+def install(batch):
+    script = RELEASES / batch / 'install.py'
+    if script.is_symlink() or not script.is_file():
+        raise Refused('package not uploaded')
+    unit = batch + '-install'
+    subprocess.run(['systemctl', 'reset-failed', unit + '.service'], capture_output=True, check=False)
+    subprocess.run(['systemd-run', '--collect', '--unit=' + unit, '/usr/bin/python3', '-I', '-B', str(script)],
+                   check=True)
+    return f'started {unit}'
+
+
+def status(batch):
+    unit = batch + '-install'
+    subprocess.run(['systemctl', 'show', unit, '-p', 'ActiveState', '-p', 'Result', '-p', 'ExecMainStatus'],
+                   check=False)
+    subprocess.run(['journalctl', '-u', unit, '-n', '80', '--no-pager'], check=False)
+
+
+def report_log():
+    result = subprocess.run(
+        ['journalctl', '-u', 'sakiglobal-task.service', '--since', '-2d', '--no-pager', '-o', 'short-iso'],
+        capture_output=True, text=True, check=False)
+    lines = [line for line in result.stdout.splitlines() if '[Annual Report]' in line]
+    return '\n'.join(lines[-40:])
+
+
+def as_root(args):
+    if os.geteuid() != 0:
+        raise Refused('the root half must run through sudo')
+    op, rest = parse(args)
+    syslog.syslog(syslog.LOG_NOTICE, 'root ' + shlex.join([op, *rest]))
+    stdin = sys.stdin.buffer
+    if op == 'ping':
+        print(socket.gethostname())
+    elif op == 'hashes':
+        print(json.dumps(hashes(stdin)))
+    elif op == 'read':
+        print(json.dumps(read(stdin)))
+    elif op == 'upload':
+        print(upload(rest[0], rest[1], stdin))
+    elif op == 'install':
+        print(install(rest[0]))
+    elif op == 'status':
+        status(rest[0])
+    elif op == 'report-log':
+        print(report_log())
+
+
+def gate():
+    client = os.environ.get('SSH_CONNECTION', 'local').split(' ')[0]
+    command = os.environ.get('SSH_ORIGINAL_COMMAND', '')
+    try:
+        args = shlex.split(command)
+        parse(args)
+    except (Refused, ValueError) as error:
+        syslog.syslog(syslog.LOG_WARNING, f'refused from {client}: {command[:200]!r} ({error})')
+        print(f'saki-release: refused: {error}', file=sys.stderr)
+        return 2
+    syslog.syslog(syslog.LOG_NOTICE, f'accepted from {client}: {shlex.join(args)}')
+    os.execv('/usr/bin/sudo', ['sudo', '-n', SELF, '--root', *args])
+
+
+def main(argv):
+    syslog.openlog('saki-release')
+    if argv[:1] != ['--root']:
+        return gate()
+    try:
+        as_root(argv[1:])
+    except Refused as error:
+        syslog.syslog(syslog.LOG_WARNING, f'root refused: {error}')
+        print(f'saki-release: refused: {error}', file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
