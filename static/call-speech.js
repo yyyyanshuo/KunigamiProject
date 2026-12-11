@@ -452,8 +452,8 @@
         }),
           this.options.batchTimeoutMs, pending.controller);
         if (!current()) return;
-        const text = result.hasSpeech ? spokenText(result.text) : '';
-        if (!hasSpeech(text)) {
+        const speech = result.hasSpeech ? spokenText(result.text) : '';
+        if (!hasSpeech(speech)) {
           pending.running = false;
           pending.explicit = false; // Empty audio can be extended by fresh speech.
           this.status('empty'); // Retain the recording for retry or further speech.
@@ -480,7 +480,8 @@
         const metrics = {source: 'batch_recording', endpointMs: pending.detectedAt - pending.speechEndedAt,
           recognitionWaitMs: performance.now() - pending.detectedAt};
         this.pause();
-        this.options.onTurn({text, clientTurnId: pending.clientTurnId, metrics});
+        // Keep the batch transcript's sound cues once the speech-only gate passes.
+        this.options.onTurn({text: result.text.trim(), clientTurnId: pending.clientTurnId, metrics});
       } catch (error) {
         if (current()) this.options.onError?.(error, true);
       } finally { pending.running = false; }

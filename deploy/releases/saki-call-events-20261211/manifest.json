@@ -1,0 +1,30 @@
+{
+  "static/call-speech.js": {
+    "before": "0a6982df8b4c4798620caaaad9a7d4f940ff807fa7744a3ba510d1e15e7e4ff2",
+    "after": "dbf26d394efde909be3b91de9e1aec2d2990e31b56f0bd0faba675ee5639455b"
+  },
+  "templates/call.html": {
+    "before": "291c4e3cbec47924e4e93c58fe5cacc50e9ba5e714e6654418f859c470fb3f5a",
+    "after": "8dbb26290a864036d0428859c67c7ae6fb3910cce45c132882d5b9ff5f1179b4"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "4dcc1fe0dadf24795dcf71495cfe344dfc59593d203057f4deb5b65584d75b37",
+    "after": "9b0612a2c6ea3edf739eee8296e8e356265b9621d54c317cc3dee7360441bb65"
+  },
+  "templates/guide/ja.html": {
+    "before": "06915e2c58d10cf4515f2dd177907cb09de42fab66ad6eebb52b4a7af14b3466",
+    "after": "e9265610d29b668c052f2f18b39ca42e19c9ca3b93ea0b3c81d711472f584d6c"
+  },
+  "templates/guide/en.html": {
+    "before": "ec23d24c587b2a485c93be8a5a3b01e3ce77a3d39d905997d504e7c9cab46c4c",
+    "after": "a47ec662644fc8f733df1c9b469a4e6de9f8cc3c805dc589577531dd1c863ca5"
+  },
+  "CHANGELOG.md": {
+    "before": "24c7bf08e19ccdbe78314f8e635384ab897f57ba1248c91a51e6457aaea6ef29",
+    "after": "4fcdb60665872698eaf26da60f20e1b29e7bdbfd378a248a41f9986574f461e4"
+  },
+  "docs/changes/CHG-20261211-005-call-audio-events.md": {
+    "before": null,
+    "after": "745e5566f604bddfd815c131b0d9fd55822c8fe26e32ab0f8569450ead529d32"
+  }
+}
