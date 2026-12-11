@@ -327,6 +327,8 @@
 
 <section class="doc-section" id="voice">
   <h2>16. Set up private ElevenLabs voices</h2>
+  <p>For voice previews, chat readouts, and calls, Saki asks the voice model for a short pause at the end so the final syllable can finish naturally. Enter your text as usual.</p>
+  <p>For v3 voice messages and calls, Saki keeps a short pause and trims the remaining audio when it detects a clear stretch of silence at the end. If the boundary is unclear, the full recording plays.</p>
   <p>Character TTS, previews, and voice cloning use your own ElevenLabs account. The API key, private voices, and plan quota belong to you. Speech-to-text for your voice messages uses Saki’s platform STT key and does not consume your personal quota. Voice IDs are not uploaded to Character Square.</p>
   <h3>Step 1: create an ElevenLabs account and API key</h3>
   <ol>

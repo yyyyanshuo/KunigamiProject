@@ -5,6 +5,10 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)，
 版本遵循[语义化版本](https://semver.org/spec/v2.0.0.html)。
 
+## 2026-12-11 · ElevenLabs 语音收尾
+
+- ElevenLabs 合成按模型添加句末停顿提示；v3 语音气泡和通话在句末静音分界清晰时自动裁去多余尾音。[记录](docs/changes/CHG-20261211-002-elevenlabs-tts-ending.md)
+
 ## 2026-12-11 · 聊天页多选按钮
 
 - 聊天页的多选按钮在多选期间持续高亮，退出后恢复原样。[记录](docs/changes/CHG-20261211-001-chat-selection-button.md)

@@ -1,0 +1,30 @@
+{
+  "services/tts_tail.py": {
+    "before": null,
+    "after": "10c5e4b3b9b24c4ec0233ae907ef1c3a9993734c9b6c32d0f2b91bccfa75a331"
+  },
+  "services/elevenlabs.py": {
+    "before": "7487ac6aa2595d5b9b0e9e2324d0f0a461f194f5250e270e3a0cb2e6263e0414",
+    "after": "f7dc9591d7456f5bcb4d324a44345b83a1427522c871b9e053db8ab2ada7d0a4"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "5c4a519a6da05539134883a30ece301acd100a0166df7b6e6e48d5ef0a4c0eda",
+    "after": "7a1553e0d76bc3fd3e24f37f271073c534ed75f6bb1f7a7c0d1c64f2ba2598bf"
+  },
+  "templates/guide/ja.html": {
+    "before": "d531da43ada990df0a0ae807a4a8b5ad24b96a10eb41a453c034489f40c60a10",
+    "after": "622a3636559a3151fd86a8391a21b3cae53ab151616ba56d108b5eb19f3f36be"
+  },
+  "templates/guide/en.html": {
+    "before": "9cb25972c30fa03828f1efba339c35b60b20a3a5ae763210cbd72194fe2da85a",
+    "after": "e4212cb5d95d4b0107bcf81b4a75341b6ed7919d89bfbcc4bc0a0e33f7e7df6e"
+  },
+  "CHANGELOG.md": {
+    "before": "b05076e2d120cdbfe73fafde356fafc6157bc14960b58adeca46d30730b370d0",
+    "after": "0a33ca2d9579638bdb294f4de59cdfe4c988bcb4bf0a8ba8f672760fd23cc319"
+  },
+  "docs/changes/CHG-20261211-002-elevenlabs-tts-ending.md": {
+    "before": null,
+    "after": "063e0ecec475e26535cb671364194aaaf9b8a7e1f3a3d49278f3775c387dd16c"
+  }
+}

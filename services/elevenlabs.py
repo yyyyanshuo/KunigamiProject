@@ -9,6 +9,8 @@ import re
 
 import requests
 
+from services.tts_tail import trim_v3_tail
+
 
 ELEVENLABS_API_BASE = "https://api.elevenlabs.io/v1"
 
@@ -184,6 +186,24 @@ def create_ivc_voice(
     }
 
 
+def _tts_request_text(text: str, model_id: str) -> str:
+    if not text.strip():
+        return text
+    if model_id == "eleven_v3":
+        suffix = " [short pause]"
+        # Keep the full utterance when the cue would exceed v3's input limit.
+        if len(text) + len(suffix) > 5000 or re.search(
+            r"\[(?:(?:short|long) )?pause\]\s*$", text, re.IGNORECASE
+        ):
+            return text
+        return text + suffix
+    if model_id == "eleven_turbo_v2_5":
+        if re.search(r"<break\s+[^<>]*/>\s*$", text, re.IGNORECASE):
+            return text
+        return text + ' <break time="0.5s" />'
+    return text
+
+
 def synthesize_speech(
     api_key: str,
     *,
@@ -200,7 +220,7 @@ def synthesize_speech(
             "Content-Type": "application/json",
         },
         json={
-            "text": text,
+            "text": _tts_request_text(text, model_id),
             "model_id": model_id,
             "voice_settings": voice_settings,
         },
@@ -214,7 +234,7 @@ def synthesize_speech(
             "elevenlabs_empty_audio",
             "ElevenLabs 没有返回音频，请稍后重试。",
         )
-    return content
+    return trim_v3_tail(content) if model_id == "eleven_v3" else content
 
 
 def create_realtime_scribe_token(api_key: str, *, timeout: int = 15) -> str:

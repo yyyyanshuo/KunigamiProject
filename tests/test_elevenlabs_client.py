@@ -1,4 +1,8 @@
+import pytest
+import numpy as np
+
 import services.elevenlabs as elevenlabs
+from services import tts_tail
 
 
 class FakeResponse:
@@ -10,6 +14,18 @@ class FakeResponse:
 
     def json(self):
         return self._payload
+
+
+@pytest.mark.parametrize(("frames", "expected"), [
+    ([(10, 1), (40, 0), (10, 1)], 0.44),
+    ([(10, 1), (40, 0)], 0.44),
+    ([(10, 1), (39, 0), (1, 1)], None),
+    ([(10, 1), (40, 0), (11, 1)], None),
+    ([(80, 0)], None),
+])
+def test_v3_tail_keeps_short_release_only_at_the_end(frames, expected):
+    pcm = b"".join(np.full(count * 320, value, dtype="<f4").tobytes() for count, value in frames)
+    assert tts_tail._tail_cut_seconds(pcm) == expected
 
 
 def test_create_voice_sends_key_only_in_server_header(monkeypatch):
@@ -35,7 +51,15 @@ def test_create_voice_sends_key_only_in_server_header(monkeypatch):
     assert captured["files"][0][0] == "files"
 
 
-def test_tts_sends_private_key_and_returns_audio(monkeypatch):
+@pytest.mark.parametrize(("model", "text", "expected"), [
+    ("eleven_v3", "再见。", "再见。 [short pause]"),
+    ("eleven_v3", "またね [short pause]", "またね [short pause]"),
+    ("eleven_v3", "a" * 5000, "a" * 5000),
+    ("eleven_turbo_v2_5", "Good night.", 'Good night. <break time="0.5s" />'),
+    ("eleven_turbo_v2_5", 'Hi <break time="1s"/>', 'Hi <break time="1s"/>'),
+    ("unknown_model", "hello", "hello"),
+])
+def test_tts_sends_private_key_and_returns_audio(monkeypatch, model, text, expected):
     captured = {}
 
     def fake_post(url, **kwargs):
@@ -47,14 +71,16 @@ def test_tts_sends_private_key_and_returns_audio(monkeypatch):
     result = elevenlabs.synthesize_speech(
         "private-key",
         voice_id="VoiceId123",
-        text="hello",
-        model_id="eleven_v3",
+        text=text,
+        model_id=model,
         voice_settings={"stability": 0.5},
     )
 
     assert result == b"mp3"
     assert captured["headers"]["xi-api-key"] == "private-key"
-    assert captured["json"]["model_id"] == "eleven_v3"
+    assert captured["json"] == {
+        "text": expected, "model_id": model, "voice_settings": {"stability": 0.5},
+    }
 
 
 def test_upstream_error_is_sanitized_and_does_not_echo_body(monkeypatch):
