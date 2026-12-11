@@ -179,12 +179,15 @@
 
 ## 发布
 
-- 是否涉及上线及当前授权范围：涉及；本次未获发布授权，未发布。
-- 发布批次、时间（Asia/Shanghai）、文件清单与回执：未发布。
-  - 发布时按 `deploy/releases` 流程，以当时的生产文件重新打包。
-  - 共用文件需要与同期其他发布串行：`app.py`、`ui_language_head.html`、`run_scheduler.py`、`memory_jobs.py`、三语指南、`CHANGELOG.md`。
-  - 需要重启 `sakiglobal.service` 和 `sakiglobal-task.service`，新的调度任务才会生效。
-  - 上线后的预期顺序：`sakiglobal-task` 重启后几秒内，日志出现 `[Annual Report] preview 2026: {...}`，用户 1 刷新页面即可看到入口，用真实数据检查各页和保存图片；其他用户在当晚 04:30 统一计算后看到入口。第二天查看日志 `[Annual Report] nightly 2026: {...}` 的 failed 数，失败的账号不会显示入口。
+- 是否涉及上线及当前授权范围：涉及。用户要求把发布准备成“在自己电脑上对 agent 说一段话即可完成”。服务器私钥只在用户的 Windows 电脑（WSL）上，准备阶段没有连接服务器，也没有发布。
+- 发布包：`deploy/releases/saki-annual-report-20261211/`，16 个文件（8 个修改、8 个新增），按 [RUNBOOK.md](../../deploy/releases/saki-annual-report-20261211/RUNBOOK.md) 执行。测试文件和 `scripts/` 不上服务器（`check-release.py` 只允许运行所需的目录）。
+  - `refresh_baseline.py`：只读读取线上将被替换的文件，确认与本次的基础提交 1074851 内容一致后，把线上真实的 SHA-256 写入 `manifest.json` 的 before。原因：以往的发布包分别在不同机器上生成，线上文件混有 CRLF 和 LF 换行，仓库里留存的发布文件也与实际上传的字节不完全一致，离线无法算出准确的 before。只差换行时记录线上值；`CHANGELOG.md` 只差文字时记录线上值并显示差异；代码有其他差异、或新增文件已存在时停止，不修改任何东西。
+  - `install.py`：先以服务账号确认 jieba 和 Janome 可用，再核对基线、备份、写入、重启 `sakiglobal.service` 与 `sakiglobal-task.service`；检查公网登录页、三语指南的新内容、导出脚本、未登录时 API 返回 401，再以服务账号运行合成数据探针。任一步失败即按备份回滚并重启。成功后读取任务日志中的预览计算结果（只有计数、账号编号和错误类型），预览未完成不回滚。
+  - `probe.py`：在 `/tmp/saki-annual-probe-*` 临时数据目录中用合成账号检查：启动预览只算预览账号且含关键词、入口在报告算好后才出现、报告页和接口正常。不加载线上 `.env`，不读取真实账号。准备阶段已在本地用同样的最小环境运行通过。
+  - `deploy_release.py`：与上一批相同的上传与启动方式；`status` 查看安装日志；新增 `report-log`，只读查看任务日志中的年度报告行，用于第二天查看每晚计算的失败数。
+  - 共用文件需要与同期其他发布串行：`app.py`、`ui_language_head.html`、`run_scheduler.py`、`memory_jobs.py`、三语指南、`CHANGELOG.md`。基线核对会发现期间的其他发布。
+  - 上线后的预期顺序：`sakiglobal-task` 重启后几秒内，日志出现 `[Annual Report] preview 2026: {...}`，用户 1 刷新页面即可看到入口，用真实数据检查各页和保存图片；其他用户在当晚 04:30 统一计算后看到入口。第二天查看 `[Annual Report] nightly 2026: {...}` 的 failed 数，失败的账号不会显示入口。
   - 不需要修改服务器 `.env`：显示时段和预览账号都使用代码默认值。
-- 备份、回滚方式与实际执行结果：未发布。
+- 发布批次、时间（Asia/Shanghai）、文件清单与回执：未发布。发布后写入 `receipt.md`。
+- 备份、回滚方式与实际执行结果：安装器把被替换的文件备份到 `/var/backups/sakiglobal/saki-annual-report-20261211`，失败时自动恢复、删除新增文件并重启两个服务。未发布。
 - 线上功能、服务与三语指南验收结果：未发布。
