@@ -253,6 +253,45 @@
     }
     .btn-edit-toggle:active { background: rgba(59,130,246,0.16); }
 
+    /* 语音识别词表 */
+    #stt-vocabulary { border: 0; padding: 0; margin: 0; min-width: 0; }
+    #stt-vocabulary .switch {
+      position: relative; justify-self: end; align-self: center; display: inline-block;
+      width: 42px; height: 24px; margin: 0; flex-shrink: 0;
+    }
+    #stt-vocabulary .switch input {
+      position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+      opacity: 0; z-index: 2; cursor: pointer;
+    }
+    #stt-vocabulary .switch .slider {
+      position: absolute; inset: 0; border-radius: 999px;
+      background: #d9dde3; transition: background 0.25s; cursor: pointer;
+    }
+    #stt-vocabulary .switch .slider::before {
+      content: ""; position: absolute; left: 2px; bottom: 2px;
+      width: 20px; height: 20px; border-radius: 50%; background: #fff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25); transition: transform 0.25s;
+    }
+    #stt-vocabulary .switch input:checked + .slider { background: var(--primary-color); }
+    #stt-vocabulary .switch input:checked + .slider::before { transform: translateX(18px); }
+    #stt-vocabulary .switch input:disabled + .slider { opacity: 0.55; cursor: not-allowed; }
+    #stt-vocabulary .switch input:focus-visible + .slider { box-shadow: 0 0 0 3px var(--primary-rgba-medium); }
+    #stt-vocabulary .privacy-note { margin: 10px 0 14px; }
+    #stt-vocabulary .stt-vocabulary-terms { display: grid; gap: 8px; padding: 2px 0 0; }
+    #stt-vocabulary .stt-vocabulary-terms > .field-label { margin: 0; }
+    #stt-vocabulary .stt-vocabulary-input {
+      flex: none; width: 100%; min-height: 104px; padding: 10px 12px;
+      line-height: 1.7; resize: vertical; font-family: inherit; text-align: left;
+    }
+    #stt-vocabulary .stt-vocabulary-actions {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    #stt-vocabulary .stt-vocabulary-actions small { color: var(--text-muted); font-size: 11.5px; line-height: 1.6; }
+    #stt-vocabulary .stt-vocabulary-actions .btn { flex-shrink: 0; }
+    #stt-vocabulary .btn-save:disabled { opacity: 0.55; cursor: not-allowed; }
+    #stt-vocabulary .stt-vocabulary-status { min-height: 16px; font-size: 12px; color: var(--text-muted); }
+    #stt-vocabulary .stt-vocabulary-status:empty { display: none; }
+
     /* 编辑器样式 */
     .view-box {
       font-size: 13px; line-height: 1.6; color: var(--text-main);
@@ -528,15 +567,24 @@
       <div class="field-row"><label class="field-label" for="furigana-enabled">日语注音</label>
         <input type="checkbox" id="furigana-enabled" onchange="saveFurigana(this)">
       </div>
-      <fieldset id="stt-vocabulary" disabled style="border:0; padding:0; margin:12px 0">
-        <legend>{{ ui_t('语音识别词表') }}</legend>
-        <label><input type="checkbox" id="stt-vocabulary-enabled"> {{ ui_t('使用语音识别词表') }}</label>
+      <fieldset id="stt-vocabulary" class="stt-vocabulary" disabled>
+        <div class="field-row">
+          <label class="field-label" for="stt-vocabulary-enabled">{{ ui_t('语音识别词表') }}</label>
+          <label class="switch">
+            <input type="checkbox" id="stt-vocabulary-enabled" aria-label="{{ ui_t('使用语音识别词表') }}">
+            <span class="slider"></span>
+          </label>
+        </div>
         <p class="privacy-note">{{ ui_t('开启后，语音消息和通话识别时会将当前对话的姓名、角色备注和自定义词条发送给 ElevenLabs。') }}</p>
-        <label for="stt-vocabulary-terms">{{ ui_t('自定义词条（每行一个）') }}</label>
-        <textarea id="stt-vocabulary-terms" rows="4" style="display:block;width:100%;box-sizing:border-box" placeholder="凛凛&#10;凛くん&#10;米修"></textarea>
-        <small>{{ ui_t('最多 90 条、合计 850 个字符，每条最多 50 个字符及 5 个单词。') }}</small>
-        <button type="button" class="btn" onclick="saveSttVocabulary()">{{ ui_t('保存词表') }}</button>
-        <span id="stt-vocabulary-status" role="status"></span>
+        <div class="stt-vocabulary-terms">
+          <label class="field-label" for="stt-vocabulary-terms">{{ ui_t('自定义词条（每行一个）') }}</label>
+          <textarea id="stt-vocabulary-terms" class="field-input stt-vocabulary-input" rows="4" placeholder="凛凛&#10;凛くん&#10;米修"></textarea>
+          <div class="stt-vocabulary-actions">
+            <small>{{ ui_t('最多 90 条、合计 850 个字符，每条最多 50 个字符及 5 个单词。') }}</small>
+            <button type="button" class="btn btn-save" onclick="saveSttVocabulary()">{{ ui_t('保存词表') }}</button>
+          </div>
+          <span id="stt-vocabulary-status" class="stt-vocabulary-status" role="status"></span>
+        </div>
       </fieldset>
       <div class="field-row">
         <label class="field-label">用户时区</label>
