@@ -9309,6 +9309,21 @@
     "en": "Wait for the current message to finish sending.",
     "ja": "現在のメッセージの送信が終わるまでお待ちください。"
   },
+  "从第{index}张继续": {
+    "zh-CN": "从第{index}张继续",
+    "ja": "{index}枚目から再開",
+    "en": "Resume from image {index}"
+  },
+  "图片处理请求中断，请重试。": {
+    "zh-CN": "图片处理请求中断，请重试。",
+    "ja": "画像処理のリクエストが中断されました。もう一度お試しください。",
+    "en": "The image request was interrupted. Please try again."
+  },
+  "第{index}张处理未完成。已处理 {done}/{total} 张，本组尚未发送。": {
+    "zh-CN": "第{index}张处理未完成。已处理 {done}/{total} 张，本组尚未发送。",
+    "ja": "{index}枚目の処理が完了しませんでした。{total}枚中{done}枚は処理済みです。この画像グループはまだ送信されていません。",
+    "en": "Image {index} could not be processed. {done}/{total} processed. The album has not been sent."
+  },
   "正在上传并识别图片…": {
     "zh-CN": "正在上传并识别图片…",
     "en": "Uploading and describing the image…",

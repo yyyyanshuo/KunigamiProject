@@ -1,6 +1,6 @@
 (function(global) {
   'use strict';
-  const t = text => global.SakiI18n.t(text);
+  const t = (text, values) => global.SakiI18n.t(text, values);
   const PREVIEW_TAG = '[IMAGE](preview.jpg)(preview)';
 
   function compose(caption, imageTag) {
@@ -66,6 +66,9 @@
     fields.prepend(tray);
     const album = global.SakiAlbum;
     const makeItem = file => ({file, url:URL.createObjectURL(file), mode:'ai', description:''});
+    const uploadKey = (item, instruction) => JSON.stringify([item.mode,
+      item.mode === 'ai' ? instruction : item.description.trim()]);
+    const isProcessed = (item, instruction) => item.uploaded?.key === uploadKey(item, instruction);
     const bulk = modal.querySelector('.album-bulk');
     const layout = document.createElement('div');
     layout.className = 'album-layout';
@@ -73,7 +76,7 @@
     function draw() {
       const {items} = state;
       const multi = items.length > 1;
-      confirm.textContent = t('发送') + (multi ? ' ('+items.length+')' : '');
+      updateConfirmLabel();
       confirm.disabled = !items.length || busy || !!state.translation;
       album.picker(tray, items, draw, () => {
         const picker = document.createElement('input');
@@ -120,10 +123,19 @@
       status.textContent = message;
       status.classList.toggle('error', error);
     }
+    function updateConfirmLabel() {
+      if (!state) return;
+      const index = state.retryUpload && !busy
+        ? state.items.findIndex(item => !isProcessed(item, prompt.value.trim())) : -1;
+      confirm.textContent = index >= 0
+        ? t('从第{index}张继续', {index: index + 1})
+        : t('发送') + (state.items.length > 1 ? ' ('+state.items.length+')' : '');
+    }
     function setBusy(value) {
       busy = value;
       fields.disabled = value;
       cancel.disabled = value;
+      updateConfirmLabel();
       updateTranslationUi();
     }
     function updateTranslationUi() {
@@ -249,6 +261,7 @@
       notice();
     };
     cancel.onclick = () => { if (!busy) close(); };
+    fields.addEventListener('input', updateConfirmLabel);
     modal.onclick = event => { if (event.target === modal && !busy) close(); };
     document.addEventListener('keydown', event => {
       // Disabling the focused translation button can move focus to <body>.
@@ -278,13 +291,14 @@
           if (item.mode==='manual' && Array.from(detail).length>4000) throw new Error(prefix+t('图片描述不得超过4000字'));
           if (item.mode==='ai' && Array.from(instruction).length>2000) throw new Error(t('总结要求不得超过2000字'));
         }
+        state.failed = null;
         setBusy(true); options.lock(true); fallback.hidden = true;
         for (const [i,item] of state.items.entries()) {
-          state.failed = item;
           const progress = state.items.length>1 ? (i+1)+'/'+state.items.length+' ' : '';
           const detail = item.description.trim();
-          const key = JSON.stringify([item.mode, item.mode === 'ai' ? instruction : detail]);
-          if (!item.uploaded || item.uploaded.key !== key) {
+          const key = uploadKey(item, instruction);
+          if (!isProcessed(item, instruction)) {
+            state.failed = item;
             notice(progress + t(item.mode === 'ai' ? '正在上传并识别图片…' : '正在上传图片…'));
             const body = new FormData();
             body.append('file', item.file);
@@ -301,6 +315,7 @@
           }
         }
         state.failed = null;
+        state.retryUpload = false;
         const results = state.items.map(item=>item.uploaded.data);
         const tags = results.map(data => `[IMAGE](${data.path})(${data.description})`);
         const message = compose(caption.value, tags.join(' / '));
@@ -314,7 +329,22 @@
           options.clearDraft(session.draft);
           close();
         }, session.translatedCaption === caption.value ? session.source : null);
-      } catch (error) { if (state === session) notice((state.failed && state.items.length>1 ? '#'+(state.items.indexOf(state.failed)+1)+' ' : '') + (error.message || t('图片发送失败，请重试。')), true); }
+      } catch (error) {
+        if (state === session) {
+          const interrupted = ['AbortError', 'TimeoutError'].includes(error.name);
+          const message = interrupted ? t('图片处理请求中断，请重试。')
+            : error.message || t('图片发送失败，请重试。');
+          if (busy && state.failed) {
+            state.retryUpload = true;
+            if (interrupted && state.failed.mode === 'ai') fallback.hidden = false;
+            const index = state.items.indexOf(state.failed) + 1;
+            const done = state.items.filter(item => isProcessed(item, prompt.value.trim())).length;
+            notice(t('第{index}张处理未完成。已处理 {done}/{total} 张，本组尚未发送。', {
+              index, done, total: state.items.length
+            }) + '\n' + message, true);
+          } else notice(message, true);
+        }
+      }
       finally { setBusy(false); options.lock(false); }
     };
     return Object.freeze({open, isOpen: () => !!state});

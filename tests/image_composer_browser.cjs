@@ -64,7 +64,9 @@ const translationRow = section('<div id="translation-input-container"', '<div id
         async function fetchWithTimeout(url, options = {}) {
           if (url.endsWith('/preferences')) throw new Error('Unexpected removed preferences request');
           if (url.endsWith('/upload')) {
-            uploads.push({mode:options.body.get('description_mode'), prompt:options.body.get('vision_prompt'), description:options.body.get('description')});
+            const filename = options.body.get('file').name;
+            uploads.push({filename, mode:options.body.get('description_mode'), prompt:options.body.get('vision_prompt'), description:options.body.get('description')});
+            if (window.abortFilename === filename) throw new DOMException('signal is aborted without reason', 'AbortError');
             if (delayUpload) await new Promise(resolve => window.releaseUpload = resolve);
             if (failVision) return {ok:false,json:async()=>({code:'vision_failed',error:'AI识图失败，请改用手动描述'})};
             return {ok:true,json:async()=>({status:'success',path:'fixture.jpg',description:options.body.get('description') || 'hidden image description / f(x/y)'})};
@@ -354,6 +356,26 @@ const translationRow = section('<div id="translation-input-container"', '<div id
       await page.waitForFunction(()=>saved.length===6 && !document.getElementById('sendBtn').disabled);
       assert.equal(await page.evaluate(()=>saved[5]),
         'before / [IMAGE](fixture.jpg)(third) / [IMAGE](fixture.jpg)(second) / [IMAGE](fixture.jpg)(first) / after');
+      // Match the reported nine-image failure and prove the first five requests are reused.
+      await page.evaluate(fixture => {
+        uploads.length = 0;
+        window.abortFilename = '6.png';
+        const bytes = Uint8Array.from(atob(fixture), c=>c.charCodeAt(0));
+        imageComposer.open(Array.from({length:9}, (_, i) => new File([bytes], (i+1)+'.png', {type:'image/png'})));
+      }, fixtureImage);
+      await page.locator('#imageCaption').fill('今天拍的照片');
+      await page.locator('#imageDescriptionConfirm').click();
+      await page.getByRole('button', {name:'从第6张继续', exact:true}).waitFor();
+      assert.match(await page.locator('#imageComposerStatus').innerText(), /第6张处理未完成。已处理 5\/9 张，本组尚未发送。\n图片处理请求中断，请重试。/);
+      assert(await page.locator('#imageManualFallback').isVisible());
+      assert.equal(await page.evaluate(() => saved.length), 6);
+      const shots = process.env.SAKI_RETRY_SCREENSHOT_DIR;
+      if (shots && !groupMode) await page.screenshot({path:path.join(shots,'album-resume-sixth.png')});
+      await page.evaluate(() => {window.abortFilename = null;});
+      await page.getByRole('button', {name:'从第6张继续', exact:true}).click();
+      await page.waitForFunction(() => saved.length===7 && !document.getElementById('sendBtn').disabled);
+      assert.deepEqual(await page.evaluate(() => uploads.map(item => item.filename)),
+        [1,2,3,4,5,6,6,7,8,9].map(i => i+'.png'));
       assert.deepEqual(errors, []);
       await page.close();
     }
