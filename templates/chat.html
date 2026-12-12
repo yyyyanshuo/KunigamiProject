@@ -6270,12 +6270,15 @@
   }
 
   // --- 键盘弹起优化 ---
-  // 历史浏览时保留位置，避免关闭日期选择器或键盘后偏离目标消息。
+  // 只有发送框需要跟随键盘滚到底部。编辑框打开和关闭都会改变可视区域。
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', () => {
+      if (document.activeElement !== input) return;
       // 稍微延时一下，等键盘完全弹出来
       setTimeout(() => {
-        if (!isBrowsingHistory) chatContainer.scrollTop = chatContainer.scrollHeight;
+        if (document.activeElement === input && !isBrowsingHistory) {
+          chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
       }, 100);
     });
   }
@@ -6283,6 +6286,7 @@
   // 输入框聚焦时也触发一次
   input.addEventListener('focus', () => {
     setTimeout(() => {
+      if (document.activeElement !== input) return;
       input.scrollIntoView({block: "end"}); // 确保输入框在可视区
       if (!isBrowsingHistory) chatContainer.scrollTop = chatContainer.scrollHeight;
     }, 300);
@@ -7277,7 +7281,8 @@
 
           if (data.messages && data.messages.length > 0) {
             totalMessages = data.total;
-            let shouldScroll = (chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight < 100);
+            const shouldScroll = currentEditId == null &&
+              chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight < 100;
 
             if (shouldScroll) {
               chatContainer.querySelectorAll('.empty-chat-welcome').forEach(el => el.remove());
@@ -7507,12 +7512,14 @@
   }
 
   async function openEditModal(id, content, groupElement) {
+    // 停止打开弹窗前已经开始的平滑滚动。
+    chatContainer.scrollTo({ top: chatContainer.scrollTop, behavior: 'instant' });
     currentEditId = id;
     currentEditGroup = groupElement;
     const input = document.getElementById('editInput');
     document.getElementById('editModal').style.display = 'flex';
     input.value = '加载中…';
-    input.focus();
+    input.focus({ preventScroll: true });
 
     var fullContent = (content != null ? String(content) : '').trim();
 

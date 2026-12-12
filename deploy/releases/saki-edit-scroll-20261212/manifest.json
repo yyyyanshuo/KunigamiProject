@@ -1,0 +1,26 @@
+{
+  "templates/chat.html": {
+    "before": "e9d5c5bd446652469563e87bcc762394b8dd27a85a8d9178fc6c0e3fe3b1131d",
+    "after": "37facda68905cd83e4f8669aa7d030e65d0d4c1d860008fc0f57de045faa9b08"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "2caa68beef1465140a301dc6c8a838e5df524c8b973b7497b4c3409939eef786",
+    "after": "b1aefcf8f7e6171b4c0b4b326278ac8eb683bbaeb1e29501f4a1064c78ee8737"
+  },
+  "templates/guide/ja.html": {
+    "before": "2a6a23da8505e19291535e83e3ad4862cc3d2523f20c065efb4ccd9b4a1a2a24",
+    "after": "8db1cf00a78b7685029ba2b1aa3e8ad59c137797600752e96245d5c69c1f61b3"
+  },
+  "templates/guide/en.html": {
+    "before": "905343a0359898851095c6b91af194c3641b9c3845048907488177cca2968ec7",
+    "after": "ed00935b8402763fb01a428855800617e6ddb8be64702a2e5f6a0215b3fb008a"
+  },
+  "CHANGELOG.md": {
+    "before": "087f8fc843a6d0a6020ba421acf000d35b9103e3720d997fe2dd458777870f3d",
+    "after": "a02a3724e96d25b635a0536337912139085232a6ec3e2c04d55f9179f7e7d740"
+  },
+  "docs/changes/CHG-20261212-003-edit-scroll.md": {
+    "before": null,
+    "after": "5e0c6789bcaa55ababa9cb5f4769caecb666b37651a883a814f6040e676a2f48"
+  }
+}
