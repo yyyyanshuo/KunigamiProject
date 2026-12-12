@@ -761,6 +761,15 @@ def create_group_user_message(group_id):
 # --- 【修正版】群聊核心接口 (完整逻辑：@解析 + 串行 + 变量修复) ---
 @group_bp.route("/api/group/<group_id>/chat", methods=["POST"])
 def group_chat(group_id):
+    replies = generate_group_replies(group_id, request.json or {})
+    try:
+        next(replies)
+    except StopIteration as result:
+        return result.value
+    raise RuntimeError("Unexpected streaming reply in text chat")
+
+
+def generate_group_replies(group_id, data, *, call_active=None):
     from blueprints.chat import (
         TransferActionError,
         apply_assistant_transfer_decision,
@@ -782,7 +791,6 @@ def group_chat(group_id):
     )
 
     # 1. 基础准备
-    data = request.json or {}
     user_msg = canonicalize_message_tags(data.get("message", "").strip())
     if not user_msg: return jsonify({"error": "empty"}), 400
     # 获取 user_id 用于后续 relay
@@ -889,13 +897,13 @@ def group_chat(group_id):
 
     # 拍一拍：群聊中检查连续拍同一人
     is_tickle, tickle_target = _extract_tickle_target(user_msg)
-    if is_tickle:
+    if is_tickle and call_active is None:
         ok, _ = _check_consecutive_tickle(db_path, tickle_target, None)
         if not ok:
             return jsonify({"error": "consecutive_tickle", "message": "不可连续拍一拍同一人，请稍后再试"}), 400
 
     # 如果全员都在睡觉，直接返回空
-    if not online_ai_members:
+    if not online_ai_members and call_active is None:
         print("--- [GroupChat] 全员睡眠中，无人回复 ---")
         # 旧客户端尚未预存时，仍在这里兼容落库。
         if not user_message_pre_saved:
@@ -977,7 +985,10 @@ def group_chat(group_id):
 
     # A. 【最高优先级】检测 @所有人
     # 这里的判断很简单：只要字符串里包含这个词就行
-    if "@所有人" in user_msg:
+    if call_active is not None:
+        responder_ids = list(dict.fromkeys(ai_members_all))
+        random.shuffle(responder_ids)
+    elif "@所有人" in user_msg:
         print("--- [GroupChat] 模式: @所有人 (在线全员) ---")
         responder_ids = list(online_ai_members)
         # 打乱顺序，让每次“开会”的发言顺序都不一样，更真实
@@ -1023,6 +1034,8 @@ def group_chat(group_id):
     # 6. 串行循环生成
     # 【注意】这里遍历的是确定的 responder_ids 列表
     for i, speaker_id in enumerate(responder_ids):
+        if call_active is not None and not call_active():
+            break
 
         speaker_name = id_to_name.get(speaker_id, speaker_id)
         print(f"   -> 第 {i+1} 轮: 由 [{speaker_name}] 发言")
@@ -1049,8 +1062,14 @@ def group_chat(group_id):
         # 注入群聊线上线下模式上下文
         group_mode = current_group_cfg.get("group_chat_mode", "online")
         include_user = current_group_cfg.get("include_user", True)
+        if call_active is not None:
+            sys_prompt += "\n当前是群语音通话。请像在电话里一样直接说话，只输出可朗读的台词。"
+        else:
+            sys_prompt += "\n如果你想主动邀请用户和本群成员进行群语音通话，在回复末尾另起一行输出 [CALL_USER]。"
         lang = get_ai_language(speaker_id, group_id=group_id)
-        if lang == "ja":
+        if call_active is not None:
+            mode_str = "用户和本群成员都在通话中。直接说话，不用括号描述动作，不使用特殊消息格式"
+        elif lang == "ja":
             mode_str = "今はオンラインチャットです" if group_mode == "online" else "今はオフラインで一緒に過ごしています"
             if include_user:
                 mode_str += "。ユーザーも同席しています"
@@ -1144,6 +1163,9 @@ def group_chat(group_id):
                 return cb_resp
 
             if is_ai_error_response(reply_text):
+                if call_active is not None:
+                    yield {"error": f"{speaker_name}：回复失败"}
+                    continue
                 error_resp = ai_error_payload(reply_text)
                 error_resp.update({
                     "replies": replies_for_frontend,
@@ -1163,6 +1185,10 @@ def group_chat(group_id):
                     getattr(reply_text, "status_code", 0) or 502
                 )
 
+            if call_active is not None and not call_active():
+                break
+            from services.voice_calls import consume_call_user_tag
+            reply_text, invite_requested = consume_call_user_tag(reply_text)
             timestamp_pattern = r'\[(?:(?:\d{2}-\d{2}\s+)?\d{1,2}:\d{2})\]\s*'
             cleaned_reply = re.sub(timestamp_pattern, '', reply_text).strip()
 
@@ -1253,6 +1279,23 @@ def group_chat(group_id):
 
         except Exception as e:
             print(f"Group Chat Error ({speaker_id}): {e}")
+            continue
+
+        if call_active is not None:
+            yield replies_for_frontend[-1]
+        elif invite_requested:
+            from blueprints.calls import create_group_call
+            from services.voice_calls import VoiceCallConflict, build_voice_call_tag
+            try:
+                incoming = create_group_call(user_id, group_id, initiator=speaker_id)
+            except (VoiceCallConflict, OSError, sqlite3.Error):
+                incoming = None
+            if incoming:
+                replies_for_frontend.append({
+                    "id": incoming["anchor_message_id"], "char_id": speaker_id, "name": speaker_name,
+                    "content": build_voice_call_tag(incoming["call_id"]), "timestamp": ai_ts,
+                })
+
 
     # 注音处理
     for rep in replies_for_frontend:

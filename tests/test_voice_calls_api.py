@@ -439,3 +439,62 @@ def test_call_character_info_uses_shared_language_resolver(tmp_path, monkeypatch
     monkeypatch.setattr(calls, "get_ai_language", lambda *args, **kwargs: "en")
 
     assert calls._character_info(91, "rin")["language"] == "en"
+
+
+def test_group_call_streams_each_reply_before_requesting_the_next(stt_client, monkeypatch):
+    from flask import jsonify
+    from blueprints import calls, group
+
+    monkeypatch.setattr(calls, "get_groups_config_for_current_user",
+                        lambda: {"group_ab": {"members": ["rin", "mishu"]}})
+    monkeypatch.setattr(calls, "_call_tts_capability", lambda uid, member: (True, ""))
+    voice_calls.end_call(91, CALL_ID, reason="hangup")
+    headers = {"X-Requested-With": "XMLHttpRequest"}
+
+    response = stt_client.post("/api/calls", json={"group_id": "group_ab"}, headers=headers)
+    call = response.json["call"]
+    assert call["status"] == "active"
+
+    generated = []
+
+    def replies(group_id, data, *, call_active):
+        assert group_id == "group_ab" and data["message"] == "周末见" and call_active()
+        for character in ("mishu", "rin"):
+            generated.append(character)
+            yield {"char_id": character, "content": "周末见！"}
+        return jsonify(replies=[])
+
+    monkeypatch.setattr(group, "generate_group_replies", replies)
+    path = f"/api/calls/{call['call_id']}/turn"
+    body = {"text": "周末见", "client_turn_id": "test_group_turn"}
+    with stt_client.post(path, json=body, headers=headers, buffered=False) as streamed:
+        events = iter(streamed.response)
+        assert json.loads(next(events))["turn"]["role"] == "user"
+        assert generated == []
+        assert json.loads(next(events))["turn"]["speaker_id"] == "mishu"
+        assert generated == ["mishu"]
+        assert json.loads(next(events))["turn"]["speaker_id"] == "rin"
+        assert list(events) == []
+
+    assert stt_client.post(path, json=body, headers=headers).status_code == 409
+    assert [row["role"] for row in voice_calls.list_turns(91, call["call_id"])] == [
+        "user", "assistant", "assistant",
+    ]
+
+
+@pytest.mark.parametrize("configured, expected", [
+    ("/example/team-avatar.png", "/example/team-avatar.png"),
+    ("", "/static/default_group.png"),
+    ("/static/default_avatar.png", "/static/default_group.png"),
+])
+def test_group_call_detail_uses_group_avatar(stt_client, monkeypatch, configured, expected):
+    from blueprints import calls
+    monkeypatch.setattr(calls, "get_groups_config_for_current_user", lambda: {
+        "group_ab": {"name": "周末小分队", "members": ["rin"], "avatar": configured},
+    })
+    monkeypatch.setattr(calls, "_character_info", lambda uid, member: {"id": member})
+    monkeypatch.setattr(calls, "_call_tts_capability", lambda uid, member: (False, ""))
+    voice_calls.end_call(91, CALL_ID, reason="hangup")
+    call = calls.create_group_call(91, "group_ab")
+    response = stt_client.get(f"/api/calls/{call['call_id']}")
+    assert response.get_json()["call"]["character"] == {"name": "周末小分队", "avatar": expected}

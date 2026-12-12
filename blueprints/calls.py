@@ -6,7 +6,7 @@ import re
 import sqlite3
 import requests
 
-from flask import Blueprint, jsonify, redirect, render_template, request
+from flask import Blueprint, jsonify, redirect, render_template, request, Response, stream_with_context
 
 from core.context import get_current_user_id
 from core.system_messages import is_system_prompt_message
@@ -16,7 +16,7 @@ from core.credentials import (
     get_user_credential,
 )
 from core.time_utils import beijing_now
-from core.utils import _get_characters_config_file, get_paths
+from core.utils import _get_characters_config_file, get_paths, get_groups_config_for_current_user, ensure_group_chat_storage, get_group_avatar
 from services.voice_calls import (
     VoiceCallConflict,
     VoiceCallError,
@@ -132,7 +132,8 @@ def _set_call_chat_mode(uid: int, char_id: str, mode: str) -> None:
 
 def _cleanup_stale_active_calls(uid: int) -> None:
     for stale in expire_stale_active_calls(uid):
-        _set_call_chat_mode(uid, stale["char_id"], "online")
+        if not stale.get("group_id"):
+            _set_call_chat_mode(uid, stale["char_id"], "online")
 
 
 def create_incoming_call_for_character(uid: int, char_id: str):
@@ -335,6 +336,74 @@ def _call_or_404(uid, call_id):
     return call, None
 
 
+def create_group_call(uid, group_id, *, initiator=None):
+    group = get_groups_config_for_current_user().get(group_id)
+    members = set((group or {}).get("members", [])) - {"user"}
+    if not members or (initiator and initiator not in members):
+        return None
+    call = create_call(
+        uid, call_id=new_call_id(), char_id=initiator or "",
+        initiator="assistant" if initiator else "user", group_id=group_id,
+    )
+    if initiator:
+        try:
+            _, path = ensure_group_chat_storage(group_id, user_id=uid)
+            with sqlite3.connect(path) as db:
+                cursor = db.execute(
+                    "INSERT INTO messages (role, content, timestamp) VALUES (?, ?, ?)",
+                    (initiator, build_voice_call_tag(call["call_id"]), beijing_now().strftime("%Y-%m-%d %H:%M:%S")),
+                )
+                call["anchor_message_id"] = cursor.lastrowid
+        except (OSError, sqlite3.Error):
+            end_call(uid, call["call_id"], reason="failed")
+            raise
+        return call
+    return accept_call(uid, call["call_id"])
+
+
+def _group_call_turn(uid, call, transcript, client_turn_id):
+    from blueprints.group import generate_group_replies
+    call_id = call["call_id"]
+    try:
+        user_turn = append_turn(uid, call_id, role="user", content=transcript,
+                                client_turn_id=client_turn_id, require_new=True)
+    except (VoiceCallConflict, VoiceCallError) as exc:
+        return jsonify({"error": str(exc)}), 409
+
+    def active():
+        return (get_call(uid, call_id) or {}).get("status") == "active"
+
+    def line(**event):
+        return json.dumps(event, ensure_ascii=False) + "\n"
+
+    def stream():
+        yield line(turn=user_turn)
+        replies = generate_group_replies(call["group_id"], {"message": transcript}, call_active=active)
+        try:
+            while active():
+                reply = next(replies)
+                if reply.get("error"):
+                    yield line(error=reply["error"])
+                    continue
+                spoken = normalize_call_spoken_text(reply["content"])[:4000]
+                if spoken:
+                    turn = append_turn(uid, call_id, role="assistant", content=spoken,
+                                       speaker_id=reply["char_id"])
+                    yield line(turn=turn, voice=_call_tts_capability(uid, reply["char_id"])[0])
+        except StopIteration as done:
+            from flask import make_response
+            response = make_response(done.value)
+            if response.status_code >= 400:
+                yield line(error=(response.get_json() or {}).get("error") or "回复失败")
+        except VoiceCallConflict:
+            return
+        finally:
+            replies.close()
+
+    return Response(stream_with_context(stream()), mimetype="application/x-ndjson",
+                    headers={"X-Accel-Buffering": "no", "Cache-Control": "no-store"})
+
+
 @calls_bp.route("/api/calls", methods=["POST"])
 def create_outgoing_call():
     invalid = _ajax_error()
@@ -344,6 +413,18 @@ def create_outgoing_call():
     if not uid:
         return jsonify({"error": "请先登录", "code": "auth_required"}), 401
     data = request.get_json(silent=True) or {}
+    group_id = data.get("group_id")
+    if isinstance(group_id, str) and group_id:
+        _cleanup_stale_active_calls(uid)
+        expire_stale_ringing_calls(uid)
+        try:
+            call = create_group_call(uid, group_id)
+        except VoiceCallConflict:
+            return jsonify({"error": "当前已有来电或通话", "code": "call_already_live",
+                            "call": get_live_call(uid)}), 409
+        if not call:
+            return jsonify({"error": "群聊不存在或没有角色"}), 404
+        return jsonify({"status": "success", "call": call}), 201
     char_id = str(data.get("char_id") or "").strip()
     if not CHAR_ID_RE.fullmatch(char_id) or not _character_exists(char_id):
         return jsonify({"error": "角色不存在", "code": "character_not_found"}), 404
@@ -411,6 +492,14 @@ def call_detail(call_id):
     call["turns"] = list_turns(uid, call_id)
     call["character"] = _character_info(uid, call["char_id"])
     tts_enabled, unavailable_reason = _call_tts_capability(uid, call["char_id"])
+    if call.get("group_id"):
+        group = get_groups_config_for_current_user().get(call["group_id"]) or {}
+        call["members"] = {member: _character_info(uid, member)
+                           for member in group.get("members", []) if member != "user"}
+        call["caller"] = _character_info(uid, call["char_id"]) if call["initiator"] == "assistant" else None
+        call["character"] = {"name": group.get("name") or call["group_id"],
+                             "avatar": get_group_avatar(group)}
+        tts_enabled = any(_call_tts_capability(uid, member)[0] for member in call["members"])
     call["tts_enabled"] = tts_enabled
     call["call_mode"] = "voice" if tts_enabled else "voice_input_text_reply"
     call["tts_unavailable_reason"] = unavailable_reason
@@ -444,6 +533,9 @@ def decide_outgoing_call(call_id):
         return jsonify({"error": "该来电不需要角色决策", "code": "call_not_outgoing"}), 409
     if call["status"] != "ringing":
         return jsonify({"status": "success", "call": call, "decision": call["status"]})
+    if call.get("group_id"):
+        call = accept_call(uid, call_id)
+        return jsonify({"status": "success", "call": call, "decision": "accepted"})
 
     prompt = (
         "用户现在正在给你拨打语音电话。请严格按照你完整的人设、你与用户的关系、"
@@ -527,6 +619,8 @@ def accept_incoming_call(call_id):
         call = accept_call(uid, call_id)
     except VoiceCallConflict as exc:
         return jsonify({"error": str(exc), "code": "call_state_conflict"}), 409
+    if call.get("group_id"):
+        return jsonify({"status": "success", "call": call})
     _set_call_chat_mode(uid, call["char_id"], "offline")
 
     opening_turn = next(
@@ -572,6 +666,8 @@ def reject_incoming_call(call_id):
         return jsonify({"error": "当前来电无法拒绝", "code": "call_state_conflict"}), 409
     ended = end_call(uid, call_id, reason="rejected")
     payload = {"status": "success", "call": ended, "message": ""}
+    if call.get("group_id"):
+        return jsonify(payload)
     try:
         parsed, route, model = _generate_incoming_action_reply(uid, ended, "rejected")
         message_id = _insert_chat_message(
@@ -621,7 +717,7 @@ def hang_up_call(call_id):
     else:
         reason = "hangup"
     ended = end_call(uid, call_id, reason=reason)
-    if call["status"] == "active":
+    if call["status"] == "active" and not call.get("group_id"):
         _set_call_chat_mode(uid, call["char_id"], "online")
     return jsonify({"status": "success", "call": ended})
 
@@ -665,6 +761,9 @@ def create_call_turn(call_id):
         return jsonify({"error": "通话文字为空或过长", "code": "call_turn_invalid"}), 400
     if not re.fullmatch(r"[A-Za-z0-9_-]{8,64}", client_turn_id):
         return jsonify({"error": "通话轮次标识无效", "code": "call_turn_id_invalid"}), 400
+
+    if call.get("group_id"):
+        return _group_call_turn(uid, call, transcript, client_turn_id)
 
     assistant_key = f"reply-{client_turn_id}"[:80]
     existing_turns = list_turns(uid, call_id)
@@ -763,9 +862,14 @@ def call_tts(call_id):
     if call["status"] != "active":
         return jsonify({"error": "通话已结束", "code": "call_not_active"}), 409
     from blueprints.media import _character_tts_response
-    return _character_tts_response(
-        call["char_id"], model_id="eleven_v3", use_emotion=False
-    )
+    if call.get("group_id"):
+        turn_id = (request.get_json(silent=True) or {}).get("turn_id")
+        turn = next((row for row in list_turns(uid, call_id) if row["id"] == turn_id), None)
+        if not turn or turn["role"] != "assistant" or not turn["speaker_id"]:
+            return jsonify({"error": "通话发言不存在"}), 404
+        return _character_tts_response(turn["speaker_id"], model_id="eleven_v3",
+                                       use_emotion=False, text_override=turn["content"])
+    return _character_tts_response(call["char_id"], model_id="eleven_v3", use_emotion=False)
 
 
 @calls_bp.route("/api/calls/<call_id>/stt-token", methods=["POST"])
@@ -807,7 +911,7 @@ def call_stt_token(call_id):
         }), 502
     response = jsonify({
         "token": token, "model_id": "scribe_v2_realtime",
-        "keyterms": conversation_keyterms("chat", call["char_id"]),
+        "keyterms": conversation_keyterms("group", call["group_id"]) if call.get("group_id") else conversation_keyterms("chat", call["char_id"]),
         "audio_format": "pcm_16000",
     })
     response.headers["Cache-Control"] = "no-store"
@@ -875,7 +979,7 @@ def call_transcribe(call_id):
             audio_bytes=audio_bytes,
             content_type=content_type,
             model_id="scribe_v2",
-            keyterms=conversation_keyterms("chat", call["char_id"]),
+            keyterms=conversation_keyterms("group", call["group_id"]) if call.get("group_id") else conversation_keyterms("chat", call["char_id"]),
             # Whole-recording recognition is authoritative for every call turn.
             # Separate connection and recognition budgets. The browser starts
             # its response timer only after the complete recording is uploaded.

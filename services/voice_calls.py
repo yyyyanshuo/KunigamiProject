@@ -307,6 +307,13 @@ def _connect(user_id) -> sqlite3.Connection:
         )
         """
     )
+    for table, column in (("voice_calls", "group_id"), ("voice_call_turns", "speaker_id")):
+        if column not in {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}:
+            try:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} TEXT")
+            except sqlite3.OperationalError as exc:
+                if "duplicate column name" not in str(exc):
+                    raise
     conn.commit()
     return conn
 
@@ -322,6 +329,7 @@ def create_call(
     char_id: str,
     initiator: str,
     anchor_message_id: int | None = None,
+    group_id: str | None = None,
 ) -> dict:
     if not CALL_ID_RE.fullmatch(str(call_id or "")):
         raise VoiceCallError("invalid call id")
@@ -341,10 +349,10 @@ def create_call(
             """
             INSERT INTO voice_calls (
                 call_id, char_id, initiator, status, end_reason,
-                anchor_message_id, created_at, heartbeat_at
-            ) VALUES (?, ?, ?, 'ringing', NULL, ?, ?, ?)
+                anchor_message_id, created_at, heartbeat_at, group_id
+            ) VALUES (?, ?, ?, 'ringing', NULL, ?, ?, ?, ?)
             """,
-            (call_id, str(char_id), initiator, anchor_message_id, now, now),
+            (call_id, str(char_id), initiator, anchor_message_id, now, now, group_id),
         )
         conn.commit()
         return get_call(user_id, call_id)
@@ -502,6 +510,8 @@ def append_turn(
     content: str,
     tone: str = "",
     client_turn_id: str | None = None,
+    speaker_id: str | None = None,
+    require_new: bool = False,
 ) -> dict:
     if role not in {"user", "assistant"}:
         raise VoiceCallError("invalid turn role")
@@ -522,6 +532,8 @@ def append_turn(
                 (call_id, turn_key),
             ).fetchone()
             if existing:
+                if require_new:
+                    raise VoiceCallConflict("turn already submitted")
                 conn.commit()
                 return dict(existing)
         sequence = conn.execute(
@@ -531,10 +543,10 @@ def append_turn(
         cursor = conn.execute(
             """
             INSERT INTO voice_call_turns (
-                call_id, sequence, role, content, tone, client_turn_id, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                call_id, sequence, role, content, tone, client_turn_id, created_at, speaker_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (call_id, sequence, role, clean_content, str(tone or "")[:100], turn_key, _now_iso()),
+            (call_id, sequence, role, clean_content, str(tone or "")[:100], turn_key, _now_iso(), speaker_id),
         )
         conn.commit()
         return _row_dict(
@@ -569,7 +581,7 @@ def list_memory_turns(user_id, char_id: str, *, start=None, end=None, ended_only
 
     query = (
         "SELECT t.id, t.created_at, t.role, t.content FROM voice_call_turns t "
-        "JOIN voice_calls c ON c.call_id = t.call_id WHERE c.char_id = ?"
+        "JOIN voice_calls c ON c.call_id = t.call_id WHERE c.char_id = ? AND c.group_id IS NULL"
     )
     params = [str(char_id)]
     if ended_only:

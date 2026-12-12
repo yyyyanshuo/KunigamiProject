@@ -162,7 +162,7 @@
     node.className = `turn ${turn.role}`;
     if (turn.id) node.dataset.turnId = turn.id;
     const role = document.createElement('span'); role.className='turn-role';
-    role.textContent = turn.role === 'user' ? SakiI18n.t('你') : (call.character?.remark || call.character?.name || SakiI18n.t('角色'));
+    role.textContent = turn.role === 'user' ? SakiI18n.t('你') : (call.members?.[turn.speaker_id]?.remark || turn.speaker_id || call.character?.remark || call.character?.name || SakiI18n.t('角色'));
     const text = document.createElement('span'); text.className='turn-text'; text.textContent = turn.content; text.dataset.rawContent = turn.content; if (turn.role !== 'user') text.setAttribute('data-model-output','');
     node.append(role, text);
     if (turn.tone) { const tone=document.createElement('span'); tone.className='turn-tone'; tone.textContent=SakiI18n.ui`语气：${turn.tone}`; node.appendChild(tone); }
@@ -279,6 +279,10 @@
     const controller = new AbortController(); responseAbort = controller;
     const timeout = setTimeout(() => controller.abort(), 90000);
     try {
+      if (call.group_id) {
+        await sendGroupTurn(turn, controller);
+        return;
+      }
       const result = await api(`/api/calls/${callId}/turn`, {
         method:'POST', body:JSON.stringify({text:turn.text, client_turn_id:turn.clientTurnId}), signal:controller.signal,
       });
@@ -300,7 +304,7 @@
       if (ending || call?.status !== 'active') return;
       statusEl.textContent = SakiI18n.t('回复失败');
       liveTextEl.textContent = error.name === 'AbortError' ? SakiI18n.t('请求超时，请稍后重试。') : error.message;
-      retrySpeechBtn.classList.remove('hidden');
+      if (pendingTurn) retrySpeechBtn.classList.remove('hidden');
     } finally {
       clearTimeout(timeout); if (responseAbort === controller) responseAbort = null;
       busy = false;
@@ -315,15 +319,74 @@
     else void startListening();
   };
 
+  async function sendGroupTurn(turn, controller) {
+    const response = await fetch(`/api/calls/${callId}/turn`, {
+      method:'POST', headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},
+      body:JSON.stringify({text:turn.text, client_turn_id:turn.clientTurnId}), signal:controller.signal
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      if (response.status === 409) pendingTurn = null;
+      throw new Error(error.error || SakiI18n.t('回复失败'));
+    }
+    pendingTurn = null;
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let remaining = '';
+    let playback = Promise.resolve();
+    let generationError;
+    try {
+      while (!ending) {
+        const {value, done} = await reader.read();
+        if (done) break;
+        const lines = (remaining + value).split('\n');
+        remaining = lines.pop();
+        for (const line of lines) {
+          const event = JSON.parse(line);
+          if (event.error) { generationError = event.error; continue; }
+          if (event.turn.role === "user") continue;
+          const speech = event.voice
+            ? fetchSpeech({turn_id:event.turn.id}, controller.signal).catch(error => {
+              if (!ending) liveTextEl.textContent = error.message;
+              return null;
+            })
+            : Promise.resolve(null);
+          playback = playback.then(async () => {
+            if (ending) return;
+            addTurn(event.turn);
+            const blob = await speech;
+            if (blob) {
+              statusEl.textContent = SakiI18n.t('对方正在说话…');
+              await playAudio(blob);
+            }
+          });
+        }
+      }
+    } finally {
+      await playback;
+      reader.releaseLock();
+    }
+    if (generationError) throw new Error(generationError);
+  }
+
   async function playSpeech(text) {
     const controller = new AbortController(); responseAbort = controller;
+    try { await playAudio(await fetchSpeech({text}, controller.signal)); }
+    finally { if (responseAbort === controller) responseAbort = null; }
+  }
+
+  async function fetchSpeech(payload, signal) {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    if (signal.aborted) abort();
+    signal.addEventListener('abort', abort, {once:true});
     const timeout = setTimeout(() => controller.abort(), 30000);
-    let blob;
     try {
-      const response = await fetch(`/api/calls/${callId}/tts`, {method:'POST', headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'}, body:JSON.stringify({text}), signal:controller.signal});
+      const response = await fetch(`/api/calls/${callId}/tts`, {method:'POST', headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'}, body:JSON.stringify(payload), signal:controller.signal});
       if (!response.ok) { const data=await response.json().catch(()=>({})); throw new Error(data.error||'角色语音生成失败'); }
-      blob = await response.blob();
-    } finally { clearTimeout(timeout); if (responseAbort === controller) responseAbort = null; }
+      return await response.blob();
+    } finally { clearTimeout(timeout); signal.removeEventListener('abort', abort); }
+  }
+  async function playAudio(blob) {
     if (ending || call?.status !== 'active') return;
     const url=URL.createObjectURL(blob), audio=new Audio(url);
     await new Promise(resolve => {
@@ -353,10 +416,17 @@
     } catch(error){ call=error.data?.call||call; showEnded(call?.end_reason||'failed'); liveTextEl.textContent=error.message; }
   }
   async function initialize() {
-    try { const data=await api(`/api/calls/${callId}`); call=data.call; ttsEnabled=call.tts_enabled===true; $('name').textContent=call.character.remark||call.character.name; $('avatar').src=call.character.avatar; $('avatar').onerror=()=>{$('avatar').src='/static/avatar_assistant.png'}; renderTurns(call.turns);
+    try { const data=await api(`/api/calls/${callId}`); call=data.call; ttsEnabled=call.tts_enabled===true; $('name').textContent=call.character.remark||call.character.name;
+      const avatar = $('avatar');
+      avatar.alt = call.character.remark || call.character.name;
+      avatar.addEventListener('error', () => {
+        avatar.src = call.group_id ? '/static/default_group.png' : '/static/avatar_assistant.png';
+      }, {once:true});
+      avatar.src = call.character.avatar;
+      renderTurns(call.turns);
       if(call.status==='ended'){showEnded(call.end_reason);return}
       if(call.status==='active'){await beginActive(null);return}
-      if(call.initiator==='assistant'){statusEl.textContent=SakiI18n.t('邀请你进行通话');incomingActions.classList.remove('hidden')}
+      if(call.initiator==='assistant'){statusEl.textContent=[call.caller?.remark, SakiI18n.t('邀请你进行通话')].filter(Boolean).join(' ');incomingActions.classList.remove('hidden')}
       else decideOutgoing();
     } catch(error){statusEl.textContent=SakiI18n.t('通话加载失败');liveTextEl.textContent=error.message;$('backBtn').classList.remove('hidden')}
   }
@@ -384,7 +454,7 @@
   }
   $('hangupBtn').onclick=hangupCurrentCall;
   $('muteBtn').onclick=()=>{muted=!muted;$('muteBtn').classList.toggle('muted',muted);$('muteLabel').textContent=muted?SakiI18n.t('取消静音'):SakiI18n.t('静音');if(muted){stopListening();if(pendingTurn&&!busy)retrySpeechBtn.classList.remove('hidden');statusEl.textContent=SakiI18n.t('麦克风已关闭')}else{statusEl.textContent=SakiI18n.t('正在通话');startListening()}};
-  $('backBtn').onclick=()=>location.href=call?`/chat/${encodeURIComponent(call.char_id)}`:'/';
+  $('backBtn').onclick=()=>location.href=call?`/chat/${call.group_id ? 'group/' : ''}${encodeURIComponent(call.group_id || call.char_id)}`:'/';
   $('playGate').onclick=()=>{const play=deferredPlayback;deferredPlayback=null;$('playGate').style.display='none';if(play)play()};
   window.addEventListener('beforeunload',event=>{if(call?.status==='active'){event.preventDefault();event.returnValue=''}});
   window.addEventListener('pagehide',()=>{ending=true;stopListening();responseAbort?.abort();activeAudio?.finish();});

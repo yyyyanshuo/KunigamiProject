@@ -186,6 +186,13 @@ def get_groups_config_for_current_user() -> dict:
         return {}
 
 
+def get_group_avatar(group: dict) -> str:
+    avatar = group.get("avatar")
+    if not avatar or avatar == "/static/default_avatar.png":
+        return "/static/default_group.png"
+    return avatar
+
+
 def get_all_group_ids_for_current_user() -> list:
     cfg = _get_groups_config_file()
     if not os.path.exists(cfg):

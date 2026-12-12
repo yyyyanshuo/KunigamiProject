@@ -90,7 +90,7 @@ from core.time_utils import (
 )
 from core.utils import (
     CHARACTER_NAME_HINT, CHARACTER_NAME_LIMIT, GROUP_NAME_LIMIT, name_fits,
-    available_group_name, locked_group_catalog,
+    available_group_name, get_group_avatar, locked_group_catalog,
     load_character_positions, save_character_positions,
     load_locations, save_locations, load_user_position,
     calc_distance, get_location_by_id, get_location_at_coord,
@@ -2293,9 +2293,7 @@ def get_contacts():
                         if conn is not None:
                             conn.close()
 
-                avatar = info.get("avatar")
-                if not avatar or avatar == "/static/default_avatar.png":
-                    avatar = "/static/default_group.png"
+                avatar = get_group_avatar(info)
 
                 contact_list.append({
                     "type": "group",

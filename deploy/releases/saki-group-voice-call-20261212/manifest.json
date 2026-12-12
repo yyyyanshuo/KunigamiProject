@@ -1,0 +1,54 @@
+{
+  "app.py": {
+    "before": "eeee631934b2a80fd9bce4cee98f6443042a878f3c2b0a7a0b1cd2fd5214dad4",
+    "after": "3249cadae9df766945563d3e2dfd49759f0a82e809a3f731b9540ad8eb368351"
+  },
+  "core/utils.py": {
+    "before": "55a55da7a15ed29ab23db5962e822643af78cb80aeabf6632e9537e0f50a038d",
+    "after": "6027873502db7fd8e8d30f57859c6d8cd7705c8d60b858cbe1511b5b50e87e75"
+  },
+  "blueprints/calls.py": {
+    "before": "eaa2b93d4b64c6b3ce4c3a2f3c07a64aabeab36247eb20fba7e7b2b766f76f6e",
+    "after": "00fcc19f8befd0c191c4df5c68f4243d23a85e887a10cb8df837433b0c42304c"
+  },
+  "blueprints/group.py": {
+    "before": "a131bd2d0159c1da6f870bc0e4ea0c8c57ca007e1482bf844c2572bcffb85d3a",
+    "after": "a9143ca98389e1259f4211a295eac8a5b540b7d433b49aac8546fbb9d16446ad"
+  },
+  "blueprints/media.py": {
+    "before": "5adb54dd1b369c08afa0e1fb8cfa3043817678ec92669e45dab95ca05d74c7c3",
+    "after": "84a569c3b7ba71a290c7e6a05c31b5fd909c81e89d86444a2b4438b3a50267e3"
+  },
+  "services/voice_calls.py": {
+    "before": "9f415e2524472d6a05911c81ecf4cd4a9e6bacc5258286b6647944f0f0d1c7f5",
+    "after": "4f0d34fbe92de89ade482c287fca857e44e5b4c2e7cb6f99ac7d366e9bd0cb37"
+  },
+  "templates/chat.html": {
+    "before": "ca80947d031349a02577693da865f6540860ce1c3d94d74d76ee58a7e89ba4ff",
+    "after": "e9d5c5bd446652469563e87bcc762394b8dd27a85a8d9178fc6c0e3fe3b1131d"
+  },
+  "templates/call.html": {
+    "before": "ea1fcef3459dab2fb1ef052e3d6c68d867429d987c81b0bc7435f57132c3a1d0",
+    "after": "6546f5a9ee66fd65ab38cab75704a58e8023d61807293298d01b0b4ad1c7648c"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "41471ba1cbd300a12a55d473106b5eed449fc6f4e1b078d71f6ba00b607357f7",
+    "after": "5ed53b80b64b30b2f3acb8ba94eb5981bc59b44eb3a7ce16011f406320d8ed0e"
+  },
+  "templates/guide/ja.html": {
+    "before": "c3c636e39ec2cd91af6f1b9f36b7f2d0962774a734bfb99562dc60d68e38b7e4",
+    "after": "85dc82529bf3c6cd2cb8226ed3e826d04411f2e43e00fa7108e34437ae23b500"
+  },
+  "templates/guide/en.html": {
+    "before": "1bc59c38651cd121724be99a192b8ff98ec2507127b91a4bb2642fb7c41a2e05",
+    "after": "848867ef2c5520cf5ae62cdf38b0feee621aea842245f1627b4de3a85c1cc2cc"
+  },
+  "CHANGELOG.md": {
+    "before": "559a1a9fdb2092fcf7d66a2410aeced099d3791681fa80dc35a6937a162043ab",
+    "after": "f33588e1d5447d19f8a7d4199a02fd2c52a5af353d48113915213af1b9214e8f"
+  },
+  "docs/changes/CHG-20261212-001-group-voice-calls.md": {
+    "before": null,
+    "after": "e17aadbd6d7f451b3741cfc9e9fec3f8961ca32b5cea6f66fa60299934ae33de"
+  }
+}

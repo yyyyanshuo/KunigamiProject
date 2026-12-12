@@ -8766,17 +8766,13 @@
     window.morePanelAction = function(action) {
       if (action === 'transfer') { closeAllPanels(); transferComposer.open(); return; }
       if (action === 'call') {
-        if (typeof isGroupMode !== 'undefined' && isGroupMode) {
-          alert(SakiI18n.t('目前只支持与单个角色进行通话'));
-          return;
-        }
         closeAllPanels();
         (async () => {
           try {
             const response = await fetch('/api/calls', {
               method: 'POST',
               headers: {'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},
-              body: JSON.stringify({char_id: charId})
+              body: JSON.stringify(isGroupMode ? {group_id: currentId} : {char_id: charId})
             });
             const data = await response.json().catch(() => ({}));
             if (!response.ok) {

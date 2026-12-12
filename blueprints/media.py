@@ -1509,22 +1509,21 @@ def _voice_settings_for_emotion(voice_emotion):
     }
 
 
-def _character_tts_response(char_id, *, model_id, use_emotion):
+def _character_tts_response(char_id, *, model_id, use_emotion, text_override=None):
     api_key, key_error = _get_private_elevenlabs_key()
     if key_error:
         return key_error
 
     data = request.get_json(silent=True) or {}
-    voice_id = _validated_voice_id(
-        data.get("voice_id") or _resolve_voice_config(char_id, "voice_id")
-    )
+    voice_override = data.get("voice_id") if text_override is None else None
+    voice_id = _validated_voice_id(voice_override or _resolve_voice_config(char_id, "voice_id"))
     if not voice_id:
         return jsonify({
             "error": "请先为角色填写有效的 Voice ID",
             "code": "voice_id_missing_or_invalid",
         }), 400
 
-    text = _prepare_tts_text(data.get("text"))
+    text = _prepare_tts_text(data.get("text") if text_override is None else text_override)
     if not text:
         return jsonify({"error": "没有可生成语音的文本", "code": "tts_text_empty"}), 400
     if len(text) > TTS_MAX_TEXT_CHARS:
