@@ -177,8 +177,9 @@ def test_generator_uses_target_relationship_and_skips_provider_error_memory(acco
     with app_module.app.test_request_context():
         result = moments._generate_ai_reply_to_any_comment(
             "speaker", "author", "Original post",
-            [{"commenter_id": "target", "content": "Target comment"}], 0, user_id=1,
+            [{"commenter_id": "target", "content": "Target comment"}], 0, user_id=1, instruction="Mention the rain",
         )
+    assert "Mention the rain" in model.call_args.args[0][1]["content"]
     sync.assert_called_once_with("speaker", user_id=1)
     assert prompt.call_args.kwargs["target_char_id"] == "target"
     assert prompt.call_args.kwargs["user_id"] == 1
@@ -191,3 +192,22 @@ def test_generator_uses_target_relationship_and_skips_provider_error_memory(acco
     else:
         assert result == "Generated reply"
         memory.assert_called_once()
+
+
+@pytest.mark.parametrize("route", [URL, "/api/moments/post/ai_comment"])
+def test_once_only_reply_instruction(reply_case, monkeypatch, route):
+    from blueprints import moments
+
+    client, (path, _), generate, payload = reply_case
+    if route != URL:
+        monkeypatch.setattr(moments, "_generate_moment_comment", generate)
+        payload = dict(char_id="author", timestamp=TIMESTAMP, commenter_id="speaker")
+    for invalid in ["a" * 501, 123]:
+        assert client.post(route, json=dict(payload, instruction=invalid)).status_code == 400
+    generate.assert_not_called()
+    hint = "请" * 500
+    assert client.post(route, json=dict(payload, instruction=hint)).status_code == 200
+    assert generate.call_args.kwargs["instruction"] == hint
+    assert "instruction" not in json.loads(path.read_text(encoding="utf-8"))[0]["comments"][-1]
+    assert client.post(route, json=payload).status_code == 200
+    assert generate.call_args.kwargs["instruction"] == ""

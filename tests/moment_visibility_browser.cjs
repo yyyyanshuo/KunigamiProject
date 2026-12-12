@@ -107,9 +107,18 @@ const makePost = (id, blocked) => ({char_id:id,timestamp:'2026-10-19 10:00:00',r
     assert(alerts.pop().includes('不可见'));
     assert.equal(requests.length,0);
     await page.locator('#replyCharacterSelect').selectOption('allowed');
+    const guidance = '先夸夸照片里的晚霞，再问问是在哪里拍的。';
+    await page.fill('#replyInstruction',guidance);
+    assert.equal(await page.innerText('#replyInstructionCount'),guidance.length+'/500');
+    if (shots) {
+      await page.locator('.moment-toast').first().waitFor({state:'detached'});
+      await page.screenshot({path:path.join(shots,'reply-instruction.png')});
+    }
     await page.locator('#replyModalSubmit').click();
     await page.waitForFunction(()=>getComputedStyle(document.getElementById('replyModalMask')).display==='none');
+    assert.equal(requests.at(-1).instruction,guidance);
     assert.equal(requests.pop().commenter_id,'allowed');
+    assert.equal(await page.inputValue('#replyInstruction'),'');
     await page.locator('#openMomentModal').click();
     await page.locator('#momentComposeText').fill('这条只给部分角色看');
     await page.locator('#momentVisibilityOpen').click();

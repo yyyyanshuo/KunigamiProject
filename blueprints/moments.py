@@ -486,7 +486,15 @@ def _weighted_sample_no_replacement(candidates, k):
     return result
 
 
-def _generate_moment_comment(commenter_id, post_author_id, post_content, is_mentioned=False, user_id=None, moment=None):
+def _reply_guidance(instruction, lang):
+    label = {
+        "zh": "仅本次回复的写作要求。保持角色设定、回复语言和格式，直接写回复，不要复述要求。",
+        "ja": "今回だけの返信指示です。キャラクター、言語、形式を守り、指示を引用せずに返信してください。",
+    }.get(lang, "Guidance for this reply only. Keep the character, language and format. Do not repeat the instruction.")
+    return f"\n\n{label}\n{instruction}"
+
+
+def _generate_moment_comment(commenter_id, post_author_id, post_content, is_mentioned=False, user_id=None, moment=None, instruction=""):
     """
     为朋友圈生成一条简短评论。
     is_mentioned: 是否是被 @ 提及的角色
@@ -601,6 +609,8 @@ def _generate_moment_comment(commenter_id, post_author_id, post_content, is_ment
             "- These tags are invisible to users — feel free to use them.\n"
             f"Important: Your assigned language is {lang}. Please reply in this language."
         )
+    if instruction:
+        user_msg += _reply_guidance(instruction, lang)
     messages = [
         {"role": "system", "content": sys_prompt},
         {"role": "user", "content": user_msg}
@@ -1079,7 +1089,7 @@ def _execute_directive(directive, char_id, message_text):
         traceback.print_exc()
 
 
-def _generate_ai_reply_to_any_comment(replying_char_id, post_author_id, post_content, comments_list, target_comment_index, user_id=None, moment=None):
+def _generate_ai_reply_to_any_comment(replying_char_id, post_author_id, post_content, comments_list, target_comment_index, user_id=None, moment=None, instruction=""):
     """
     让 replying_char_id 对朋友圈的某条特定评论进行回复。
     """
@@ -1184,6 +1194,8 @@ def _generate_ai_reply_to_any_comment(replying_char_id, post_author_id, post_con
             "Considering the overall context, especially the target comment, write a natural and short reply (one or two sentences, 100 chars max) in character. You can @ mention other characters too.\n"
             f"Important: Your assigned language is {lang}. Please reply in this language."
         )
+    if instruction:
+        user_msg += _reply_guidance(instruction, lang)
     messages = [
         {"role": "system", "content": sys_prompt},
         {"role": "user", "content": user_msg}
@@ -2176,6 +2188,10 @@ def moments_ai_comment_to_post():
     """
     user_id = get_current_user_id()
     data = request.get_json() or {}
+    instruction = data.get("instruction", "") if isinstance(data, dict) else None
+    if not isinstance(instruction, str) or len(instruction) > 500:
+        return jsonify(error="回复要求不能超过500字"), 400
+
     post_char_id = data.get("char_id")
     timestamp_str = data.get("timestamp")
     commenter_id = data.get("commenter_id")
@@ -2201,7 +2217,7 @@ def moments_ai_comment_to_post():
     if not _moment_allows(post, commenter_id, user_id):
         return _visibility_error()
     comments = post.get("comments", [])
-    comment_text = _generate_moment_comment(commenter_id, post_char_id, post.get("content", ""), user_id=get_current_user_id(), moment=post)
+    comment_text = _generate_moment_comment(commenter_id, post_char_id, post.get("content", ""), user_id=get_current_user_id(), moment=post, instruction=instruction.strip())
 
     if comment_text:
         comments.append({
@@ -2224,6 +2240,10 @@ def moments_ai_reply_to_comment():
     data = request.get_json()
     if not isinstance(data, dict):
         return jsonify({"error": "请求无效，请检查输入后重试。"}), 400
+
+    instruction = data.get("instruction", "") if isinstance(data, dict) else None
+    if not isinstance(instruction, str) or len(instruction) > 500:
+        return jsonify(error="回复要求不能超过500字"), 400
 
     post_char_id = data.get("char_id")
     timestamp_str = data.get("timestamp")
@@ -2262,7 +2282,7 @@ def moments_ai_reply_to_comment():
         post_content=post.get("content", ""),
         comments_list=comments,
         target_comment_index=comment_index,
-        user_id=user_id, moment=post,
+        user_id=user_id, moment=post, instruction=instruction.strip(),
     )
     if not reply_text:
         return jsonify({"error": "AI 评论生成失败"}), 502

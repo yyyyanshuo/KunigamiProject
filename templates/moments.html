@@ -684,6 +684,8 @@
             margin-bottom: 12px; text-align: center;
         }
 
+        .moment-instruction { width: 100%; min-height: 80px; padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); color: var(--text-main); font-size: 13px; resize: vertical; box-sizing: border-box; font-family: inherit; margin-top: 10px; transition: all 0.2s; }
+        .moment-instruction:focus { outline: none; border-color: var(--primary-color); }
         #userPostSection .moment-compose-text { min-height: 88px; }
         .moment-compose-trans-row {
             margin-bottom: 10px;
@@ -952,7 +954,7 @@
                         <select id="forceMomentCharacterSelect" style="padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); color: var(--text-color); width: 100%;">
                             <option value="">(加载角色中...)</option>
                         </select>
-                        <textarea id="forceMomentInstruction" placeholder="要求角色发什么样的朋友圈（可选，500字以内）" maxlength="500" style="width: 100%; min-height: 80px; padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); color: var(--text-main); font-size: 13px; resize: vertical; box-sizing: border-box; font-family: inherit; margin-top: 10px; transition: all 0.2s;"></textarea>
+                        <textarea id="forceMomentInstruction" placeholder="要求角色发什么样的朋友圈（可选，500字以内）" maxlength="500" class="moment-instruction"></textarea>
                         <div style="text-align: right; font-size: 11px; color: var(--text-muted); margin-top: 2px;" id="forceInstructionCharCount">0/500</div>
                         <div class="moment-modal-actions">
                             <button type="button" class="moment-cancel-btn" id="forceAiPostCancel">取消</button>
@@ -1013,6 +1015,8 @@
                         <select id="replyCharacterSelect" style="padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); color: var(--text-color); width: 100%;">
                             <option value="">(加载角色中...)</option>
                         </select>
+                        <textarea id="replyInstruction" placeholder="希望角色怎么回复？（可选，500字以内）" maxlength="500" class="moment-instruction"></textarea>
+                        <div style="text-align: right; font-size: 11px; color: var(--text-muted); margin-top: 2px;" id="replyInstructionCount">0/500</div>
                         <div class="moment-modal-actions">
                             <button type="button" class="moment-cancel-btn" id="replyModalCancel">取消</button>
                             <button type="button" class="moment-compose-btn" id="replyModalSubmit">开始生成</button>
@@ -2216,21 +2220,21 @@
 
                 composeText.addEventListener('input', updateCharCount);
 
-                const forceMomentInstruction = document.getElementById('forceMomentInstruction');
-                const forceInstructionCharCount = document.getElementById('forceInstructionCharCount');
-                if (forceMomentInstruction && forceInstructionCharCount) {
-                    forceMomentInstruction.addEventListener('input', function() {
-                        const len = forceMomentInstruction.value.length;
-                        forceInstructionCharCount.textContent = len + '/500';
-                        if (len >= 500) {
-                            forceMomentInstruction.classList.add('is-full');
-                            forceInstructionCharCount.classList.add('is-full');
-                        } else {
-                            forceMomentInstruction.classList.remove('is-full');
-                            forceInstructionCharCount.classList.remove('is-full');
-                        }
-                    });
+                function bindInstructionCounter(input, counter) {
+                    function update() {
+                        const length = input.value.length;
+                        counter.textContent = length + '/500';
+                        input.classList.toggle('is-full', length >= 500);
+                        counter.classList.toggle('is-full', length >= 500);
+                    }
+                    input.addEventListener('input', update);
+                    return update;
                 }
+                bindInstructionCounter(document.getElementById('forceMomentInstruction'),
+                    document.getElementById('forceInstructionCharCount'));
+                const replyInstruction = document.getElementById('replyInstruction');
+                const updateReplyCount = bindInstructionCounter(replyInstruction,
+                    document.getElementById('replyInstructionCount'));
 
                 let composeTranslationSession = 0;
                 function openModal() {
@@ -2608,6 +2612,8 @@
                 // 新增：回复弹窗动态打开方法
                 window.openReplyModal = function(charId, timestamp, commentIndex) {
                     if (!replyModalMask) return;
+                    replyInstruction.value = '';
+                    updateReplyCount();
                     replyModalMask.dataset.translationSession = String(Number(replyModalMask.dataset.translationSession || 0) + 1);
                     replyModalMask.dataset.charId = charId;
                     replyModalMask.dataset.timestamp = timestamp;
@@ -2654,6 +2660,8 @@
                     function closeReplyModal() {
                         replyModalMask.dataset.translationSession = String(Number(replyModalMask.dataset.translationSession || 0) + 1);
                         replyModalMask.style.display = 'none';
+                        replyInstruction.value = '';
+                        updateReplyCount();
                         replyCharacterSelect.value = '';
                         userReplyTextarea.value = '';
                         if (userReplyCharCount) userReplyCharCount.innerText = '0/500';
@@ -2789,6 +2797,9 @@
                             requestBody.replying_char_id = replying_char_id;
                         }
 
+                        const instruction = replyInstruction.value.trim();
+                        if (instruction) requestBody.instruction = instruction;
+                        const session = replyModalMask.dataset.translationSession;
                         fetch(fetchUrl, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
@@ -2796,6 +2807,7 @@
                         })
                         .then(parseMomentReplyResponse)
                         .then(() => {
+                            if (session !== replyModalMask.dataset.translationSession) return;
                             closeReplyModal();
                             reloadAndScrollTo({ char_id: charId, timestamp: timestamp });
                         })

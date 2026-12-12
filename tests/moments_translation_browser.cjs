@@ -201,6 +201,12 @@ function post() {
     await check('reply translation includes target comment and stays in its original dialog',async({page,state,menu})=>{
       await page.locator('.comment-item .moment-menu-btn').click();
       await page.locator('.comment-reply-ai-btn').click();
+      await page.selectOption('#replyCharacterSelect','author');
+      await page.fill('#replyInstruction','顺着对方的提议，约一个周末散步的时间。');
+      if (process.env.SAKI_IMAGE_SCREENSHOT_DIR) {
+        await page.locator('#replyModal').evaluate(node => Promise.all(node.getAnimations().map(a=>a.finished)));
+        await page.screenshot({path:path.join(process.env.SAKI_IMAGE_SCREENSHOT_DIR,'comment-guidance.png')});
+      }
       await page.locator('#showUserReplyBtn').click();
       await page.locator('#userReplyTransInput').fill('我也一起去');
       await page.locator('#userReplyTransBtn').click();
@@ -217,6 +223,8 @@ function post() {
       await page.locator('#userReplyCancel').click();
       await page.locator('.moment-head .moment-menu-btn').click();
       await page.locator('.post-reply-ai-btn').click();
+      assert.equal(await page.inputValue('#replyInstruction'),'');
+      assert.equal(await page.innerText('#replyInstructionCount'),'0/500');
       await page.locator('#showUserReplyBtn').click();
       const response=page.waitForResponse('**/api/translate');
       await release();await response;

@@ -21,7 +21,7 @@ const submitter = section("replyModalSubmit.addEventListener('click'", '// 用�
 function setup(language = 'zh-CN') {
     const requests = [], alerts = [];
     const context = {
-        window: {},
+        window: {}, replyInstruction: {value:''}, updateReplyCount() {},
         SakiI18n: {t: key => catalog[key]?.[language] || key, fragment: text => text},
         replyModalMask: {dataset: {}, style: {}},
         replyCharacterSelect: {value: 'speaker', innerHTML: ''},
@@ -49,12 +49,13 @@ test('numeric comment zero selects its author and sends the AI reply route', asy
     assert.equal(context.replyModalMask.dataset.commentIndex, '0');
     assert.match(requests[0].url, /target_id=target$/);
     await new Promise(setImmediate);
+    context.replyInstruction.value = '  温柔一点  ';
     context.replyModalSubmit.click();
     assert.equal(context.replyModalSubmit.disabled, true);
     await new Promise(setImmediate);
     assert.equal(requests[1].url, '/api/moments/comment/ai_reply');
     assert.deepEqual(JSON.parse(requests[1].options.body), {
-        char_id: 'author', timestamp: 'time', comment_index: '0', replying_char_id: 'speaker',
+        char_id: 'author', timestamp: 'time', comment_index: '0', replying_char_id: 'speaker', instruction: '温柔一点',
     });
     assert.equal(context.closed, true);
     assert.equal(context.reloaded.char_id, 'author');
@@ -131,4 +132,17 @@ test('blocked related characters are disabled and cannot be submitted manually',
     await new Promise(setImmediate);
     assert.equal(requests.length, 1);
     assert.match(alerts[0], /不可见/);
+});
+
+test('a failed generation keeps the instruction for retry', async () => {
+    const {context} = setup();
+    context.window.openReplyModal('author', 'time', 0);
+    await new Promise(setImmediate);
+    context.replyInstruction.value = '先问候';
+    context.fetch = async () => Response.json({error:'failed'}, {status:502});
+    context.replyModalSubmit.click();
+    await new Promise(setImmediate);
+    assert.equal(context.replyInstruction.value,'先问候');
+    assert.equal(context.replyModalSubmit.disabled,false);
+    assert(!context.closed);
 });
