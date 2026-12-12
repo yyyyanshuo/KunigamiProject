@@ -126,6 +126,7 @@ def test_voice_message_tag_accepts_parentheses_and_protects_slash_delimiter():
 
 def test_voice_upload_uses_env_platform_key_and_returns_short_tag(monkeypatch):
     captured = {}
+    monkeypatch.setattr(media, "conversation_keyterms", lambda scope, key: [scope, key])
     monkeypatch.setattr(media, "get_current_user_id", lambda: 7)
     monkeypatch.setattr(media.core.config, "ELEVENLABS_API_KEY", "platform-env-key")
     monkeypatch.setattr(media, "new_voice_filename", lambda _ext: FILENAME)
@@ -161,6 +162,7 @@ def test_voice_upload_uses_env_platform_key_and_returns_short_tag(monkeypatch):
     assert response.status_code == 200
     body = response.get_json()
     assert captured["api_key"] == "platform-env-key"
+    assert captured["keyterms"] == ["chat", "rin"]
     assert captured["user_id"] == 7
     assert body["tag"] == f"[voice_message]({FILENAME})(你好（有括号）)"
     assert body["playback_url"] == f"/api/voice-media/{FILENAME}"
@@ -168,6 +170,7 @@ def test_voice_upload_uses_env_platform_key_and_returns_short_tag(monkeypatch):
 
 def test_realtime_token_route_uses_env_platform_key_and_disables_cache(monkeypatch):
     captured = {}
+    monkeypatch.setattr(media, "conversation_keyterms", lambda scope, key: [scope, key])
     monkeypatch.setattr(media, "get_current_user_id", lambda: 7)
     monkeypatch.setattr(media.core.config, "ELEVENLABS_API_KEY", "platform-env-key")
     monkeypatch.setattr(media, "consume_voice_stt_quota", lambda *_a, **_k: True)
@@ -183,12 +186,14 @@ def test_realtime_token_route_uses_env_platform_key_and_disables_cache(monkeypat
     with app.test_client() as client:
         response = client.post(
             "/api/voice-messages/realtime-token",
+            json={"scope_type": "group", "scope_id": "test-group"},
             headers={"X-Requested-With": "XMLHttpRequest"},
         )
 
     assert response.status_code == 200
     assert captured["api_key"] == "platform-env-key"
     assert response.get_json()["token"] == "sutkn_route_test"
+    assert response.get_json()["keyterms"] == ["group", "test-group"]
     assert response.headers["Cache-Control"] == "no-store"
 
 

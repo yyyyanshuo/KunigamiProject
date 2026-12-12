@@ -1,5 +1,6 @@
 import io
 import json
+import sqlite3
 import pytest
 
 import services.voice_calls as voice_calls
@@ -68,6 +69,7 @@ def test_call_model_defaults_to_gemini_25_pro(tmp_path, monkeypatch):
 
 def test_call_stt_token_uses_only_global_key(stt_client, monkeypatch):
     import blueprints.calls as calls
+    monkeypatch.setattr(calls, "conversation_keyterms", lambda scope, key: [scope, key])
 
     seen = {}
 
@@ -83,6 +85,7 @@ def test_call_stt_token_uses_only_global_key(stt_client, monkeypatch):
 
     assert response.status_code == 200
     assert response.get_json()["token"] == "single-use-token"
+    assert response.get_json()["keyterms"] == ["chat", "rin"]
     assert seen["key"] == "global-stt-key"
 
 
@@ -100,6 +103,7 @@ def test_call_batch_transcription_uses_global_key_without_saving_audio(
         return "这是整句话的最终识别"
 
     monkeypatch.setattr(calls, "transcribe_speech", fake_transcribe)
+    monkeypatch.setattr(calls, "conversation_keyterms", lambda scope, key: [scope, key])
     response = stt_client.post(
         f"/api/calls/{CALL_ID}/transcribe",
         data={"file": (io.BytesIO(b"recorded-audio"), filename, mimetype)},
@@ -115,6 +119,7 @@ def test_call_batch_transcription_uses_global_key_without_saving_audio(
     assert seen["filename"] == filename
     assert seen["content_type"] == mimetype
     assert seen["model_id"] == "scribe_v2"
+    assert seen["keyterms"] == ["chat", "rin"]
     assert seen["timeout"] == (5, 45)
 
 
@@ -439,3 +444,105 @@ def test_call_character_info_uses_shared_language_resolver(tmp_path, monkeypatch
     monkeypatch.setattr(calls, "get_ai_language", lambda *args, **kwargs: "en")
 
     assert calls._character_info(91, "rin")["language"] == "en"
+
+
+def test_group_call_streams_each_reply_before_requesting_the_next(stt_client, monkeypatch, tmp_path):
+    import app as app_module
+    from blueprints import calls, group
+
+    monkeypatch.setattr(calls, "get_groups_config_for_current_user",
+                        lambda: {"group_ab": {"members": ["rin", "mishu"]}})
+    monkeypatch.setattr(calls, "_call_tts_capability", lambda uid, member: (True, ""))
+    voice_calls.end_call(91, CALL_ID, reason="hangup")
+    headers = {"X-Requested-With": "XMLHttpRequest"}
+
+    db_path = _mock_group_call_storage(tmp_path, monkeypatch)
+    response = stt_client.post("/api/calls", json={"group_id": "group_ab"}, headers=headers)
+    call = response.json["call"]
+    assert call["status"] == "active"
+
+    generated = []
+
+    config = tmp_path / "groups.json"
+    config.write_text(json.dumps({"group_ab": {"members": ["mishu", "rin"]}}))
+    monkeypatch.setattr(group, "_get_groups_config_file", lambda: str(config))
+    monkeypatch.setattr(group, "_get_characters_config_file", lambda: str(tmp_path / "missing.json"))
+    monkeypatch.setattr(group, "ensure_group_chat_storage", lambda *a, **kw: (str(tmp_path), str(db_path)))
+    monkeypatch.setattr(group, "get_circuit_breaker_info", lambda: None)
+    monkeypatch.setattr(group, "build_group_relationship_prompt", lambda *a: "")
+    monkeypatch.setattr(group.random, "shuffle", lambda order: None)
+    monkeypatch.setattr(app_module, "_memory_context_changed", lambda *a: False)
+    monkeypatch.setattr(app_module, "get_ai_language", lambda *a, **kw: "zh")
+    monkeypatch.setattr(app_module, "get_model_config", lambda *a, **kw: ("relay", "fake"))
+
+    def prompt(*args, **kwargs):
+        assert kwargs["call_mode"] is True
+        return "Call prompt"
+
+    def reply(messages, char_id, **kwargs):
+        if char_id == "rin":
+            assert "[mishu]:" in messages[-1]["content"]
+        generated.append(char_id)
+        return "周末见！"
+
+    monkeypatch.setattr(app_module, "build_system_prompt_v2", prompt)
+    monkeypatch.setattr(app_module, "call_openrouter", reply)
+
+    path = f"/api/calls/{call['call_id']}"
+    with stt_client.post(path + "/opening", headers=headers, buffered=False) as streamed:
+        events = iter(streamed.response)
+        assert json.loads(next(events)) == {"started": True}
+        assert generated == []
+        assert json.loads(next(events))["turn"]["speaker_id"] == "mishu"
+        assert generated == ["mishu"]
+        assert json.loads(next(events))["turn"]["speaker_id"] == "rin"
+        assert not list(events)
+    assert stt_client.post(path + "/opening", headers=headers).status_code == 204
+    generated.clear()
+    path += "/turn"
+    body = {"text": "周末见", "client_turn_id": "test_group_turn"}
+    with stt_client.post(path, json=body, headers=headers, buffered=False) as streamed:
+        events = iter(streamed.response)
+        assert json.loads(next(events))["turn"]["role"] == "user"
+        assert generated == []
+        assert json.loads(next(events))["turn"]["speaker_id"] == "mishu"
+        assert generated == ["mishu"]
+        assert json.loads(next(events))["turn"]["speaker_id"] == "rin"
+        assert list(events) == []
+
+    assert stt_client.post(path, json=body, headers=headers).status_code == 409
+    assert [row["role"] for row in voice_calls.list_turns(91, call["call_id"])] == [
+        "assistant", "assistant", "user", "assistant", "assistant",
+    ]
+    with sqlite3.connect(db_path) as conn:
+        assert conn.execute("SELECT role, content FROM messages").fetchall() == [
+            ("user", voice_calls.build_voice_call_tag(call["call_id"])),
+        ]
+
+
+def _mock_group_call_storage(tmp_path, monkeypatch):
+    from blueprints import calls
+    db_path = tmp_path / "group.db"
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY, role TEXT, content TEXT, timestamp TEXT)")
+    monkeypatch.setattr(calls, "ensure_group_chat_storage", lambda *a, **kw: (str(tmp_path), str(db_path)))
+    return db_path
+
+
+@pytest.mark.parametrize("configured, expected", [
+    ("/example/team-avatar.png", "/example/team-avatar.png"),
+    ("", "/static/default_group.png"),
+    ("/static/default_avatar.png", "/static/default_group.png"),
+])
+def test_group_call_detail_uses_group_avatar(stt_client, monkeypatch, tmp_path, configured, expected):
+    from blueprints import calls
+    monkeypatch.setattr(calls, "get_groups_config_for_current_user", lambda: {
+        "group_ab": {"name": "周末小分队", "members": ["rin"], "avatar": configured},
+    })
+    monkeypatch.setattr(calls, "_character_info", lambda uid, member: {"id": member})
+    monkeypatch.setattr(calls, "_call_tts_capability", lambda uid, member: (False, ""))
+    voice_calls.end_call(91, CALL_ID, reason="hangup")
+    _mock_group_call_storage(tmp_path, monkeypatch)
+    call = calls.create_group_call(91, "group_ab")
+    response = stt_client.get(f"/api/calls/{call['call_id']}")
+    assert response.get_json()["call"]["character"] == {"name": "周末小分队", "avatar": expected}

@@ -126,7 +126,7 @@
     <li>Select the voice button to the left of the composer, then hold “Hold to talk” to record. Allow microphone access when prompted. Slide upward during recording to cancel.</li>
     <li>Select the plus button to the right to open photos, stickers, quick phrases, transfers, voice calls, and websites.</li>
     <li>Double-click or double-tap the character’s avatar to nudge them.</li>
-    <li>Use a character message’s action menu to regenerate speech for the eligible last message, play audio, translate, edit, delete, or copy. Translation is available when the user language differs from the effective conversation language.</li>
+    <li>Use a character message’s action menu to regenerate speech for the eligible last message, play audio, translate, edit, delete, or copy. Translation is available when the user language differs from the effective conversation language. Tap <strong>Edit</strong> to open the editor. The chat behind it stays in place. Tap <strong>Save</strong> to apply your changes or <strong>Cancel</strong> to discard them.</li>
     <li>Accept or return a transfer sent by a character. Transfers are fictional chat interactions.</li>
   </ol>
   <h3>The expanded composer</h3>
@@ -155,7 +155,11 @@
   <p>In the image editor, enter your description instructions and select <strong>Save instructions</strong>. Next time, use <strong>Choose saved instructions</strong> to fill the field and edit it if needed. <strong>Delete selected</strong> removes a saved entry. Each account can save up to 30 entries, each up to 2,000 characters, shared between chat and Moments. Saving or selecting instructions calls no model and does not send an image. Canceling an image does not undo instructions you already saved or deleted. Leave the field empty for the default instructions. Manual descriptions ignore these instructions.</p>
   <h3 id="chat-images">Send an image with text</h3>
   <p>If image recognition is rate limited or times out, try again later. For access or model errors, check the API key, permissions, and image-input support. In Moments, choose another file for an invalid image, or retry the upload later after a storage failure.</p>
-  <p>These features work in both individual and group chats. Select one image at a time. AI recognition uses your configured vision model; a manual description does not call that model. Both modes support captions.</p>
+  <p>These features work in both individual and group chats. Select up to 9 images at a time. AI recognition uses your configured vision model; a manual description does not call that model. Both modes support captions.</p>
+  <p>Use + to add photos and × to remove them. Tap Reverse or hold and drag to reorder. The first photo is the cover. Toggle AI or Manual below each photo. AI processes photos in order using shared instructions. Retry a failed photo, describe it manually, or remove it. Photos and the caption are sent together as one message.</p>
+  <p>If an image cannot be processed, the window shows its position, how many images are ready, and that the album has yet to be sent. Keep the window open and select “Resume from image N” to reuse processed photos whose description settings have stayed the same. If AI recognition is interrupted, you can also switch that photo to a manual description.</p>
+  <p>Choose Stack (default) or Expand before sending. This browser remembers your last choice. Toggle each group separately after sending. Tap a photo and swipe to browse. Tap Edit to edit the entire message as text. Each image tag contains an address and a description. Keep the address and parentheses intact when changing the description.</p>
+  <p>Use the copy button below a group of photos to copy the caption and each photo’s text tag with its address and description. A check mark appears when the copy succeeds.</p>
   <ol>
     <li>Open <strong>Plus → Image</strong> beside the chat composer and choose an image. The “Send image” window opens, with any existing text from the composer copied into the caption field.</li>
     <li>Select <strong>AI image recognition</strong> and optionally enter <strong>Description instructions</strong>, such as “Focus on clothing, expressions, and actions in three sentences.” Alternatively, select <strong>Manual description</strong> and describe the image yourself.</li>
@@ -179,7 +183,7 @@
   <p>Separators are added automatically between the image and adjacent text, producing <strong>“I bought a new outfit” → “Take a look” → the image → “What do you think?”</strong>. Existing separators are reused, and slashes inside URLs are preserved.</p>
   <ul>
     <li>Without a marker, the image goes after the caption. Without a caption, only the image is sent.</li>
-    <li>Choose only one position for each image. Remove extra markers before sending. The markers <code>[IMAGE]</code>, <code>[图片]</code>, and <code>[画像]</code> are equivalent.</li>
+    <li>Choose one position for the entire group. Remove extra markers before sending. The markers <code>[IMAGE]</code>, <code>[图片]</code>, and <code>[画像]</code> are equivalent.</li>
     <li>Position markers work in the caption window after choosing an image. Typing a marker in the regular chat composer does not upload an image.</li>
   </ul>
   <h3 id="image-retry">Cancel or retry a failed send</h3>
@@ -218,7 +222,9 @@
     <li>You can hang up at any time. The character can also end the call.</li>
     <li>If a character calls while you are online, the incoming call screen appears. Choose whether to answer or decline.</li>
   </ol>
+  <p>After you send a spoken turn, any sounds the transcriber detects, such as knocking or music, appear alongside your words in the call transcript and are included in what the character receives. Once a recording is transcribed, a detected sound such as knocking can be sent on its own. At the recording limit, tap Send to submit it. Silence or an empty result sends nothing.</p>
   <p>Allow microphone access on first use. Characters decide whether to answer based on their persona. See <a href="#voice">private ElevenLabs voices</a> to configure their sound.</p>
+  <p>In a group chat, open + beside the message box and select Voice Call. You can also accept an invitation from a group member. The top of the call screen shows the group avatar. Each time you submit a turn, every character replies once in a random order. Characters with voices speak in that order, and other replies appear as captions. The characters speak first when the call connects. Open the call card in the group chat to read the transcript, and use the button under a caption to translate it.</p>
 </section>
 
 <section class="doc-section" id="memory">
@@ -299,6 +305,7 @@
   </ul>
   <p>Posts support copying, likes, translation, comments, editing, and deletion. Comment as yourself or a character. Character posts also support regeneration and rebuilding their memory; your own posts do not have those two actions.</p>
   <p>Comments support translation, replies, editing, and deletion. Reply as yourself or a character. Character comments can be regenerated or have their memory rebuilt; your own comments cannot. Translation is always available for posts and comments, using your user language. Click again to hide it; another click requests a fresh translation. Editing the source invalidates its old translation. Translating a draft before posting or replying uses your default conversation language and fills the draft for you to review and send.</p>
+  <p>When commenting on a post or replying to a comment, select a character and optionally enter up to 500 characters of guidance, such as “Compliment the sunset and ask where the photo was taken.” The guidance applies only to this reply. Leave it blank to let the character decide. You can revise and retry after a failure. Canceling or closing the dialog clears the guidance.</p>
   <h3 id="moment-visibility">Hide a post from characters</h3>
   <p>When posting as yourself, select <strong>Hide from</strong>, check the characters, and confirm. The selection applies only to this post; after publishing, the next post defaults to being visible to all characters.</p>
   <p>Characters can also hide their posts by adding <code>~~Character name~~</code> on a line by itself, one character per line. Remarks and character IDs are supported; use IDs for duplicate names. These lines are removed from the displayed post and stored as a visibility list.</p>
@@ -306,6 +313,7 @@
   <p>Select <strong>Hidden from some people</strong> at the bottom left of a post’s card to view the list. You can still see the post and its list. Editing preserves the list; regenerating preserves existing entries and adds any newly hidden characters.</p>
   <p>If another action just changed the Moments content you are saving, refresh Moments and try again.</p>
   <p>When creating your own Moments post, add images and enter <strong>Image recognition instructions (shared across this post)</strong>, or choose saved instructions. The same instructions apply to every AI-recognized image in this post, up to 2,000 characters. Leave the field empty for defaults. Images with manual descriptions ignore the instructions, which are never published as post text. The field hides when all images use manual descriptions. Failed publishing keeps the draft, images, and instructions for retry. Cancel clears this post draft but keeps saved instructions. On small screens or with the keyboard open, scroll inside the window; its action area appears above the bottom navigation.</p>
+  <p>Add up to 9 photos before posting. Tap Reverse to flip the current order or hold and drag to rearrange. Descriptions move with photos. Tap to enlarge and swipe to browse.</p>
 </section>
 
 <section class="doc-section" id="world-map">

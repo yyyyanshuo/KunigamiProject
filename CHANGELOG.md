@@ -5,6 +5,26 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)，
 版本遵循[语义化版本](https://semver.org/spec/v2.0.0.html)。
 
+## 2026-12-12 · 聊天多图处理中断后继续
+
+- 聊天多图处理中断时，显示失败序号、已处理张数和续传按钮。[变更记录](docs/changes/CHG-20261212-007-album-upload-resume.md)
+
+## 2026-12-12 · 群通话开场、翻译与记录
+
+- 群通话接通后自动开场，字幕按群会话翻译，聊天列表内用一张通话卡片收起完整字幕。[变更记录](docs/changes/CHG-20261212-002-group-call-followup.md)
+
+## 2026-12-12 · 群聊语音通话
+
+- 群聊支持语音通话和角色来电，每轮由全体角色随机顺序回应，通话页显示群头像。[变更记录](docs/changes/CHG-20261212-001-group-voice-calls.md)
+
+## 2026-12-11 · 通话纯环境声发送
+
+- 通话录音进入整段识别后，可单独发送识别到的环境声；达到录音上限时可手动发送。[记录](docs/changes/CHG-20261211-006-call-sound-only-turns.md)
+
+## 2026-12-11 · 通话环境声
+
+- 通话发言整段识别后保留敲门声等环境声标记，随发言显示并发给角色。[记录](docs/changes/CHG-20261211-005-call-audio-events.md)
+
 ## 2026-12-11 · 语音识别词表
 
 - 新增账号级语音识别词表，可将当前对话姓名、角色备注和多语言自定义词条用于语音消息及通话识别。[记录](docs/changes/CHG-20261211-003-stt-vocabulary.md)
@@ -18,6 +38,18 @@
 - 聊天页的多选按钮在多选期间持续高亮，退出后恢复原样。[记录](docs/changes/CHG-20261211-001-chat-selection-button.md)
 
 ## [Unreleased] - 未发布
+
+- 修复聊天多图消息复制时丢失图片标记的问题，并显示复制成功反馈。[变更记录](docs/changes/CHG-20261212-008-album-copy.md)
+
+- 朋友圈「角色回复」支持填写本次回复要求，适用于评论动态和回复指定评论。[记录](docs/changes/CHG-20261212-006-moment-reply-instruction.md)
+
+- 聊天和朋友圈共用选图卡片。叠图完整放入气泡，展开后仅在末张下方显示「叠起」。已发图片沿用整组消息文本编辑。[变更记录](docs/changes/CHG-20261212-005-album-layout.md)
+
+- 单聊、群聊一次可发送最多 9 张图片，支持叠起、展开及左右翻阅。聊天和朋友圈选图后均可反转或拖动调整顺序。[变更记录](docs/changes/CHG-20261212-004-photo-albums.md)
+
+- 单聊和群聊编辑消息时，弹窗背后的聊天记录保持原位，键盘弹出或收起时不再跳到底部。[记录](docs/changes/CHG-20261212-003-edit-scroll.md)
+
+- 前端修改交付时须附实际页面截图，便于直接核对效果。[协作记录](docs/changes/CHG-20261211-004-frontend-screenshots.md)
 
 - 群聊主动消息改按每位成员自己的群内发言时间判断，由满足条件的成员发起话题，从未发言的成员按长期沉默处理；群聊设置新增独立可折叠的两档主动消息频率，折叠行保持自身高度并带频率图标。[记录](docs/changes/CHG-20261210-005-group-active-per-member.md)
 

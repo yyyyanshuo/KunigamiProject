@@ -67,12 +67,14 @@ function harness(options = {}) {
 async function silence(h, ms=3000) { for(let i=0;i<ms/100;i++) await h.frame(quiet()); }
 
 test('committed preview never sends; all turns wait 3s then re-recognize full recording',async()=>{
-  const h=harness();await h.start();
+  const transcript='等一下。（敲门声）我去看看。';
+  const h=harness({transcribe:async()=>({text:transcript,hasSpeech:true}),pipeline:{fetchToken:async()=>({token:'test-only',keyterms:['凛君','凛くん']})}});await h.start();
+  assert.deepEqual(h.sockets[0].url.searchParams.getAll('keyterms'), ['凛君','凛くん']);
   assert.equal(h.sockets[0].url.searchParams.get('vad_silence_threshold_secs'),'1.5');
   await h.speak();await h.speak();
   h.sockets[0].message({message_type:'committed_transcript',text:'错误的实时文字'});
   await silence(h,2900);assert.equal(h.turns.length,0);assert.equal(h.batches,0);
-  await silence(h,100);assert.equal(h.batches,1);assert.equal(h.turns[0].text,'补救识别');
+  await silence(h,100);assert.equal(h.batches,1);assert.equal(h.turns[0].text,transcript);
   assert.equal(h.turns[0].metrics.source,'batch_recording');
   await h.advance(4000);assert.equal(h.turns.length,1);
 });
@@ -132,11 +134,11 @@ test('microphone is reused across four recording-based turns',async()=>{
 test('idle buffers bounded; recording limit requires manual send instead of splitting speech',async()=>{
   const t=new TurnDetector();for(let i=0;i<36000;i++)t.audio(quiet(),i*100);
   assert.equal(t.endpoint(3600000),null);assert.equal(t.frames.length,0);assert.equal(t.preRoll.length,100);
-  const h=harness({pipeline:{maxTurnMs:1000}});await h.start();
+  const h=harness({pipeline:{maxTurnMs:1000},transcribe:async()=>({text:'（敲门声）',hasSpeech:false})});await h.start();
   for(let i=0;i<20;i++)await h.speak();
   assert.equal(h.batches,0);assert(h.input.recordingFull);assert(h.statuses.includes('limit'));
   assert.equal(h.input.turn.frames.length,10);
-  await h.input.commitNow();assert.equal(h.turns.length,1);
+  await h.input.commitNow();assert.deepEqual(h.turns.map(turn=>turn.text),['（敲门声）']);
 });
 
 test('soft onset preserved in pre-roll; Unicode preview starts recording even below threshold',()=>{
@@ -183,8 +185,16 @@ test('ASR timeout retains recording; retry succeeds without ever using preview t
   assert.equal(h.turns[0].clientTurnId,id);assert.equal(h.turns[0].text,'录音重试结果');
 });
 
-test('empty ASR retains audio for retry/continuation and does not loop or use preview',async()=>{
+test('sound-only batch result is delivered once after normal endpointing',async()=>{
   const h=harness({transcribe:async()=>({text:'[noise]',hasSpeech:false})});
+  await h.start();h.sockets[0].message({message_type:'partial_transcript',text:'[noise]'});
+  await silence(h,4000);assert.equal(h.batches,0);
+  await h.speak();await silence(h);await silence(h,1000);
+  assert.equal(h.batches,1);assert.deepEqual(h.turns.map(turn=>turn.text),['[noise]']);
+});
+
+test('empty ASR retains audio for retry/continuation and does not loop or use preview',async()=>{
+  const h=harness({transcribe:async()=>({text:'[silence]（静音）',hasSpeech:false})});
   await h.start();await h.speak();h.sockets[0].message({message_type:'committed_transcript',text:'不可靠字幕'});
   await silence(h);const size=h.input.pending.blob.size;await silence(h,1000);
   assert.equal(h.batches,1);assert.equal(h.turns.length,0);assert(h.statuses.includes('empty'));
