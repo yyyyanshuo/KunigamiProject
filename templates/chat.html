@@ -14,7 +14,7 @@
   <script src="/static/image-tags.js?v=special-message-bubbles-20261126"></script>
   <script src="/static/vision-prompts.js?v=20261118-1"></script>
   <script src="/static/composer-viewport.js?v=20261118-1"></script>
-  <script src="/static/image-composer.js?v=20261118-1"></script>
+  <script src="/static/image-composer.js?v=20261212-2"></script>
   <script src="/static/more-panel-layout.js?v=20261119-1"></script>
   <script src="/static/transfer-composer.js?v=20261120-1"></script>
   <script src="/static/safe-chat-renderer.js?v=20261016"></script>
@@ -1336,7 +1336,6 @@
     .image-description-overlay { top: var(--composer-top, 0px); left: var(--composer-left, 0px); right: auto; bottom: auto; width: var(--composer-width, 100%); height: var(--composer-height, 100dvh); padding: 12px 12px max(12px, env(safe-area-inset-bottom)); }
     .image-description-dialog { max-height: 100%; }
     .image-composer-header { display: flex; align-items: center; gap: 16px; padding: 24px 24px 20px; flex-shrink: 0; }
-    .image-description-preview { width: 72px; height: 72px; object-fit: contain; flex-shrink: 0; border-radius: 12px; background: #f4f5f7; }
     .image-description-title { margin: 0 0 6px; font-size: 18px; font-weight: 650; }
     .image-composer-subtitle { margin: 0; color: #7a7e87; font-size: 13px; line-height: 1.5; }
     .image-composer-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px 20px; }
@@ -2211,6 +2210,8 @@
   <!-- 【新增】引入 html2canvas 库用于生成聊天记录图片 -->
   {% if not SAKI_LOCAL_TEST %}<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>{% endif %}
   <link rel="stylesheet" href="/static/composer-surfaces.css?v=20261119-1">
+  <link rel="stylesheet" href="/static/album.css">
+  <script src="/static/album.js"></script>
 </head>
 <body>
 
@@ -2467,7 +2468,6 @@
 <div id="imageDescriptionModal" class="image-description-overlay">
   <div class="image-description-dialog" role="dialog" aria-modal="true" aria-labelledby="imageComposerTitle" tabindex="-1">
     <div class="image-composer-header">
-      <img id="imageDescriptionPreview" class="image-description-preview" alt="待发送图片预览">
       <div>
         <div id="imageComposerTitle" class="image-description-title">发送图片</div>
         <p class="image-composer-subtitle">图片和文字一起发送</p>
@@ -2476,15 +2476,12 @@
     <div class="image-composer-body">
       <fieldset id="imageComposerFields" class="image-composer-fields">
         <div>
-          <div class="image-description-modes" role="group" aria-label="图片描述方式">
-            <button type="button" class="image-description-mode active" data-mode="ai">AI 识图</button>
-            <button type="button" class="image-description-mode" data-mode="manual">手动描述</button>
+          <div class="album-bulk" role="group" aria-label="图片描述方式">
+            <span>全部设为：</span>
+            <button type="button" class="active" data-mode="ai">AI 识图</button>
+            <button type="button" data-mode="manual">手动描述</button>
           </div>
           <div id="imageDescriptionHelp" class="image-description-help">AI 会自动理解图片内容，此操作会消耗较多 Token。</div>
-        </div>
-        <div id="imageManualPanel" hidden>
-          <label for="imageDescriptionInput">图片描述</label>
-          <textarea id="imageDescriptionInput" placeholder="简要描述图片中的人物、场景或文字…" aria-describedby="imageDescriptionHelp"></textarea>
         </div>
         <div id="imagePromptPanel">
           <label for="imageVisionPrompt">总结要求（可选）</label>
@@ -4013,6 +4010,12 @@
     return window.KunigamiImageTags ? window.KunigamiImageTags.strip(text || '') : (text || '');
   }
 
+  function messageClipboardText(text) {
+    const plain = stripRubyTags(text);
+    if (KunigamiImageTags.findAll(plain).length < 2) return plain;
+    return splitForwardedChatlogSegments(stripImageTagsFromText(plain)).filter(Boolean).join(' / ');
+  }
+
   function isSystemPromptMessage(text) {
     const value = stripRubyTags(String(text == null ? '' : text)).trim();
     return /^(?:（系统提示：(?=\s*\S)[\s\S]+）|\((?:System(?:\s+(?:prompt|notice|tip|hint|message))?):\s*(?=\S)[\s\S]+\)|（システム(?:提示|通知)?：\s*(?=\S)[\s\S]+）)$/i.test(value)
@@ -4810,7 +4813,7 @@
           copyBtn.innerHTML = '<img src="' + copyIconPath + '" style="width:14px;height:14px;opacity:0.6;">';
           copyBtn.onclick = function() {
             var textToCopy = group.dataset.originalContent || group.dataset.resolvedFulltext || fullText;
-            textToCopy = stripRubyTags(textToCopy);
+            textToCopy = messageClipboardText(textToCopy);
             if (navigator.clipboard && window.isSecureContext) {
               navigator.clipboard.writeText(textToCopy).then(function() { showCopySuccess(copyBtn, copyIconPath); }).catch(function() { fallbackCopyTextToClipboard(textToCopy, copyBtn, copyIconPath); });
             } else {
@@ -5080,7 +5083,7 @@
           copyBtn.innerHTML = `<img src="${copyIconPath}" style="width:14px;height:14px;opacity:0.6;">`;
           copyBtn.onclick = () => {
             var textToCopy = group.dataset.originalContent || group.dataset.resolvedFulltext || fullText;
-            textToCopy = stripRubyTags(textToCopy);
+            textToCopy = messageClipboardText(textToCopy);
             if (navigator.clipboard && window.isSecureContext) {
               navigator.clipboard.writeText(textToCopy).then(() => showCopySuccess(copyBtn, copyIconPath)).catch(() => fallbackCopyTextToClipboard(textToCopy, copyBtn, copyIconPath));
             } else {
@@ -5108,6 +5111,7 @@
         img.setAttribute('crossorigin', 'anonymous'); // 【修复】开启跨域，防止污染画布
 
         if (!isSticker) {
+            img.dataset.albumPhoto = '1';
             img.style.maxWidth = '200px';
             img.style.maxHeight = '200px';
         }
@@ -5301,7 +5305,7 @@
           copyBtn.innerHTML = `<img src="${copyIconPath}" style="width:14px;height:14px;opacity:0.6;">`;
           copyBtn.onclick = () => {
             var textToCopy = group.dataset.originalContent || group.dataset.resolvedFulltext || fullText;
-            textToCopy = stripRubyTags(textToCopy);
+            textToCopy = messageClipboardText(textToCopy);
             if (navigator.clipboard && window.isSecureContext) {
               navigator.clipboard.writeText(textToCopy).then(() => showCopySuccess(copyBtn, copyIconPath)).catch(() => fallbackCopyTextToClipboard(textToCopy, copyBtn, copyIconPath));
             } else {
@@ -5408,7 +5412,7 @@
           copyBtn.innerHTML = '<img src="' + copyIconPath + '" style="width:14px;height:14px;opacity:0.6;">';
           copyBtn.onclick = function() {
             var textToCopy = group.dataset.originalContent || group.dataset.resolvedFulltext || fullText;
-            textToCopy = stripRubyTags(textToCopy);
+            textToCopy = messageClipboardText(textToCopy);
             if (navigator.clipboard && window.isSecureContext) {
               navigator.clipboard.writeText(textToCopy).then(function() { showCopySuccess(copyBtn, copyIconPath); }).catch(function() { fallbackCopyTextToClipboard(textToCopy, copyBtn, copyIconPath); });
             } else {
@@ -5493,7 +5497,7 @@
           copyBtn.innerHTML = '<img src="' + copyIconPath + '" style="width:14px;height:14px;opacity:0.6;">';
           copyBtn.onclick = function() {
             var textToCopy = group.dataset.originalContent || group.dataset.resolvedFulltext || fullText;
-            textToCopy = stripRubyTags(textToCopy);
+            textToCopy = messageClipboardText(textToCopy);
             if (navigator.clipboard && window.isSecureContext) {
               navigator.clipboard.writeText(textToCopy).then(function() { showCopySuccess(copyBtn, copyIconPath); }).catch(function() { fallbackCopyTextToClipboard(textToCopy, copyBtn, copyIconPath); });
             } else {
@@ -5904,7 +5908,7 @@
          copyBtn.innerHTML = `<img src="${copyIconPath}" style="width:14px;height:14px;opacity:0.6;">`;
          copyBtn.onclick = () => {
            var textToCopy = group.dataset.originalContent || group.dataset.resolvedFulltext || fullText;
-           textToCopy = stripRubyTags(textToCopy);
+           textToCopy = messageClipboardText(textToCopy);
            if (navigator.clipboard && window.isSecureContext) {
              navigator.clipboard.writeText(textToCopy).then(() => showCopySuccess(copyBtn, copyIconPath)).catch(() => fallbackCopyTextToClipboard(textToCopy, copyBtn, copyIconPath));
            } else {
@@ -6063,6 +6067,7 @@
     });
 
     buildResolvedFulltextFromGroup(group);
+    SakiAlbum.mount(group);
 
     if (mode === 'prepend') {
       chatContainer.prepend(group);
@@ -8378,6 +8383,9 @@
         }
 
         const clonedGroup = group.cloneNode(true);
+        clonedGroup.querySelectorAll('.album-btn,.album-badge,.album-layer').forEach(el => el.remove());
+        clonedGroup.querySelectorAll('.album-empty,.album-stack').forEach(el => el.classList.remove('album-empty','album-stack'));
+        clonedGroup.querySelectorAll('[data-album-photo]').forEach(img => img.parentElement.hidden = false);
         for (const card of clonedGroup.querySelectorAll('.music-share-card')) {
           const lyric = exportLyrics.get(card.getAttribute('href'));
           if (lyric) {
@@ -8801,15 +8809,16 @@
         const fileInput = document.createElement('input');
         fileInput.type = 'file';
         fileInput.accept = 'image/*';
+        fileInput.multiple = true;
         fileInput.style.display = 'none';
         document.body.appendChild(fileInput);
         fileInput.oncancel = () => fileInput.remove();
         fileInput.onchange = () => {
-          const file = fileInput.files[0];
+          const files = Array.from(fileInput.files);
           fileInput.remove();
-          if (!file) return;
+          if (!files.length) return;
           closeAllPanels();
-          imageComposer.open(file);
+          imageComposer.open(files);
         };
         fileInput.click();
         return;

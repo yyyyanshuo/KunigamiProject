@@ -54,7 +54,7 @@
   function create(options) {
     const el = id => document.getElementById(id);
     const modal = el('imageDescriptionModal'), fields = el('imageComposerFields');
-    const prompt = el('imageVisionPrompt'), caption = el('imageCaption'), description = el('imageDescriptionInput');
+    const prompt = el('imageVisionPrompt'), caption = el('imageCaption');
     const confirm = el('imageDescriptionConfirm'), cancel = el('imageDescriptionCancel');
     const status = el('imageComposerStatus'), fallback = el('imageManualFallback');
     const translationRow = el('imageCaptionTranslationRow'), translationInput = el('imageCaptionTranslationInput');
@@ -62,6 +62,60 @@
     const savedPrompts = global.SakiVisionPrompts?.attach(prompt, el('imagePromptPresets'));
     let state = null, busy = false, previousFocus = null;
 
+    const tray = document.createElement('div');
+    fields.prepend(tray);
+    const album = global.SakiAlbum;
+    const makeItem = file => ({file, url:URL.createObjectURL(file), mode:'ai', description:''});
+    const bulk = modal.querySelector('.album-bulk');
+    const layout = document.createElement('div');
+    layout.className = 'album-layout';
+    bulk.after(layout);
+    function draw() {
+      const {items} = state;
+      const multi = items.length > 1;
+      confirm.textContent = t('发送') + (multi ? ' ('+items.length+')' : '');
+      confirm.disabled = !items.length || busy || !!state.translation;
+      album.picker(tray, items, draw, () => {
+        const picker = document.createElement('input');
+        picker.type = 'file';
+        picker.multiple = true;
+        picker.accept = 'image/*';
+        picker.onchange = () => {
+          if (state?.items !== items || busy) return;
+          if (items.length+picker.files.length>9) alert(album.labels.limit);
+          items.push(...Array.from(picker.files).slice(0,9-items.length).map(makeItem));
+          draw();
+        };
+        picker.click();
+      });
+      bulk.hidden = layout.hidden = !multi;
+      layout.replaceChildren();
+      if (multi) {
+        const choices = document.createElement('div');
+        choices.className = 'image-description-modes';
+        layout.append(album.layoutLabel, choices);
+        [album.labels.fold,album.labels.expand].forEach((label,i) => {
+          const option = album.button(label,()=>{state.expanded=!!i; draw();});
+          option.className = 'image-description-mode';
+          option.classList.toggle('active',state.expanded===!!i);
+          option.setAttribute('aria-pressed', String(state.expanded===!!i));
+          choices.append(option);
+        });
+      }
+      bulk.querySelectorAll('button').forEach(b => {
+        const active = items.every(i=>i.mode===b.dataset.mode);
+        b.classList.toggle('active',active);
+        b.setAttribute('aria-pressed',String(active));
+      });
+      const hasAI = items.some(item=>item.mode==='ai');
+      el('imagePromptPanel').hidden = !hasAI;
+      el('imageDescriptionHelp').textContent = !items.length ? '' :
+        (multi ? album.summary(items)+' · ' : '') + t(hasAI ?
+          'AI 会自动理解图片内容，此操作会消耗较多 Token。' :
+          '手动描述最多4000字，仅供角色理解，不显示在图片气泡上。');
+      if (!items.includes(state.failed) || state.failed?.mode==='manual') fallback.hidden = true;
+      preview();
+    }
     function notice(message = '', error = false) {
       status.textContent = message;
       status.classList.toggle('error', error);
@@ -76,21 +130,13 @@
       const translating = Boolean(state?.translation);
       translationButton.disabled = busy || translating;
       translationButton.textContent = t(translating ? '翻译中...' : '翻译');
-      confirm.disabled = busy || translating;
+      confirm.disabled = busy || translating || !state?.items.length;
       modal.setAttribute('aria-busy', String(busy || translating));
     }
     function setMode(mode) {
-      state.mode = mode;
-      modal.querySelectorAll('.image-description-mode').forEach(button => {
-        button.classList.toggle('active', button.dataset.mode === mode);
-        button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
-      });
-      el('imageManualPanel').hidden = mode !== 'manual';
-      el('imagePromptPanel').hidden = mode !== 'ai';
-      el('imageDescriptionHelp').textContent = t(mode === 'ai'
-        ? 'AI 会自动理解图片内容，此操作会消耗较多 Token。'
-        : '手动描述最多4000字，仅供角色理解，不显示在图片气泡上。');
-      if (mode === 'manual') { fallback.hidden = true; description.focus(); }
+      state.items.forEach(item=>item.mode=mode);
+      draw();
+      if (mode === 'manual') tray.querySelector('textarea')?.focus();
     }
     function preview() {
       const target = el('imageMessagePreview');
@@ -98,41 +144,55 @@
       try {
         const message = compose(caption.value, PREVIEW_TAG);
         for (const segment of options.splitBubbles(message)) {
-          const bubble = document.createElement('div');
-          if (segment === PREVIEW_TAG) {
-            const image = document.createElement('img');
-            image.src = state.url; image.alt = t('待发送图片预览'); bubble.append(image);
-          } else { bubble.textContent = segment; }
-          target.append(bubble);
+          if (segment !== PREVIEW_TAG) {
+            const bubble = document.createElement('div');
+            bubble.textContent = segment;
+            target.append(bubble);
+            continue;
+          }
+          const images = state.items.map(item => {
+            const image = new Image();
+            image.src = item.url;
+            image.alt = t('待发送图片预览');
+            return image;
+          });
+          for (const image of state.expanded ? images : images.slice(0,1)) {
+            const bubble = document.createElement('div');
+            bubble.className = 'album-preview';
+            bubble.append(image);
+            if (!state.expanded && images.length>1) album.stack(bubble,images);
+            target.append(bubble);
+          }
         }
       } catch (error) { target.textContent = error.message; }
     }
     function close() {
       if (!state) return;
       state.translation?.controller.abort();
-      URL.revokeObjectURL(state.url);
+      state.items.forEach(item=>URL.revokeObjectURL(item.url));
+      tray.replaceChildren();
       state = null;
       modal.classList.remove('show');
-      el('imageDescriptionPreview').removeAttribute('src');
       el('imageMessagePreview').replaceChildren();
-      previousFocus?.focus();
+      previousFocus?.focus({preventScroll:true});
     }
     function open(file) {
       if (busy || state || !options.canSend()) return;
       previousFocus = document.activeElement;
-      state = {file, url: URL.createObjectURL(file), mode: 'ai', uploaded: null, draft: options.getDraft(),
+      const files = Array.isArray(file) ? file : [file];
+      if (files.length>9) alert(album.labels.limit);
+      state = {items:files.slice(0,9).map(makeItem), expanded:album?.preference('default') || false, draft: options.getDraft(),
         source: options.getDraftSource?.() || null, translation: null};
       state.translatedCaption = state.source ? state.draft : null;
-      prompt.value = ''; savedPrompts?.reset(); savedPrompts?.load(); description.value = ''; caption.value = state.draft;
+      prompt.value = ''; savedPrompts?.reset(); savedPrompts?.load(); caption.value = state.draft;
       translationInput.value = '';
       const translationSettings = options.translationSettings();
       translationRow.hidden = !translationSettings.enabled;
       translationInput.placeholder = translationSettings.placeholder;
       updateTranslationUi();
       fallback.hidden = true;
-      el('imageDescriptionPreview').src = state.url;
       el('imagePreviewSection').open = false;
-      setMode('ai'); notice(); preview();
+      draw(); notice();
       modal.classList.add('show');
       options.resizeTranslationInput(translationInput);
       modal.querySelector('.image-composer-body').scrollTop = 0;
@@ -179,10 +239,15 @@
         if (state === session) { session.translation = null; updateTranslationUi(); }
       }
     };
-    modal.querySelectorAll('.image-description-mode').forEach(button => {
+    bulk.querySelectorAll('button').forEach(button => {
       button.onclick = () => { if (!busy) { setMode(button.dataset.mode); notice(); } };
     });
-    fallback.onclick = () => { setMode('manual'); notice(); };
+    fallback.onclick = () => {
+      if (state.items.length===1) setMode('manual');
+      else if (state.items.includes(state.failed)) { state.failed.mode='manual'; draw(); }
+      fallback.hidden = true;
+      notice();
+    };
     cancel.onclick = () => { if (!busy) close(); };
     modal.onclick = event => { if (event.target === modal && !busy) close(); };
     document.addEventListener('keydown', event => {
@@ -200,40 +265,56 @@
       }
     });
     confirm.onclick = async () => {
-      if (busy || !state || state.translation) return;
+      if (busy || !state?.items.length || state.translation) return;
       if (!options.canSend()) { notice(t('请等待当前消息发送完成。'), true); return; }
       const session = state;
       try {
         compose(caption.value, PREVIEW_TAG);
-        const detail = description.value.trim(), instruction = prompt.value.trim();
-        if (state.mode === 'manual' && !detail) throw new Error(t('请填写图片描述'));
-        if (state.mode === 'manual' && Array.from(detail).length > 4000) throw new Error(t('图片描述不得超过4000字'));
-        if (state.mode === 'ai' && Array.from(instruction).length > 2000) throw new Error(t('总结要求不得超过2000字'));
-        setBusy(true); options.lock(true); fallback.hidden = true;
-        const key = JSON.stringify([state.mode, state.mode === 'ai' ? instruction : detail]);
-        if (!state.uploaded || state.uploaded.key !== key) {
-          notice(t(state.mode === 'ai' ? '正在上传并识别图片…' : '正在上传图片…'));
-          const body = new FormData();
-          body.append('file', state.file);
-          body.append('description_mode', state.mode);
-          if (state.mode === 'ai') body.append('vision_prompt', instruction);
-          else body.append('description', detail);
-          const response = await options.fetch('/api/vision/upload', {method: 'POST', body});
-          const data = await response.json();
-          if (!response.ok || data.status !== 'success') {
-            if (data.code === 'vision_failed') fallback.hidden = false;
-            throw new Error(data.error || t('图片上传失败'));
-          }
-          state.uploaded = {key, data};
+        const instruction = prompt.value.trim();
+        for (const [i,item] of state.items.entries()) {
+          const detail = item.description.trim();
+          const prefix = state.items.length>1 ? '#'+(i+1)+' ' : '';
+          if (item.mode==='manual' && !detail) throw new Error(prefix+t('请填写图片描述'));
+          if (item.mode==='manual' && Array.from(detail).length>4000) throw new Error(prefix+t('图片描述不得超过4000字'));
+          if (item.mode==='ai' && Array.from(instruction).length>2000) throw new Error(t('总结要求不得超过2000字'));
         }
-        const data = state.uploaded.data;
-        const message = compose(caption.value, `[IMAGE](${data.path})(${data.description})`);
+        setBusy(true); options.lock(true); fallback.hidden = true;
+        for (const [i,item] of state.items.entries()) {
+          state.failed = item;
+          const progress = state.items.length>1 ? (i+1)+'/'+state.items.length+' ' : '';
+          const detail = item.description.trim();
+          const key = JSON.stringify([item.mode, item.mode === 'ai' ? instruction : detail]);
+          if (!item.uploaded || item.uploaded.key !== key) {
+            notice(progress + t(item.mode === 'ai' ? '正在上传并识别图片…' : '正在上传图片…'));
+            const body = new FormData();
+            body.append('file', item.file);
+            body.append('description_mode', item.mode);
+            if (item.mode === 'ai') body.append('vision_prompt', instruction);
+            else body.append('description', detail);
+            const response = await options.fetch('/api/vision/upload', {method: 'POST', body});
+            const data = await response.json();
+            if (!response.ok || data.status !== 'success') {
+              if (data.code === 'vision_failed') fallback.hidden = false;
+              throw new Error(data.error || t('图片上传失败'));
+            }
+            item.uploaded = {key, data};
+          }
+        }
+        state.failed = null;
+        const results = state.items.map(item=>item.uploaded.data);
+        const tags = results.map(data => `[IMAGE](${data.path})(${data.description})`);
+        const message = compose(caption.value, tags.join(' / '));
+        if (results.length>1) {
+          const urls = results.map(data=>location.origin+'/api/user/image/'+encodeURIComponent(data.path));
+          album.preference(album.albumKey(urls), state.expanded);
+        }
         notice(t('正在发送图片消息…'));
         await options.send(message, () => {
+          if (results.length>1) album.preference('default', session.expanded);
           options.clearDraft(session.draft);
           close();
         }, session.translatedCaption === caption.value ? session.source : null);
-      } catch (error) { if (state === session) notice(error.message || t('图片发送失败，请重试。'), true); }
+      } catch (error) { if (state === session) notice((state.failed && state.items.length>1 ? '#'+(state.items.indexOf(state.failed)+1)+' ' : '') + (error.message || t('图片发送失败，请重试。')), true); }
       finally { setBusy(false); options.lock(false); }
     };
     return Object.freeze({open, isOpen: () => !!state});

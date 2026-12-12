@@ -180,41 +180,6 @@
             gap: 6px;
             margin: 8px 0;
         }
-        .preview-item {
-            position: relative;
-            background: #f0f2f5;
-            border-radius: 8px;
-            overflow: hidden;
-            padding-bottom: 6px;
-        }
-        .preview-image-wrap { position: relative; aspect-ratio: 1/1; }
-        .preview-item img { width: 100%; height: 100%; object-fit: cover; }
-        .preview-delete {
-            position: absolute; top: 2px; right: 2px;
-            width: 18px; height: 18px; background: rgba(0,0,0,0.5);
-            color: #fff; border-radius: 50%; font-size: 12px;
-            display: flex; align-items: center; justify-content: center;
-            cursor: pointer;
-        }
-        .upload-add-btn {
-            aspect-ratio: 1/1;
-            border: 1px dashed var(--border-color);
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            color: var(--text-muted);
-            cursor: pointer;
-        }
-        .preview-mode-row { display: flex; gap: 3px; padding: 5px 5px 0; }
-        .preview-mode-btn { flex: 1; min-width: 0; padding: 4px 1px; border: 1px solid var(--border-color); border-radius: 5px; background: #fff; color: var(--text-muted); font-size: 10px; white-space: nowrap; cursor: pointer; }
-        .preview-mode-btn.active { border-color: var(--primary-color); background: var(--primary-rgba-lighter); color: var(--primary-dark); font-weight: 600; }
-        .preview-description { display: none; width: calc(100% - 10px); min-height: 42px; max-height: 90px; margin: 5px 5px 0; padding: 6px; box-sizing: border-box; border: 1px solid var(--border-color); border-radius: 5px; resize: vertical; font: inherit; font-size: 11px; }
-        .preview-description.show { display: block; }
-        .moment-image-bulk { display: none; align-items: center; gap: 6px; margin-bottom: 7px; font-size: 11px; color: var(--text-muted); }
-        .moment-image-bulk button { padding: 4px 8px; border: 1px solid var(--border-color); border-radius: 6px; background: #fff; color: var(--text-main); cursor: pointer; }
-
         /* @ 自动补全菜单 */
         .at-mention-menu {
             display: none;
@@ -888,6 +853,8 @@
         }
     </style>
   <link rel="stylesheet" href="/static/composer-surfaces.css?v=20261119-1">
+  <link rel="stylesheet" href="/static/album.css">
+  <script src="/static/album.js"></script>
 </head>
 <body>
     <!-- 【新增】主题加载屏幕 -->
@@ -956,7 +923,7 @@
                         <div class="moment-upload-preview" id="momentUploadPreview">
                             <div class="upload-add-btn" id="triggerImageInput">＋</div>
                         </div>
-                        <div id="momentImageBulk" class="moment-image-bulk">
+                        <div id="momentImageBulk" class="moment-image-bulk album-bulk" hidden>
                             <span>全部设为：</span>
                             <button type="button" data-mode="ai">AI 识图</button>
                             <button type="button" data-mode="manual">手动描述</button>
@@ -1235,7 +1202,7 @@
                 const count = matches.length;
                 let gridClass = 'grid-9';
                 if (count === 1) gridClass = 'grid-1';
-                else if (count <= 4) gridClass = 'grid-4';
+                else if (count === 2 || count === 4) gridClass = 'grid-4';
                 
                 let html = '<div class="moment-photos ' + gridClass + '">';
                 matches.slice(0, 9).forEach((m, idx) => {
@@ -1254,7 +1221,7 @@
                     }
                     const url = window.getCosUrl ? window.getCosUrl(path) : path;
                     const desc = m.description;
-                    html += '<div class="photo-item" onclick="viewImage(\'' + escapeAttr(url) + '\')">';
+                    html += '<div class="photo-item" onclick="SakiAlbum.photos(this)">';
                     html += '<img src="' + url + '" alt="' + escapeAttr(desc) + '" loading="lazy" onerror="console.log(\'Failed to load: \', \'' + url + '\'); this.style.display=\'none\'">';
                     if (idx === 8 && count > 9) {
                         html += '<div class="photo-more-mask">+' + (count - 9) + '</div>';
@@ -1265,10 +1232,7 @@
                 return html;
             }
 
-            function viewImage(url) {
-                // 如果有全局预览，可以调用，此处简单打开
-                window.open(url, '_blank');
-            }
+
 
             async function loadUserLanguage() {
                 try {
@@ -2161,9 +2125,10 @@
                     triggerBtn.addEventListener('click', () => imageInput.click());
                     imageInput.addEventListener('change', (e) => {
                         const files = Array.from(e.target.files);
+                        if (files.length + selectedFiles.length > 9) alert(SakiAlbum.labels.limit);
                         files.forEach(file => {
                             if (selectedFiles.length < 9) {
-                                selectedFiles.push({ file: file, mode: 'ai', description: '' });
+                                selectedFiles.push({ file, url:URL.createObjectURL(file), mode: 'ai', description: '' });
                             }
                         });
                         renderUploadPreview();
@@ -2172,61 +2137,15 @@
                 }
 
                 function renderUploadPreview() {
-                    // 清空并保留添加按钮
-                    previewContainer.innerHTML = '';
-                    selectedFiles.forEach((entry, idx) => {
-                        const reader = new FileReader();
-                        const div = document.createElement('div');
-                        div.className = 'preview-item';
-                        div.dataset.idx = idx;
-                        reader.onload = (e) => {
-                            div.innerHTML = SakiI18n.ui`
-                                <div class="preview-image-wrap">
-                                    <img src="${e.target.result}" alt="待上传图片">
-                                    <div class="preview-delete" data-idx="${idx}">×</div>
-                                </div>
-                                <div class="preview-mode-row">
-                                    <button type="button" class="preview-mode-btn ${entry.mode === 'ai' ? 'active' : ''}" data-idx="${idx}" data-mode="ai" title="AI 识图">AI</button>
-                                    <button type="button" class="preview-mode-btn ${entry.mode === 'manual' ? 'active' : ''}" data-idx="${idx}" data-mode="manual" title="手动描述">手动</button>
-                                </div>
-                                <textarea class="preview-description ${entry.mode === 'manual' ? 'show' : ''}" data-idx="${idx}" placeholder="描述这张图片…"></textarea>
-                            `;
-                            const textarea = div.querySelector('.preview-description');
-                            if (textarea) textarea.value = entry.description || '';
-                        };
-                        reader.readAsDataURL(entry.file);
-                        previewContainer.appendChild(div);
+                    SakiAlbum.picker(previewContainer, selectedFiles, renderUploadPreview, () => imageInput.click());
+                    const hasAI = selectedFiles.some(entry => entry.mode === 'ai');
+                    uploadWarn.style.display = hasAI ? 'block' : 'none';
+                    imageBulk.hidden = selectedFiles.length < 2;
+                    imageBulk.querySelectorAll('button').forEach(b => {
+                        b.classList.toggle('active', selectedFiles.every(item => item.mode === b.dataset.mode));
                     });
-                    if (selectedFiles.length < 9) {
-                        const addBtn = document.createElement('div');
-                        addBtn.className = 'upload-add-btn';
-                        addBtn.textContent = '＋';
-                        addBtn.onclick = () => imageInput.click();
-                        previewContainer.appendChild(addBtn);
-                    }
-                    if (uploadWarn) uploadWarn.style.display = selectedFiles.length > 0 ? 'block' : 'none';
-                    if (imageBulk) imageBulk.style.display = selectedFiles.length > 0 ? 'flex' : 'none';
-                    promptPanel.hidden = !selectedFiles.some(entry => entry.mode === 'ai');
+                    promptPanel.hidden = !hasAI;
                 }
-
-                previewContainer.addEventListener('click', (e) => {
-                    if (e.target.classList.contains('preview-delete')) {
-                        const idx = parseInt(e.target.dataset.idx);
-                        selectedFiles.splice(idx, 1);
-                        renderUploadPreview();
-                    } else if (e.target.classList.contains('preview-mode-btn')) {
-                        const idx = parseInt(e.target.dataset.idx);
-                        if (selectedFiles[idx]) {
-                            selectedFiles[idx].mode = e.target.dataset.mode === 'manual' ? 'manual' : 'ai';
-                            renderUploadPreview();
-                        }
-                    }
-                });
-                previewContainer.addEventListener('input', (e) => {
-                    if (!e.target.classList.contains('preview-description')) return;
-                    const idx = parseInt(e.target.dataset.idx);
-                    if (selectedFiles[idx]) selectedFiles[idx].description = e.target.value;
-                });
                 if (imageBulk) {
                     imageBulk.addEventListener('click', (e) => {
                         const button = e.target.closest('button[data-mode]');
@@ -2398,7 +2317,7 @@
                     if (composeBtn.disabled) return;
                     visionPrompt.value = ''; savedPrompts?.reset();
                     composeText.value = '';
-                    selectedFiles = [];
+                    selectedFiles.splice(0).forEach(item => URL.revokeObjectURL(item.url));
                     renderUploadPreview();
                     if (composeTransText) composeTransText.value = '';
                     if (charCountEl) {
@@ -2500,7 +2419,7 @@
                         .then(() => {
                             composeText.value = '';
                             momentVisibility.reset();
-                            selectedFiles = [];
+                            selectedFiles.splice(0).forEach(item => URL.revokeObjectURL(item.url));
                             visionPrompt.value = ''; savedPrompts?.reset();
                             renderUploadPreview();
                             if (charCountEl) {

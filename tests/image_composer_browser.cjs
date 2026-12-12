@@ -12,7 +12,7 @@ const section = (start, end) => {
 };
 const modal = section('<div id="imageDescriptionModal"', '<!-- 【新增】底部多选操作栏 -->')
   .replace(/\{\{\s*ui_t\('([^']*)'\)\s*\}\}/g, '$1');
-const css = Array.from(source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g), m => m[1]).join('\n') + '\n' + fs.readFileSync(path.join(root, 'static/composer-surfaces.css'), 'utf8');
+const css = Array.from(source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g), m => m[1]).join('\n') + '\n' + fs.readFileSync(path.join(root, 'static/composer-surfaces.css'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'static/album.css'), 'utf8');
 const translationRow = section('<div id="translation-input-container"', '<div id="voiceLivePanel"');
 (async () => {
   const browser = await chromium.launch({headless: true, executablePath: process.env.KUNIGAMI_BROWSER_EXECUTABLE || undefined});
@@ -25,7 +25,7 @@ const translationRow = section('<div id="translation-input-container"', '<div id
       await page.route('**/*', route => route.fulfill({contentType: 'text/html; charset=utf-8', body:
         `<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><style>${css}</style>${translationRow}<textarea id="messageInput"></textarea><button id="sendBtn">发送</button><div id="chatContainer"></div>${modal}</html>`}));
       await page.goto('http://saki.test/');
-      for (const name of ['ui-language.js', 'image-tags.js', 'message-tags.js', 'image-composer.js']) {
+      for (const name of ['ui-language.js', 'image-tags.js', 'message-tags.js', 'album.js', 'image-composer.js']) {
         await page.addScriptTag({path: path.join(root, 'static', name)});
       }
       await page.addScriptTag({content: `
@@ -44,7 +44,7 @@ const translationRow = section('<div id="translation-input-container"', '<div id
         const _chatTransToggleKey = id => id;
         const stripRubyTags = text => text;
         const sendMessage = () => { throw new Error('Unexpected automatic send'); };
-        ${section('  function _applyPendingTranslation()', '  function _getChatTransCacheKey(')}
+        ${section('  function translationTarget(group)', '  function _getChatTransCacheKey(')}
         const pollNewMessages = async () => {};
         const generationErrorPayload = error => ({message:error.message});
         function renderGenerationErrorGroup(payload, id, content) {
@@ -164,7 +164,7 @@ const translationRow = section('<div id="translation-input-container"', '<div id
       assert.equal(await page.locator('#imageCaption').inputValue(), '开头[图片]结尾');
       assert.equal(await page.locator('#imageVisionPrompt').inputValue(), '重点描述服装');
       await page.locator('#imageManualFallback').click();
-      await page.locator('#imageDescriptionInput').fill('手动内容 / f(x/y)');
+      await page.locator('.album-card textarea').fill('手动内容 / f(x/y)');
       await page.evaluate(() => { failVision = false; failPersist = true; });
       await page.locator('#imageDescriptionConfirm').click();
       await page.waitForFunction(() => document.getElementById('imageComposerStatus').textContent === '保存失败');
@@ -331,8 +331,8 @@ const translationRow = section('<div id="translation-input-container"', '<div id
       // Manual edits retire the source association; manual image descriptions
       // support translation just like AI recognition does.
       await page.evaluate(()=>{delayTranslation=false;});
-      await page.locator('.image-description-mode[data-mode="manual"]').click();
-      await page.locator('#imageDescriptionInput').fill('一张照片');
+      await page.locator('.preview-mode-btn[data-mode="manual"]').click();
+      await page.locator('.album-card textarea').fill('一张照片');
       await page.locator('#imageCaptionTranslationInput').fill('今天');
       await page.locator('#imageCaptionTranslationButton').click();
       await page.waitForFunction(()=>!document.getElementById('imageCaptionTranslationButton').disabled);
@@ -340,6 +340,20 @@ const translationRow = section('<div id="translation-input-container"', '<div id
       await page.locator('#imageDescriptionConfirm').click();
       await page.waitForFunction(()=>saved.length===5 && !document.getElementById('sendBtn').disabled);
       assert.equal(await page.evaluate(()=>sources[5]),undefined);
+      assert.deepEqual(errors, []);
+      // A reverse must move descriptions with the files, then persist a single turn.
+      await page.evaluate(() => imageComposer.open(['a','b','c'].map(name =>
+        new File([name],name+'.png',{type:'image/png'}))));
+      await page.locator('.album-bulk [data-mode="manual"]').click();
+      const descriptions = page.locator('.album-card textarea');
+      for (const [i, text] of ['first','second','third'].entries()) await descriptions.nth(i).fill(text);
+      await page.locator('.album-order button').click();
+      assert.equal(await descriptions.first().inputValue(), 'third');
+      await page.locator('#imageCaption').fill('before[图片]after');
+      await page.locator('#imageDescriptionConfirm').click();
+      await page.waitForFunction(()=>saved.length===6 && !document.getElementById('sendBtn').disabled);
+      assert.equal(await page.evaluate(()=>saved[5]),
+        'before / [IMAGE](fixture.jpg)(third) / [IMAGE](fixture.jpg)(second) / [IMAGE](fixture.jpg)(first) / after');
       assert.deepEqual(errors, []);
       await page.close();
     }

@@ -155,7 +155,9 @@
   <p>In the image editor, enter your description instructions and select <strong>Save instructions</strong>. Next time, use <strong>Choose saved instructions</strong> to fill the field and edit it if needed. <strong>Delete selected</strong> removes a saved entry. Each account can save up to 30 entries, each up to 2,000 characters, shared between chat and Moments. Saving or selecting instructions calls no model and does not send an image. Canceling an image does not undo instructions you already saved or deleted. Leave the field empty for the default instructions. Manual descriptions ignore these instructions.</p>
   <h3 id="chat-images">Send an image with text</h3>
   <p>If image recognition is rate limited or times out, try again later. For access or model errors, check the API key, permissions, and image-input support. In Moments, choose another file for an invalid image, or retry the upload later after a storage failure.</p>
-  <p>These features work in both individual and group chats. Select one image at a time. AI recognition uses your configured vision model; a manual description does not call that model. Both modes support captions.</p>
+  <p>These features work in both individual and group chats. Select up to 9 images at a time. AI recognition uses your configured vision model; a manual description does not call that model. Both modes support captions.</p>
+  <p>Use + to add photos and × to remove them. Tap Reverse or hold and drag to reorder. The first photo is the cover. Toggle AI or Manual below each photo. AI processes photos in order using shared instructions. Retry a failed photo, describe it manually, or remove it. Photos and the caption are sent together as one message.</p>
+  <p>Choose Stack (default) or Expand before sending. This browser remembers your last choice. Toggle each group separately after sending. Tap a photo and swipe to browse. Tap Edit to edit the entire message as text. Each image tag contains an address and a description. Keep the address and parentheses intact when changing the description.</p>
   <ol>
     <li>Open <strong>Plus → Image</strong> beside the chat composer and choose an image. The “Send image” window opens, with any existing text from the composer copied into the caption field.</li>
     <li>Select <strong>AI image recognition</strong> and optionally enter <strong>Description instructions</strong>, such as “Focus on clothing, expressions, and actions in three sentences.” Alternatively, select <strong>Manual description</strong> and describe the image yourself.</li>
@@ -179,7 +181,7 @@
   <p>Separators are added automatically between the image and adjacent text, producing <strong>“I bought a new outfit” → “Take a look” → the image → “What do you think?”</strong>. Existing separators are reused, and slashes inside URLs are preserved.</p>
   <ul>
     <li>Without a marker, the image goes after the caption. Without a caption, only the image is sent.</li>
-    <li>Choose only one position for each image. Remove extra markers before sending. The markers <code>[IMAGE]</code>, <code>[图片]</code>, and <code>[画像]</code> are equivalent.</li>
+    <li>Choose one position for the entire group. Remove extra markers before sending. The markers <code>[IMAGE]</code>, <code>[图片]</code>, and <code>[画像]</code> are equivalent.</li>
     <li>Position markers work in the caption window after choosing an image. Typing a marker in the regular chat composer does not upload an image.</li>
   </ul>
   <h3 id="image-retry">Cancel or retry a failed send</h3>
@@ -308,6 +310,7 @@
   <p>Select <strong>Hidden from some people</strong> at the bottom left of a post’s card to view the list. You can still see the post and its list. Editing preserves the list; regenerating preserves existing entries and adds any newly hidden characters.</p>
   <p>If another action just changed the Moments content you are saving, refresh Moments and try again.</p>
   <p>When creating your own Moments post, add images and enter <strong>Image recognition instructions (shared across this post)</strong>, or choose saved instructions. The same instructions apply to every AI-recognized image in this post, up to 2,000 characters. Leave the field empty for defaults. Images with manual descriptions ignore the instructions, which are never published as post text. The field hides when all images use manual descriptions. Failed publishing keeps the draft, images, and instructions for retry. Cancel clears this post draft but keeps saved instructions. On small screens or with the keyboard open, scroll inside the window; its action area appears above the bottom navigation.</p>
+  <p>Add up to 9 photos before posting. Tap Reverse to flip the current order or hold and drag to rearrange. Descriptions move with photos. Tap to enlarge and swipe to browse.</p>
 </section>
 
 <section class="doc-section" id="world-map">

@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {chromium}=require(process.env.KUNIGAMI_PLAYWRIGHT_MODULE||'playwright');
 const root=path.join(__dirname,'..'),source=fs.readFileSync(path.join(root,'templates/chat.html'),'utf8');
 function section(a,b){const start=source.indexOf(a),end=source.indexOf(b,start);assert(start>=0&&end>start,a);return source.slice(start,end);}
-const css=Array.from(source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g),m=>m[1]).join('\n') + '\n' + fs.readFileSync(path.join(root, 'static/composer-surfaces.css'), 'utf8');
+const css=Array.from(source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g),m=>m[1]).join('\n') + '\n' + fs.readFileSync(path.join(root, 'static/composer-surfaces.css'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'static/album.css'), 'utf8');
 const more=section('<div id="morePanel"','<!-- 【新增】常用语面板');
 const markup=section('<div id="transferActionModal"','<!-- 【新增】底部多选操作栏 -->').replace(/\{\{[\s\S]*?\}\}/g,'');
 (async()=>{
@@ -25,7 +25,7 @@ const markup=section('<div id="transferActionModal"','<!-- 【新增】底部多
   });
   await page.goto('http://saki.test/');
   await page.evaluate(()=>{window.SakiI18n={t:key=>key};window.failSend=false;window.sent=[];window.incomingRequests=[];window.translationResult='Translated text';});
-  for(const file of ['image-tags.js','image-composer.js','vision-prompts.js','composer-viewport.js','more-panel-layout.js','transfer-composer.js'])await page.addScriptTag({path:path.join(root,'static',file)});
+  for(const file of ['image-tags.js','album.js','image-composer.js','vision-prompts.js','composer-viewport.js','more-panel-layout.js','transfer-composer.js'])await page.addScriptTag({path:path.join(root,'static',file)});
   await page.evaluate(()=>SakiMorePanelLayout.attach(document.getElementById('morePanel')));
   await page.addScriptTag({content:`
    const input=document.getElementById('draft'),btn=document.getElementById('sendBtn');
