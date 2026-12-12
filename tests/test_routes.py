@@ -280,7 +280,7 @@ class TestRouteRegistration:
 
     def test_total_route_count(self):
         count = sum(1 for _ in self.app.url_map.iter_rules())
-        assert count == 259, f"Expected 259 routes, got {count}"
+        assert count == 260, f"Expected 260 routes, got {count}"
 
 
 class TestRouteEndpoints:

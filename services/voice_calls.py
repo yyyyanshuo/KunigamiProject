@@ -6,6 +6,7 @@ import os
 import re
 import sqlite3
 import uuid
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 
 from core.config import USERS_ROOT
@@ -70,7 +71,7 @@ def _voice_call_transcript(
     turn_limit = max(1, min(int(max_turns), 1000))
     turns = all_turns[-turn_limit:] if newest_first_window else all_turns[:turn_limit]
     lines = [
-        ("用户" if turn["role"] == "user" else "角色") + "：" + turn["content"]
+        ("用户" if turn["role"] == "user" else turn.get("speaker_id") or "角色") + "：" + turn["content"]
         for turn in turns
     ]
     if call["status"] == "active":
@@ -307,10 +308,14 @@ def _connect(user_id) -> sqlite3.Connection:
         )
         """
     )
-    for table, column in (("voice_calls", "group_id"), ("voice_call_turns", "speaker_id")):
+    for table, column, declaration in (
+        ("voice_calls", "group_id", "TEXT"),
+        ("voice_call_turns", "speaker_id", "TEXT"),
+        ("voice_calls", "group_opening_started", "INTEGER NOT NULL DEFAULT 0"),
+    ):
         if column not in {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}:
             try:
-                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} TEXT")
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {declaration}")
             except sqlite3.OperationalError as exc:
                 if "duplicate column name" not in str(exc):
                     raise
@@ -414,6 +419,19 @@ def get_latest_ended_call(user_id, char_id: str | None = None) -> dict | None:
         return _row_dict(row)
     finally:
         conn.close()
+
+
+def claim_group_opening(user_id, call_id: str) -> bool:
+    with closing(_connect(user_id)) as conn, conn:
+        cursor = conn.execute(
+            """UPDATE voice_calls SET group_opening_started = 1
+               WHERE call_id = ? AND group_id IS NOT NULL AND status = 'active'
+               AND group_opening_started = 0 AND NOT EXISTS (
+                   SELECT 1 FROM voice_call_turns WHERE call_id = ?
+               )""",
+            (call_id, call_id),
+        )
+        return cursor.rowcount == 1
 
 
 def set_opening(user_id, call_id: str, *, text: str = "", tone: str = "") -> dict:

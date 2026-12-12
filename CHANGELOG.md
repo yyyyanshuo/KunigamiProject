@@ -5,6 +5,10 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)，
 版本遵循[语义化版本](https://semver.org/spec/v2.0.0.html)。
 
+## 2026-12-12 · 群通话开场、翻译与记录
+
+- 群通话接通后自动开场，字幕按群会话翻译，聊天列表内用一张通话卡片收起完整字幕。[变更记录](docs/changes/CHG-20261212-002-group-call-followup.md)
+
 ## 2026-12-12 · 群聊语音通话
 
 - 群聊支持语音通话和角色来电，每轮由全体角色随机顺序回应，通话页显示群头像。[变更记录](docs/changes/CHG-20261212-001-group-voice-calls.md)

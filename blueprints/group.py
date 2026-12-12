@@ -769,7 +769,7 @@ def group_chat(group_id):
     raise RuntimeError("Unexpected streaming reply in text chat")
 
 
-def generate_group_replies(group_id, data, *, call_active=None):
+def generate_group_replies(group_id, data, *, call_active=None, call_history=None, call_id=None):
     from blueprints.chat import (
         TransferActionError,
         apply_assistant_transfer_decision,
@@ -792,7 +792,7 @@ def generate_group_replies(group_id, data, *, call_active=None):
 
     # 1. 基础准备
     user_msg = canonicalize_message_tags(data.get("message", "").strip())
-    if not user_msg: return jsonify({"error": "empty"}), 400
+    if not user_msg and call_active is None: return jsonify({"error": "empty"}), 400
     # 获取 user_id 用于后续 relay
     user_id = get_current_user_id()
     user_msg = rewrite_music_share(user_msg, user_id=user_id if not data.get("user_message_id") else None)
@@ -947,7 +947,9 @@ def generate_group_replies(group_id, data, *, call_active=None):
         return jsonify(resp)
 
     # 3. 旧客户端兼容：未预存时仍在聊天接口内写入用户消息。
-    if not user_message_pre_saved:
+    if call_active is not None:
+        user_msg_id = None
+    elif not user_message_pre_saved:
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
         user_ts = beijing_now().strftime('%Y-%m-%d %H:%M:%S')
@@ -1052,7 +1054,15 @@ def generate_group_replies(group_id, data, *, call_active=None):
         user_latest = music_share_for_ai(voice_message_for_ai(history_rows[-1]["content"])) if history_rows and history_rows[-1]["role"] == "user" else None
 
         # 【全局采用 v2】直接使用v2系统提示
-        sys_prompt = build_system_prompt_v2(speaker_id, include_global_format=True, recent_messages=recent_texts, user_latest_input=user_latest, group_id=group_id)
+        if call_history is not None:
+            call_turns = call_history()
+            recent_texts += [turn["content"] for turn in call_turns]
+            user_latest = user_msg or None
+        sys_prompt = build_system_prompt_v2(
+            speaker_id, include_global_format=True, recent_messages=recent_texts,
+            user_latest_input=user_latest, group_id=group_id, call_mode=call_active is not None,
+            exclude_call_id=call_id,
+        )
 
         other_members = [m for m in all_members if m != speaker_id]
         rel_prompt = build_group_relationship_prompt(speaker_id, other_members)
@@ -1062,10 +1072,8 @@ def generate_group_replies(group_id, data, *, call_active=None):
         # 注入群聊线上线下模式上下文
         group_mode = current_group_cfg.get("group_chat_mode", "online")
         include_user = current_group_cfg.get("include_user", True)
-        if call_active is not None:
-            sys_prompt += "\n当前是群语音通话。请像在电话里一样直接说话，只输出可朗读的台词。"
-        else:
-            sys_prompt += "\n如果你想主动邀请用户和本群成员进行群语音通话，在回复末尾另起一行输出 [CALL_USER]。"
+        if call_active is None:
+            full_sys_prompt += "\n如果你想主动邀请用户和本群成员进行群语音通话，在回复末尾另起一行输出 [CALL_USER]。"
         lang = get_ai_language(speaker_id, group_id=group_id)
         if call_active is not None:
             mode_str = "用户和本群成员都在通话中。直接说话，不用括号描述动作，不使用特殊消息格式"
@@ -1118,7 +1126,15 @@ def generate_group_replies(group_id, data, *, call_active=None):
             except: pass
 
         # 2. 时间线已包含最近群聊消息，此处仅追加最后1条作为触发
-        if history_rows:
+        if call_history is not None:
+            call_lines = []
+            for turn in call_turns:
+                speaker = turn.get("speaker_id")
+                label = "User" if turn["role"] == "user" else id_to_name.get(speaker, speaker or "角色")
+                call_lines.append(f"[{label}]: {turn['content']}")
+            instruction = "通话刚接通，请先自然地开口。" if not user_msg else "请回应这一轮的通话内容。"
+            messages.append({"role": "user", "content": "\n".join([instruction, *call_lines])})
+        elif history_rows:
             row = history_rows[-1]
             # a. 处理时间戳格式
             try:
@@ -1191,6 +1207,13 @@ def generate_group_replies(group_id, data, *, call_active=None):
             reply_text, invite_requested = consume_call_user_tag(reply_text)
             timestamp_pattern = r'\[(?:(?:\d{2}-\d{2}\s+)?\d{1,2}:\d{2})\]\s*'
             cleaned_reply = re.sub(timestamp_pattern, '', reply_text).strip()
+            if call_active is not None:
+                from services.voice_calls import parse_call_model_output
+                spoken = parse_call_model_output(cleaned_reply)["text"]
+                spoken = re.sub(rf"^\[{re.escape(speaker_name)}\][:：]\s*", "", spoken)
+                if spoken:
+                    yield {"char_id": speaker_id, "content": spoken}
+                continue
 
             # --- 【新增】拦截动作标签 (Emotion/Affinity等) ---
             cleaned_reply, delta, dir_d, agent_events = process_agent_actions(speaker_id, cleaned_reply, get_current_user_id(), return_events=True)
@@ -1281,9 +1304,7 @@ def generate_group_replies(group_id, data, *, call_active=None):
             print(f"Group Chat Error ({speaker_id}): {e}")
             continue
 
-        if call_active is not None:
-            yield replies_for_frontend[-1]
-        elif invite_requested:
+        if invite_requested:
             from blueprints.calls import create_group_call
             from services.voice_calls import VoiceCallConflict, build_voice_call_tag
             try:

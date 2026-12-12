@@ -992,10 +992,9 @@ def extract_recent_messages_with_labels(
             try:
                 role = row["role"]
                 content = music_share_for_ai(voice_message_for_ai(str(row["content"] or "")))
-                if not group_id:
-                    if exclude_call_id and parse_voice_call_tag(content) == exclude_call_id:
-                        continue
-                    content = voice_call_for_ai(user_id, content)
+                if exclude_call_id and parse_voice_call_tag(content) == exclude_call_id:
+                    continue
+                content = voice_call_for_ai(user_id, content)
                 ts_str = row["timestamp"]
 
                 try:

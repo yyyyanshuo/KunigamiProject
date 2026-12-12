@@ -193,9 +193,9 @@
     if(!translation){translation=document.createElement('span');translation.className='turn-translation';node.appendChild(translation)}
     translation.hidden=false;translation.textContent=SakiI18n.t('正在翻译…');button.disabled=true;
     const context=Array.from(transcriptEl.querySelectorAll('.turn')).filter(item=>item!==node).slice(-5).map(item=>item.querySelector('.turn-text')?.dataset.rawContent||'').filter(Boolean).join('\n');
-    const source=String(call.character?.language||'ja').toLowerCase();
+    const scope = call.group_id ? {group_id: call.group_id} : {char_id: call.char_id};
     try{
-      const response=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({text:turn.content,context,purpose:'read',char_id:call.char_id})});
+      const response=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({text:turn.content,context,purpose:'read',...scope})});
       const data=await response.json().catch(()=>({}));
       if(!response.ok||!data.result)throw new Error(data.error||'翻译失败');
       translation.textContent=data.result;translation.dataset.loaded='true';button.textContent=SakiI18n.t('收起');
@@ -320,10 +320,12 @@
   };
 
   async function sendGroupTurn(turn, controller) {
-    const response = await fetch(`/api/calls/${callId}/turn`, {
+    const endpoint = turn ? 'turn' : 'opening';
+    const response = await fetch(`/api/calls/${callId}/${endpoint}`, {
       method:'POST', headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},
-      body:JSON.stringify({text:turn.text, client_turn_id:turn.clientTurnId}), signal:controller.signal
+      body:JSON.stringify(turn ? {text:turn.text, client_turn_id:turn.clientTurnId} : {}), signal:controller.signal
     });
+    if (response.status === 204) return;
     if (!response.ok) {
       const error = await response.json();
       if (response.status === 409) pendingTurn = null;
@@ -343,7 +345,7 @@
         for (const line of lines) {
           const event = JSON.parse(line);
           if (event.error) { generationError = event.error; continue; }
-          if (event.turn.role === "user") continue;
+          if (!event.turn || event.turn.role === "user") continue;
           const speech = event.voice
             ? fetchSpeech({turn_id:event.turn.id}, controller.signal).catch(error => {
               if (!ending) liveTextEl.textContent = error.message;
@@ -401,11 +403,24 @@
 
   async function beginActive(openingTurn) {
     showActive();
-    if(openingTurn?.content){
+    if (call.group_id) {
+      busy = true;
+      const controller = new AbortController();
+      responseAbort = controller;
+      const timeout = setTimeout(() => controller.abort(), 90000);
+      statusEl.textContent = SakiI18n.t('对方正在回应…');
+      try { await sendGroupTurn(null, controller); }
+      catch(error) { if (!ending) liveTextEl.textContent = error.message; }
+      finally {
+        clearTimeout(timeout);
+        if (responseAbort === controller) responseAbort = null;
+        busy = false;
+      }
+    } else if(openingTurn?.content){
       addTurn(openingTurn);
       if(ttsEnabled){busy=true;statusEl.textContent=SakiI18n.t('对方正在说话…');try{const tone=openingTurn.tone?`[${openingTurn.tone}]\n`:'';await playSpeech(tone+openingTurn.content)}catch(e){liveTextEl.textContent=e.message}finally{busy=false}}
     }
-    if(!muted)startListening();
+    if(canListen())startListening();
   }
   async function decideOutgoing() {
     statusEl.textContent=SakiI18n.t('等待对方接听…');

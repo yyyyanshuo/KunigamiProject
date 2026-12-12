@@ -23,6 +23,7 @@ from services.voice_calls import (
     accept_call,
     append_turn,
     build_voice_call_tag,
+    claim_group_opening,
     create_call,
     end_call,
     expire_stale_active_calls,
@@ -345,30 +346,36 @@ def create_group_call(uid, group_id, *, initiator=None):
         uid, call_id=new_call_id(), char_id=initiator or "",
         initiator="assistant" if initiator else "user", group_id=group_id,
     )
+    try:
+        _, path = ensure_group_chat_storage(group_id, user_id=uid)
+        with sqlite3.connect(path) as db:
+            cursor = db.execute(
+                "INSERT INTO messages (role, content, timestamp) VALUES (?, ?, ?)",
+                (initiator or "user", build_voice_call_tag(call["call_id"]),
+                 beijing_now().strftime("%Y-%m-%d %H:%M:%S")),
+            )
+            call["anchor_message_id"] = cursor.lastrowid
+    except (OSError, sqlite3.Error):
+        end_call(uid, call["call_id"], reason="failed")
+        raise
     if initiator:
-        try:
-            _, path = ensure_group_chat_storage(group_id, user_id=uid)
-            with sqlite3.connect(path) as db:
-                cursor = db.execute(
-                    "INSERT INTO messages (role, content, timestamp) VALUES (?, ?, ?)",
-                    (initiator, build_voice_call_tag(call["call_id"]), beijing_now().strftime("%Y-%m-%d %H:%M:%S")),
-                )
-                call["anchor_message_id"] = cursor.lastrowid
-        except (OSError, sqlite3.Error):
-            end_call(uid, call["call_id"], reason="failed")
-            raise
         return call
     return accept_call(uid, call["call_id"])
 
 
-def _group_call_turn(uid, call, transcript, client_turn_id):
+def _group_call_turn(uid, call, transcript=None, client_turn_id=None):
     from blueprints.group import generate_group_replies
     call_id = call["call_id"]
-    try:
-        user_turn = append_turn(uid, call_id, role="user", content=transcript,
-                                client_turn_id=client_turn_id, require_new=True)
-    except (VoiceCallConflict, VoiceCallError) as exc:
-        return jsonify({"error": str(exc)}), 409
+    user_turn = None
+    if transcript is None:
+        if not claim_group_opening(uid, call_id):
+            return "", 204
+    else:
+        try:
+            user_turn = append_turn(uid, call_id, role="user", content=transcript,
+                                    client_turn_id=client_turn_id, require_new=True)
+        except (VoiceCallConflict, VoiceCallError) as exc:
+            return jsonify({"error": str(exc)}), 409
 
     def active():
         return (get_call(uid, call_id) or {}).get("status") == "active"
@@ -377,8 +384,15 @@ def _group_call_turn(uid, call, transcript, client_turn_id):
         return json.dumps(event, ensure_ascii=False) + "\n"
 
     def stream():
-        yield line(turn=user_turn)
-        replies = generate_group_replies(call["group_id"], {"message": transcript}, call_active=active)
+        if user_turn:
+            yield line(turn=user_turn)
+        else:
+            yield line(started=True)
+        replies = generate_group_replies(
+            call["group_id"], {"message": transcript or ""}, call_active=active,
+            call_id=call_id,
+            call_history=lambda: list_turns(uid, call_id)[-20:],
+        )
         try:
             while active():
                 reply = next(replies)
@@ -738,6 +752,22 @@ def complete_character_hangup(call_id):
     ended = end_call(uid, call_id, reason="character_hangup")
     _set_call_chat_mode(uid, call["char_id"], "online")
     return jsonify({"status": "success", "call": ended})
+
+
+@calls_bp.route("/api/calls/<call_id>/opening", methods=["POST"])
+def open_group_call(call_id):
+    invalid = _ajax_error()
+    if invalid:
+        return invalid
+    uid = _current_uid()
+    if not uid:
+        return jsonify({"error": "请先登录", "code": "auth_required"}), 401
+    call, error = _call_or_404(uid, call_id)
+    if error:
+        return error
+    if not call.get("group_id") or call["status"] != "active":
+        return jsonify({"error": "群通话未接通"}), 409
+    return _group_call_turn(uid, call)
 
 
 @calls_bp.route("/api/calls/<call_id>/turn", methods=["POST"])
