@@ -7,6 +7,7 @@ Uses the administrator key that stays on the user's computer, the same way
 as deploy/releases/*/deploy_release.py. The inventory is streamed over SSH
 stdin and runs as the service user (ubuntu); nothing is uploaded or written.
 """
+import platform
 import shutil
 import subprocess
 import sys
@@ -30,6 +31,9 @@ PYTHON = '/var/www/sakiglobal/venv/bin/python'
 def main(action):
     if action != 'inventory':
         raise SystemExit('usage: drive.py inventory')
+    # WSL kernels report "microsoft" in their release; Git Bash/MSYS cannot read /mnt/c paths.
+    if 'microsoft' not in platform.uname().release.lower() or not Path(KEY).is_file():
+        raise SystemExit(f'STOP: 需要在 WSL 中运行，并能读取 {KEY}（Windows 的 Git Bash/MSYS 不行）')
     with tempfile.TemporaryDirectory(prefix='saki-migration-') as directory:
         key = Path(directory) / 'identity'
         key.touch(mode=0o600)
