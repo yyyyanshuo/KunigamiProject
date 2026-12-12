@@ -54,9 +54,11 @@
 
 - 聊天多图处理中断时，显示失败序号、已处理张数和续传按钮。[变更记录](docs/changes/CHG-20261212-007-album-upload-resume.md)
 
-## [Unreleased] - 未发布
+## 2026-12-12 · 聊天多图复制
 
 - 修复聊天多图消息复制时丢失图片标记的问题，复制成功后按钮显示对勾。[变更记录](docs/changes/CHG-20261212-008-album-copy.md)
+
+## [Unreleased] - 未发布
 
 - 前端修改交付时须附实际页面截图，便于直接核对效果；仅调整开发流程，不涉及上线。[协作记录](docs/changes/CHG-20261211-007-frontend-screenshots.md)
 
