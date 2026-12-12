@@ -69,6 +69,7 @@ def test_call_model_defaults_to_gemini_25_pro(tmp_path, monkeypatch):
 
 def test_call_stt_token_uses_only_global_key(stt_client, monkeypatch):
     import blueprints.calls as calls
+    monkeypatch.setattr(calls, "conversation_keyterms", lambda scope, key: [scope, key])
 
     seen = {}
 
@@ -84,6 +85,7 @@ def test_call_stt_token_uses_only_global_key(stt_client, monkeypatch):
 
     assert response.status_code == 200
     assert response.get_json()["token"] == "single-use-token"
+    assert response.get_json()["keyterms"] == ["chat", "rin"]
     assert seen["key"] == "global-stt-key"
 
 
@@ -101,6 +103,7 @@ def test_call_batch_transcription_uses_global_key_without_saving_audio(
         return "这是整句话的最终识别"
 
     monkeypatch.setattr(calls, "transcribe_speech", fake_transcribe)
+    monkeypatch.setattr(calls, "conversation_keyterms", lambda scope, key: [scope, key])
     response = stt_client.post(
         f"/api/calls/{CALL_ID}/transcribe",
         data={"file": (io.BytesIO(b"recorded-audio"), filename, mimetype)},
@@ -116,6 +119,7 @@ def test_call_batch_transcription_uses_global_key_without_saving_audio(
     assert seen["filename"] == filename
     assert seen["content_type"] == mimetype
     assert seen["model_id"] == "scribe_v2"
+    assert seen["keyterms"] == ["chat", "rin"]
     assert seen["timeout"] == (5, 45)
 
 
