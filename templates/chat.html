@@ -711,6 +711,8 @@
     }
     .action-btn:hover { background-color: rgba(0,0,0,0.05); color: var(--primary-color); }
     .action-btn svg { width: 14px; height: 14px; fill: currentColor; }
+    .action-btn.copied > img { display: none; }
+    .action-btn.copied::after { content: '✓'; font-size: 14px; font-weight: bold; }
 
     .message-group.generation-error .bubble {
       color: #9a5b00;
@@ -4011,9 +4013,7 @@
   }
 
   function messageClipboardText(text) {
-    const plain = stripRubyTags(text);
-    if (KunigamiImageTags.findAll(plain).length < 2) return plain;
-    return splitForwardedChatlogSegments(stripImageTagsFromText(plain)).filter(Boolean).join(' / ');
+    return stripRubyTags(text);
   }
 
   function isSystemPromptMessage(text) {
