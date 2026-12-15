@@ -277,6 +277,7 @@ def test_catalogue_labels_translated_and_retired_models_not_added():
         assert all(strings[label].get(lang) for lang in ('zh-CN', 'en', 'ja'))
     assert 'grok-4-1-fast-reasoning' not in MODEL_CATALOG['xai']
     assert 'claude-opus-4-1-20250805' not in MODEL_CATALOG['anthropic']
+    assert 'gemini-4-argon' not in MODEL_CATALOG['gemini']
 
 
 @pytest.mark.parametrize('model', ['gpt-6-astra','gpt-6-sol','gpt-6-luna','gpt-5.4-mini','gpt-5.4-nano'])
@@ -295,13 +296,16 @@ def test_gemini_refresh_defaults_and_saved_choices(isolated):
     assert models['image'] in config['image_options']['gemini']
     catalogue = config['model_catalog']['gemini']
     assert catalogue['gemini-4-hydrogen']['group'] == 'Flash · 均衡'
-    for model in ('gemini-4-carbon', 'gemini-4-argon'):
-        assert catalogue[model]['group'] == 'Pro · 能力优先'
-        assert model in config['model_options']['gemini']
-    config['routes']['gemini']['models'].update(chat='gemini-2.5-pro', summary='gemini-2.5-flash', image='')
+    assert catalogue['gemini-4-carbon']['group'] == 'Pro · 能力优先'
+    assert 'gemini-4-carbon' in config['model_options']['gemini']
+    assert 'gemini-4-argon' not in catalogue
+    assert 'gemini-4-argon' not in config['model_options']['gemini']
+    config['routes']['gemini']['models'].update(chat='gemini-4-argon', call='gemini-2.5-pro', summary='gemini-2.5-flash', image='')
     settings.save_config(config, 1)
     saved = settings.public_config(1)
-    assert saved['routes']['gemini']['models']['chat'] == 'gemini-2.5-pro'
+    assert saved['routes']['gemini']['models']['chat'] == 'gemini-4-argon'
+    assert 'gemini-4-argon' in saved['model_options']['gemini']
+    assert saved['routes']['gemini']['models']['call'] == 'gemini-2.5-pro'
     assert saved['routes']['gemini']['models']['summary'] == 'gemini-2.5-flash'
     assert saved['routes']['gemini']['models']['image'] == ''
     assert saved['recommendations']['gemini']['image'] == 'gemini-nano-banana-2.1'

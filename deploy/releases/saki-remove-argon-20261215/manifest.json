@@ -1,0 +1,30 @@
+{
+  "core/model_catalog.py": {
+    "before": "9f89f4417cf84d035864f9433de8a9031753d323302e38d6a5e3857f5ac0fcea",
+    "after": "7881807cad77712012dbb83846cfd02dea4ba0618c15679ac2ca49699c304fa3"
+  },
+  "static/locales/ui.json": {
+    "before": "76851912749179a3b1967cddf45322ce338a0cdd61295d5b5327f285d3b8dc33",
+    "after": "394de15d9faed2a804992365220288deccc0a807ee12154c2c31fa32a7d9aae3"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "8e648bf14e99370ef86f8feb6afb8565b9835a7b6a32694fdcc40cc01f847726",
+    "after": "1a9ac552833ca5c891fe0d2af4ddb98b373a0f64f3eea81f0ddb097c705a8486"
+  },
+  "templates/guide/ja.html": {
+    "before": "b5bf7baba72355ae0438456136073d52cf985b69daf0ab323351fe68e717ab8b",
+    "after": "4225a1f4a06f702fbba5a0a6fe1081a020281467373212d90f1b026155f7a7bd"
+  },
+  "templates/guide/en.html": {
+    "before": "26928d3e03de8293afa7dc43982d316a427f1aa3618493e3ce96476c27e2d948",
+    "after": "a5082266f81f71ea921ad2e7908a8f66b2b69e4357699300e356d8916a360bc6"
+  },
+  "CHANGELOG.md": {
+    "before": "ccd5b8d414b2332ef93a6117d88ea17d3b93b5f3acc9d7452fde3624c238fb28",
+    "after": "1722edcd05d16779823c514e35f9d8a98248905a29eb104c1bb6d18c952353e8"
+  },
+  "docs/changes/CHG-20261215-009-remove-gemini-4-argon.md": {
+    "before": null,
+    "after": "14953a09a10ba6cff6bc3225ed9356ae14f71e003913e0e235dc89a17deb2e4c"
+  }
+}

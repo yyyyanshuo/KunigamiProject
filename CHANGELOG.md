@@ -1,5 +1,7 @@
 # 更新日志 (Changelog)
 
+- 2026-12-15 · [下线 Gemini 4 Argon 模型选项](docs/changes/CHG-20261215-009-remove-gemini-4-argon.md)
+
 - [修复聊天刷新误翻页](docs/changes/CHG-20261215-scroll.md)
 
 - [个人主页加载与主题显示](docs/changes/CHG-20261214-001-profile.md)

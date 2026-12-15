@@ -22,10 +22,11 @@ const base=process.env.SAKI_BROWSER_URL||'http://127.0.0.1:5098';
   assert.equal(await page.locator('#image-daily-limit').inputValue(),'10');
   assert.equal(await page.locator('#model-summary').inputValue(),'gemini-3-flash-preview');
   assert.equal(await page.locator('#model-image').inputValue(),'gemini-nano-banana-2.1');
-  for(const [model,tier] of [['gemini-4-hydrogen','Flash'],['gemini-4-carbon','Pro'],['gemini-4-argon','Pro']]){
+  for(const [model,tier] of [['gemini-4-hydrogen','Flash'],['gemini-4-carbon','Pro']]){
    const label=await page.locator('#model-chat option[value="'+model+'"]').evaluate(e=>e.parentElement.label);
    assert(label.startsWith(tier),label);
   }
+  assert.equal(await page.locator('#model-chat option[value="gemini-4-argon"]').count(),0);
   for(const lang of ['zh-CN','en','ja']){
    await context.request.post('/api/ui/language',{data:{user_language:lang}});await open();
    for(const name of ['gemini','openai','anthropic','xai','custom']){
