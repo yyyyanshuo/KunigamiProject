@@ -1,0 +1,58 @@
+{
+  "CHANGELOG.md": {
+    "before": "2963f4e9a8bdb080d9f0f59eec800da59ae80267dee1a6ad78e4fc8e4cefa7c8",
+    "after": "506fada45425b7f4730da35bb38b1774a6fec193a7d671075e52c2453e1b639d"
+  },
+  "agent-test/agent_universal.js": {
+    "before": "5557609380d7988d1a023be2403528fc12111f96df21b4a70f11daa550d35722",
+    "after": "35a770b235d8887c0f4746e7e56d72c928eb86c55f4597c24d80b5bba5ae7830"
+  },
+  "agent-test/shared_browser.js": {
+    "before": "29f95ff7ea4055052c6402003f63b70f8450e86fea230766e0e201f557dff339",
+    "after": "442bdf906a758167d4f03b6f22f001b16c223926112de79eeb99a4b1539711ed"
+  },
+  "blueprints/chat.py": {
+    "before": "157a0434c999fab0ea77900687c818fb544fcfa3f26afed47870f9fb8f353ba4",
+    "after": "01b51eead00229fcfbae6a5fbbc4671c873204c5a07853afc1b2dbc6fe5db3c2"
+  },
+  "run_agent.py": {
+    "before": "ae0bccc2d36d8d199669e5997e9100eedabd8b7197ff72413a10bd7604142c72",
+    "after": "58d9921a2db296613a0281aae815177c83639cd8474400f75e653f9ab6b80b85"
+  },
+  "static/shared-browser.css": {
+    "before": "787c9e504e7918660647a3a4c3e97149a1683fa7f1ccf3e63f1d9bf441d884b9",
+    "after": "8d12a28c198a7622c049ef4e0a1b3c7fb95b19c909ccd83fb70f36cc4a83971b"
+  },
+  "static/shared-browser.js": {
+    "before": "a74b4b7da684ad5ad8d1d27cf216700e408c4584cff3247dbad3f78230895840",
+    "after": "298cf048793bb2515710de4a074129043ed2f9cb72f978c53167b66b9099329e"
+  },
+  "templates/chat.html": {
+    "before": "759159d59100e7e6540d500b80ebfd81d2748c2eea1bd33abc5a584ed0a79c82",
+    "after": "6ca407b5ed3fb03b8bdb459f2aea351bcdb0b2cc8b66b6ecbfb8900bb3b15996"
+  },
+  "templates/guide/en.html": {
+    "before": "ff90773c2e359b7d759285a0cbfa3bd80a37dde30a4b45f278ad94b5b0ea47e5",
+    "after": "7c15559ceb2fb3540e9cbd00704ec10afcf6a9a02110b6b89f32eeccfa84e58f"
+  },
+  "templates/guide/ja.html": {
+    "before": "a87fbac22f52c56232d7c4eb20e84f32727c70cb4b5411c29ad5b2a6d41bea17",
+    "after": "e34a909b9d3b1c11edd1c1e32b4331e87d61684ad9aefacdf29bea43e5720359"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "c09f2ea2f6ed9b51d161cc22c1f0864057874a1dc5f16029e707db159d20b8c1",
+    "after": "6e8e091133f12eb6a10e3f30e7ce1870fba255a7da068cd1226e90d0234b4d63"
+  },
+  "services/browser_profile.py": {
+    "before": null,
+    "after": "6270d7b7b30d092e70e590ce186d15ce8745a44a2204cba3c7c29bbc97c1db2f"
+  },
+  "agent-test/browser_profile.js": {
+    "before": null,
+    "after": "15b26de0ce40b088540e3c3100433193c23e69c6a2ff22f40a77e9fddb1cd987"
+  },
+  "docs/changes/CHG-20261215-004-browser-profile.md": {
+    "before": null,
+    "after": "27ad26043e4174a9fbe4365bdd0a64bdbb0e372fc5436091f0faba489f46387d"
+  }
+}

@@ -132,17 +132,94 @@ assert c.post('/api/run_agent', json={'char_id':'../another', 'url':'https://exa
 assert c.post('/api/run_agent', json=[]).status_code in (400,404)
 chars = Path(DATA_ROOT)/'users/1/configs/characters.json'
 config=json.loads(chars.read_text()); config['saki_demo']['language']='Spanish'; atomic_json(chars, config)
+import os
+from cryptography.fernet import Fernet
+os.environ['CREDENTIAL_ENCRYPTION_KEYS']=Fernet.generate_key().decode()
 for locale in ('ja','en','zh-CN'):
     save_ui_language(1,locale)
+    guide=c.get('/guide')
+    title={'zh-CN':'和角色一起看网页','en':'Browse with a character','ja':'キャラクターと一緒にウェブを見る'}[locale]
+    assert guide.status_code==200 and title in guide.text and 'id="web-agent-vision"' in guide.text
+    assert {'zh-CN':'交还角色','en':'Hand back','ja':'操作を返す'}[locale] in guide.text
+    screen=c.get('/chat/saki_demo')
+    assert screen.status_code==200 and 'shared-browser.js' in screen.text and 'shared-browser.css' in screen.text
     with patch.object(chat,'LOCAL_TEST',False):
-        response=c.post('/api/run_agent', json={'user_id':1,'char_id':'saki_demo','url':'https://example.org'})
+        response=c.post('/api/run_agent', json={'vision':'demand','user_id':1,'char_id':'saki_demo','url':'https://example.org'})
     assert response.status_code == 202, response.json
     pending = read_json(root/'pending.json')
     assert pending['ui_language']==locale and pending['output_language']=='Spanish', pending.keys()
     assert pending['cookie'].startswith('saki_global_session=')
     with patch.object(chat,'LOCAL_TEST',False):
         assert c.post('/api/run_agent',json={'char_id':'saki_demo','url':'https://example.org'}).status_code==409
-    (root/'pending.json').unlink()
+    from core.web_agent import take_job
+    import base64, io
+    from PIL import Image
+    from services.model_provider import _gemini_parts
+    job = take_job(root)
+    assert job['vision'] == 'demand'
+    def profile(action,**kw):
+        return c.post('/api/agent/profile',json=dict(action=action,char_id='saki_demo',**kw))
+    token=dict(step_token=job['step_token'])
+    assert profile('load').status_code==403 and profile('clear').status_code==409
+    assert profile('history',user_id=2).status_code==403
+    assert profile('load',**token).json=={'state':None}
+    storage=dict(cookies=[dict(value='test-secret-cookie')],origins=[])
+    saved=profile('save',state=storage,url='https://example.org/a?token=123#private',title='Demo',**token)
+    assert saved.status_code==200, saved.json
+    assert profile('load',**token).json['state']==storage
+    assert profile('history').json['history'][0]['url']=='https://example.org/a'
+    folder=Path(chat.get_paths('saki_demo',user_id=1)[0]).parent
+    assert c.get('/char_backgrounds/saki_demo/.web-state.enc').status_code==404
+    assert b'test-secret-cookie' not in (folder/'.web-state.enc').read_bytes()
+    from services.browser_profile import BrowserProfile
+    for wrong in [(2,'saki_demo'),(1,'another')]:
+        try: BrowserProfile(folder,*wrong).load()
+        except ValueError: pass
+        else: raise AssertionError('profile isolation')
+    control = dict(job_id=job['id'],char_id='saki_demo',action='frame',revision=0)
+    assert c.post('/api/agent/browser',json=dict(control,user_id=2)).status_code == 403
+    assert c.post('/api/agent/browser',json=dict(control,job_id='other')).status_code == 409
+    statefile=Path(DATA_ROOT)/'users/1/agent_state.json'
+    atomic_json(statefile,dict(read_json(statefile),revision=0,status='active'))
+    assert c.post('/api/agent/browser',json=dict(control,action='evaluate')).status_code == 400
+    with patch('socket.socket') as sock:
+        channel = sock.return_value.__enter__.return_value
+        channel.makefile.return_value.__enter__.return_value.read.return_value=b'{"image":"synthetic"}'
+        frame=c.post('/api/agent/browser',json=control)
+        assert frame.json=={'image':'synthetic'} and 'no-store' in frame.headers['Cache-Control']
+        assert job['step_token'].encode() in channel.sendall.call_args.args[0]
+    endpoint = '/api/saki_demo/agent/step'
+    buf = io.BytesIO()
+    Image.new('RGB',(16,16),'red').save(buf,'JPEG')
+    image = base64.b64encode(buf.getvalue()).decode()
+    payload = dict(message='[WEB_CRUISE:test]secretDOM[/WEB_CRUISE]', screenshot=image)
+    assert c.post(endpoint,json=payload).status_code == 403
+    payload['step_token'] = job['step_token']
+    atomic_json(statefile,dict(read_json(statefile),status='manual'))
+    with patch.object(chat,'call_gemini',side_effect=AssertionError('private observation')):
+        assert c.post(endpoint,json=payload).json=={'full_reply':'[WAIT]'}
+    atomic_json(statefile,dict(read_json(statefile),status='active'))
+    with sqlite3.connect(chat.get_paths('saki_demo',user_id=1)[0]) as conn:
+        conn.execute("INSERT INTO messages (role,content,timestamp) VALUES ('user',?,datetime('now'))",
+                     ('[WEB_CRUISE:old]oldSnapshot[/WEB_CRUISE]',))
+    with patch.object(chat,'get_model_config',return_value=('relay','mock')), patch.object(chat,'call_openrouter',return_value='hello [CLICK_REF:btn-1]') as client:
+        response = c.post(endpoint,json=payload)
+        assert response.status_code == 200, response.json
+        assert response.json['full_reply'].endswith('[CLICK_REF:btn-1]')
+        sent = client.call_args.args[0]
+        assert 'secretDOM' not in str(sent[:-1]) and 'oldSnapshot' not in str(sent)
+        assert _gemini_parts(sent[-1]['content'])[1]['inlineData']['data'] == image
+    with sqlite3.connect(chat.get_paths('saki_demo',user_id=1)[0]) as conn:
+        rows = conn.execute('select content from messages').fetchall()
+        assert rows[-1][0]=='hello' and 'secretDOM' not in str(rows) and image not in str(rows)
+    with patch.object(chat,'get_model_config',return_value=('relay','mock')), patch.object(chat,'call_openrouter',return_value='[STICKER]official:dog:wave.gif/[ASK:Continue?]'):
+        assert c.post(endpoint,json=payload).status_code==200
+    with sqlite3.connect(chat.get_paths('saki_demo',user_id=1)[0]) as conn:
+        msg=conn.execute('SELECT content FROM messages ORDER BY id DESC LIMIT 1').fetchone()[0]
+        assert '[STICKER]official:dog:wave.gif' in msg and '[ASK:Continue?]' in msg
+    (root/'active.json').unlink()
+    assert profile('save',**token).status_code==403
+    assert profile('clear').status_code==200 and profile('history').json['history']==[]
 atomic_json(root/'heartbeat.json', {'updated':0})
 state=c.get('/api/agent/state').json
 assert state['running'] is False and state['status']=='interrupted',state
@@ -195,3 +272,27 @@ def test_live_proxy_forwards_public_http_and_tunnels_without_interception():
     assert b'GET /read?a=1 HTTP/1.1' in captured[0]
     assert b'Host: public.example' in captured[0]
     assert b'forged.example' not in captured[0] and b'do-not-forward' not in captured[0]
+
+
+def test_rejected_frame_retries_once_without_image():
+    from services.web_observation import observe, conversation_text
+    from PIL import Image
+    import io, base64
+    buf = io.BytesIO()
+    Image.new('RGB',(16,16),'blue').save(buf,'JPEG')
+    data = dict(message='page', screenshot=base64.b64encode(buf.getvalue()).decode())
+    calls = []
+    def send(messages):
+        calls.append(messages[-1]['content'])
+        return SimpleNamespace(status_code=415) if len(calls)==1 else 'ok'
+    assert observe([{}],data,'always','mock',send) == ('ok',True)
+    assert len(calls)==2 and isinstance(calls[0],list) and isinstance(calls[1],str)
+    assert conversation_text('Look! [SCREENSHOT]') == 'Look!'
+    assert conversation_text('[ASK:Continue?]') == '[ASK:Continue?]'
+    assert conversation_text('[表情]开心/[STICKER]official:dog:wave.gif/[BACK]') == '[STICKER]开心/[STICKER]official:dog:wave.gif'
+    assert conversation_text('[TRANSFER:100]/[TYPE:x|private]') == ''
+    assert conversation_text('[TYPE:field|private]') == ''
+    for mode,model in [('text','mock'),('always','deepseek-chat')]:
+        calls.clear()
+        observe([{}],data,mode,model,send)
+        assert len(calls)==1 and isinstance(calls[0],str)

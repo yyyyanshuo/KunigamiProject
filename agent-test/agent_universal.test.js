@@ -164,7 +164,7 @@ test('snapshot exposes stable references and enabled state', async () => {
             global.document = {
                 body: { innerText: '中国\n开始答题' },
                 querySelectorAll(selector) {
-                    if (selector === 'input, textarea') return [];
+                    if (selector.startsWith('input, textarea')) return [];
                     return [china, start];
                 }
             };
@@ -183,9 +183,9 @@ test('snapshot exposes stable references and enabled state', async () => {
 
     const snapshot = await captureSnapshot(page);
 
-    assert.match(snapshot.buttons, /ref="btn-0" enabled=true/);
-    assert.match(snapshot.buttons, /建议指令:\[CLICK_REF:btn-0\]/);
-    assert.match(snapshot.buttons, /ref="btn-1" enabled=false/);
+    assert.match(snapshot.buttons, /btn-0 🇨🇳 中国/);
+    assert.doesNotMatch(snapshot.buttons, /CLICK_REF/);
+    assert.match(snapshot.buttons, /btn-1 开始答题 enabled=false/);
     assert.equal(
         china.getAttribute('data-kunigami-agent-ref'),
         'btn-0'
@@ -274,4 +274,35 @@ test('failed internal HTTP requests stop instead of being interpreted as model o
     global.fetch = async () => ({ok: false, status: 401, async json(){throw new Error('must not decode');}});
     try { await assert.rejects(chatViaCharApi({url:'https://example.org',text:'page'},'hero',1,'session=synthetic'), /Chat request failed/); }
     finally {global.fetch=original;}
+});
+
+
+test('bounded action history drops input values and stale page details', () => {
+    const {rememberAction, hasWebCommands} = require('./agent_universal');
+    const session = {history:[],mode:'demand'};
+    for (let i=0;i<20;i++) rememberAction(session,{command:'[CLICK_REF:btn-1]',success:true},{labels:{'btn-1':'item'+i}});
+    const result = rememberAction(session,{command:'[TYPE:field|private]',success:true},{});
+    assert.equal(session.history.length,6);
+    const prompt = buildPrompt({url:'https://example.org',text:'current'},result,'en','en',session);
+    assert.match(prompt,/item19/);
+    assert.doesNotMatch(prompt,/private|item12|btn-1/);
+    assert.equal(prompt.match(/\[WEB_SNAPSHOT\]/g).length,1);
+    assert.ok(hasWebCommands('[SCREENSHOT]'));
+    assert.match(prompt,/\[SCREENSHOT\]/);
+});
+
+test('screenshot failures, unsafe pages, navigation and oversized frames fail closed', async () => {
+    const {captureVisualSnapshot} = require('./agent_universal');
+    let count=0;
+    const page={url:()=> 'https://example.org/', locator:()=>({evaluateAll:()=>page.evaluate()}), evaluate:async()=>null,
+        screenshot:async()=>{ count++; return Buffer.alloc(512001); }};
+    assert.equal(await captureVisualSnapshot(page,{}),undefined);
+    assert.equal(count,0);
+    page.evaluate=async()=>({count:0,masked:[]});
+    assert.equal(await captureVisualSnapshot(page,{}),undefined);
+    assert.equal(count,2);
+    page.screenshot=async()=>{throw Error('timeout')};
+    assert.equal(await captureVisualSnapshot(page,{}),undefined);
+    page.screenshot=async()=>{page.url=()=> 'https://example.org/login';return Buffer.from('unsafe')};
+    assert.equal(await captureVisualSnapshot(page,{}),undefined);
 });

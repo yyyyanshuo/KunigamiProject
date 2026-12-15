@@ -1,0 +1,58 @@
+{
+  "agent-test/agent_prompts.js": {
+    "before": "bc9f8809afa1dc408f5a1dfed296155bfd34c57f98afc28cb74ae0705ef1e107",
+    "after": "1ba621a19f4fb9d59e4c8562eb2bf7686c8a0851781ae43dc5d61df4978b91fe"
+  },
+  "agent-test/agent_universal.js": {
+    "before": "ff4e6f92ea63f7579c9dec831c0bd8818e5000c18a540e279ec5ab6b775e1710",
+    "after": "6e1ea576a272630f44a182f2847e001077405de7aba8218b5cafd0a45e548fb0"
+  },
+  "blueprints/chat.py": {
+    "before": "431d5685c09011e0f945d22540b6ecfe9fb1d28f8024ae05469d882a3b693bc6",
+    "after": "157a0434c999fab0ea77900687c818fb544fcfa3f26afed47870f9fb8f353ba4"
+  },
+  "core/web_agent.py": {
+    "before": "27c30398549540b6f657286d7b29c4211853ad72eb7230e7cd69b8c8142f93ed",
+    "after": "e63f8a19607940acd993819d7614226133702376459b6e8fb794d01575dfe49c"
+  },
+  "services/web_observation.py": {
+    "before": "a916a21928be9e786c1056c1c78340111e754111d77d8e03278c953ed7893e56",
+    "after": "af038e4a68e0902204c2e9e66518e0f99337646c162bf96d4d6cb4d6a8165861"
+  },
+  "templates/chat.html": {
+    "before": "3a67360ec3670f066732e6d54a76f9cab460433a0bc0f595f9158b095706275e",
+    "after": "76848a64c580afecbce1d6e58567cfdbb25797b57c8971290056857f1683b477"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "e7abe4e0cae1a1395832ee518ac293ee3a24c9014153a62dc115f6c3b24a4d73",
+    "after": "10dc3bcb7674f361d6279a5a3ce33c65b9b4aba5a9da7271cd5cc6ca171efe67"
+  },
+  "templates/guide/ja.html": {
+    "before": "454d9a61a996d36170f1e7d8169ab2542e5d09abc39af3866c93a77be90c3c5d",
+    "after": "ed6f70902fa79aa875792f6317cf4b14014fe909d620694b04d2b8c46ae156e1"
+  },
+  "templates/guide/en.html": {
+    "before": "0ef73b279ed5057754a3d8e723da5fb2113cbe17ecf5978079e8418ab009bcb5",
+    "after": "ef03b4634ea7328202441a9b62bca0124de73d59d208778e01999ce891692117"
+  },
+  "CHANGELOG.md": {
+    "before": "2f313bde13ed2da0e35bef109deecd25fd0b06ce275a6d3dad2ea3143de8ce5c",
+    "after": "bcff7686c9af6471a896dac87d908f3571aa957bce7a28e0df35b81d75feedf8"
+  },
+  "agent-test/shared_browser.js": {
+    "before": null,
+    "after": "16b5652bfa8d3b018fdbcab09b2426365e136bbd1b5d9991c3d0c7888fc47ee0"
+  },
+  "static/shared-browser.css": {
+    "before": null,
+    "after": "787c9e504e7918660647a3a4c3e97149a1683fa7f1ccf3e63f1d9bf441d884b9"
+  },
+  "static/shared-browser.js": {
+    "before": null,
+    "after": "a74b4b7da684ad5ad8d1d27cf216700e408c4584cff3247dbad3f78230895840"
+  },
+  "docs/changes/CHG-20261215-002-shared-browser.md": {
+    "before": null,
+    "after": "fccbcdfb4398fec716bd7fbf5ae33d93d5d70a0d59d657aca15ad5207cb7cc21"
+  }
+}

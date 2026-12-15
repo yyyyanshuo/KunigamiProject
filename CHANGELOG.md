@@ -1,5 +1,17 @@
 # 更新日志 (Changelog)
 
+- 2026-12-15 · [接管后立即打开文字输入](docs/changes/CHG-20261215-006-manual-field.md)
+
+- 2026-12-15 · [网页私密接管和交还摘要](docs/changes/CHG-20261215-005-private-takeover.md)
+
+- 2026-12-15 · [角色浏览器存档、预览缩放与暂停提示](docs/changes/CHG-20261215-004-browser-profile.md)
+
+- 2026-12-15 · [普通网页输入框显示草稿，敏感字段单独遮挡](docs/changes/CHG-20261215-003-browser-field-visibility.md)
+
+- 2026-12-15 · [一起浏览、接管操作与表情和提问修复](docs/changes/CHG-20261215-002-shared-browser.md)
+
+- 2026-12-15 · [网页浏览支持按需和全程截图，修复 WebGL 画面空白并减少重复网页上下文](docs/changes/CHG-20261215-001-web-agent-vision.md)
+
 本项目的所有重要变更都将记录在此文件中。
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)，

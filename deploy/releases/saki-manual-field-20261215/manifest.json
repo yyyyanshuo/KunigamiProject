@@ -1,0 +1,34 @@
+{
+  "CHANGELOG.md": {
+    "before": "e1e31bfb01399b4c3f3221dc134dc0641bc7b812ef8cb5e246ef9efa1ae27995",
+    "after": "f12d209bb08349d3d61083bdcb3df0f2caed92907d3f138cfe9cb64101aec25d"
+  },
+  "agent-test/private_takeover.js": {
+    "before": "5dac21e0128b0a748018eb116ed9a1a9b0f7f18f41ef6e5365e2338ec6224ff2",
+    "after": "fe0480cf893eebc6122e40cea4bf9b3e192fab463b6f6b02ab1b8715201b5789"
+  },
+  "agent-test/shared_browser.js": {
+    "before": "fdbcf9f5d638e2995838e5ae8b888bb4cfba13ff28161062154803a43b8f2a7d",
+    "after": "ee6e4010aa77027f44dfae8528a5393dda55f16a8deeb45f5bad7e39698612c7"
+  },
+  "static/shared-browser.js": {
+    "before": "a996395c6c91fc741baf42c06a329083ce99bb455c0255a7c08c685ee8362989",
+    "after": "416fdedd47289b8f4b1fb6a1e160f9a83d4ef21ed63b9023517a6e0454f26470"
+  },
+  "templates/guide/en.html": {
+    "before": "6dfdd190654d33fe3d7c991a23b0d170430490cbc81dcf2f09d2a385b7d6d6da",
+    "after": "be7c65a5bc6068b2f004ae4a3532bdb371ef82e172a243081efe3ab3b1af2c1a"
+  },
+  "templates/guide/ja.html": {
+    "before": "b7c7da333d4295b95f11c088c8880fee0a990b15344440cfa32045188d28c02f",
+    "after": "718d4b26fc3cefbf02c250987f95e4b431cf73ffeb8504cde96873c1bf152882"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "8c752597e7cb292c33f4f8028d517bad7ba3e6651b114c5493fbd9ec532976e5",
+    "after": "acc072746607cf0a12fda7077603cbbf357ae2e0d490fc64dfb26d6dfc7516ce"
+  },
+  "docs/changes/CHG-20261215-006-manual-field.md": {
+    "before": null,
+    "after": "186aa7c51dabbddb1da6bf19ec6885f8de1cd310bebb4df036601b50d95ccbef"
+  }
+}

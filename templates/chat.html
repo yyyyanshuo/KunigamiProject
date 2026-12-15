@@ -17,6 +17,8 @@
   <script src="/static/image-composer.js?v=20261212-3"></script>
   <script src="/static/more-panel-layout.js?v=20261119-1"></script>
   <script src="/static/transfer-composer.js?v=20261120-1"></script>
+  <link rel="stylesheet" href="/static/shared-browser.css">
+  <script src="/static/shared-browser.js"></script>
   <script src="/static/safe-chat-renderer.js?v=20261016"></script>
   <script src="/static/ai-disclosure.js"></script>
   <script defer src="/static/voice-call-incoming.js"></script>
@@ -2275,6 +2277,7 @@
   <button type="button" id="returnToLatestBtn" onclick="returnToLatestMessages()">返回最新消息</button>
 </div>
 
+<section id="sharedBrowser" hidden></section>
 <!-- 【新增】加载更多历史记录的按钮 -->
 <div id="load-more-container" style="text-align: center; padding: 10px; display: none;">
   <button id="loadMoreBtn">加載更早的記錄</button>
@@ -2957,6 +2960,8 @@
     let agentIsWaiting = false;
     let agentQuestion = '';
     let agentPollTimer = null;
+    let browserPanel = null;
+    let agentPollVersion = 0;
 
     function hasWebCommands(text) {
       return /\[(CLICK|TYPE|GOTO):.+?\]/i.test(text) || /\[BACK\]/i.test(text) || /\[FINISH\]/i.test(text);
@@ -6506,6 +6511,7 @@
                 renderSystemMessage(SakiI18n.t('已发送停止请求。'));
                 agentIsRunning = false;
                 agentIsWaiting = false;
+                browserPanel?.update(null);
                 if (agentPollTimer) { clearInterval(agentPollTimer); agentPollTimer = null; }
                 updateAgentUI();
             } catch (e) {
@@ -8098,6 +8104,8 @@
             if (idx < bubbles.length - 1) contentText += " / ";
           });
         }
+        contentText = extractCruiseFromContent(contentText).cleanText.trim();
+        if (!contentText) return;
         contentText = formatMusicRecord(stripRubyTags(contentText), exportLyrics);
 
         // 时间
@@ -8837,11 +8845,8 @@
         openStickerPanel();
       }
       if (action === 'cruise') {
-        const url = prompt(SakiI18n.t("请输入要让 AI 查看的网址 (包含 http/https):"), "https://www.google.com");
-        if (url && url.startsWith('http')) {
-          closeAllPanels();
-          triggerAgent(url);
-        }
+        closeAllPanels();
+        window.SakiBrowserLibrary(charId,triggerAgent);
       }
     };
 
@@ -9295,14 +9300,72 @@
   }
 
   // --- 【新增】触发AI Agent执行任务 ---
+  function chooseAgentVision(url) {
+    const labels = {
+      'zh-CN':['浏览网页','文本模式','按需视觉','全程视觉','普通输入框的草稿也会发给聊天模型。视觉模式还会发送截图，可能增加费用。登录时请先点「我来操作」。接管输入经过花期服务器，交还后角色可见网页内容。网站状态和最近访问记录按角色加密保存，可在「＋ → 网站」清除。','取消','开始浏览'],
+      ja:['ウェブ閲覧','テキストのみ','必要なときに画像を取得','毎回画像を取得','通常の入力欄の下書きもチャットモデルに送られます。画像を送るモードでは追加料金がかかる場合があります。ログインは「自分で操作」から。入力は花期のサーバーを経由し、操作を返すとページがキャラクターに見えます。サイトの状態と履歴はキャラクター別に暗号化して保存され、「＋」から削除できます。','キャンセル','閲覧を開始'],
+      en:['Browse website','Text only','Images on demand','Image at every step','Drafts in ordinary fields are shared with the chat model. Visual modes also send screenshots and may cost extra. Take over before signing in. Input passes through Saki’s server. The character sees the page after handoff. Site data and history are encrypted per character. Clear them under + → Website.','Cancel','Start browsing']
+    }[document.documentElement.lang] || null;
+    const t = labels || ['Browse website','Text','On demand','Every step','Images are sent to the model and may cost extra.','Cancel','Start'];
+    const key = 'saki.agent.vision.'+currentUserId;
+    const dialog = document.createElement('dialog');
+    dialog.style.cssText = 'max-width:min(380px,90vw);box-sizing:border-box;border:0;border-radius:18px;padding:24px;box-shadow:0 14px 60px #0003;overflow-wrap:anywhere';
+    const form = document.createElement('form');
+    form.method = 'dialog';
+    const title = document.createElement('strong');
+    title.textContent = t[0];
+    const info = document.createElement('p');
+    info.textContent = SakiI18n.ui`让当前角色浏览此网页吗？网页内容和你的相关聊天上下文会发送给当前选择的聊天模型。\n${url}`;
+    form.append(title,info);
+    let mode = 'text';
+    try { mode = localStorage.getItem(key) || mode; } catch {}
+    const modes = ['text','demand','always'];
+    modes.forEach((value,i) => {
+      const label = document.createElement('label');
+      label.style.cssText = 'display:block;padding:9px 0;cursor:pointer';
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'vision';
+      input.value = value;
+      input.checked = value === (modes.includes(mode) ? mode : 'text');
+      label.append(input,' '+t[i+1]);
+      form.append(label);
+    });
+    const note = document.createElement('p');
+    note.style.fontSize = '0.9em';
+    note.textContent = t[4];
+    form.append(note);
+    for (const i of [5,6]) {
+      const button = document.createElement('button');
+      button.textContent = t[i];
+      button.value = i === 6 ? 'start' : 'cancel';
+      button.style.cssText = 'padding:10px 16px;border:0;border-radius:12px;margin-right:8px;cursor:pointer';
+      if (i === 6) button.style.cssText += 'background:#495aa5;color:white';
+      form.append(button);
+    }
+    dialog.append(form);
+    document.body.append(dialog);
+    return new Promise(resolve => {
+      dialog.onclose = () => {
+        const value = dialog.returnValue === 'start' ? form.elements.vision.value : null;
+        dialog.remove();
+        if (value) { try { localStorage.setItem(key,value); } catch {} }
+        resolve(value);
+      };
+      dialog.showModal();
+    });
+  }
+
   async function triggerAgent(url) {
-    if (confirm(SakiI18n.ui`让当前角色浏览此网页吗？网页内容和你的相关聊天上下文会发送给当前选择的聊天模型。\n${url}`)) {
+    const vision = await chooseAgentVision(url);
+    if (vision) {
       try {
         const response = await fetch('/api/run_agent', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             url: url,
+            vision,
             char_id: charId,
             user_id: currentUserId
           })
@@ -9341,9 +9404,11 @@
 
   // --- 【Agent】轮询状态 ---
   async function checkAgentState() {
+    const version = ++agentPollVersion;
     try {
       const res = await fetch(`/api/agent/state?user_id=${currentUserId}`);
       const state = await res.json();
+      if (version !== agentPollVersion || !res.ok) return;
       const wasRunning = agentIsRunning;
       agentIsRunning = state.running === true && state.char_id === charId;
       agentIsWaiting = agentIsRunning && state.status === 'waiting_for_user';
@@ -9351,6 +9416,11 @@
         renderSystemMessage(SakiI18n.t(state.status === 'timeout' ? '网页浏览已达到时间上限，请重新发起。' : '网页浏览已中断，请重新发起。'));
       }
       agentQuestion = state.question || '';
+      if (agentIsRunning && !browserPanel && window.SakiSharedBrowser) {
+        browserPanel = window.SakiSharedBrowser(document.getElementById('sharedBrowser'),
+          charId, checkAgentState, stopAgent);
+      }
+      browserPanel?.update(agentIsRunning ? state : null);
       updateAgentUI();
       if (!agentIsRunning) {
         if (agentPollTimer) { clearInterval(agentPollTimer); agentPollTimer = null; }
@@ -9362,18 +9432,20 @@
 
   function startAgentPolling() {
     if (agentPollTimer) clearInterval(agentPollTimer);
-    agentPollTimer = setInterval(checkAgentState, 3000);
+    agentPollTimer = setInterval(checkAgentState, 1200);
     checkAgentState();
   }
 
   function updateAgentUI() {
+    const panelVisible = document.getElementById('sharedBrowser')?.hidden === false;
     const stopBtn = document.getElementById('stopAgentBtn');
     if (stopBtn) {
-      stopBtn.style.display = agentIsRunning ? 'inline-block' : 'none';
+      stopBtn.style.display = agentIsRunning && !panelVisible ? 'inline-block' : 'none';
     }
     const input = document.getElementById('messageInput');
     if (input && agentIsRunning) {
-      input.placeholder = agentIsWaiting ? SakiI18n.t('回复 Agent 的提问…') : SakiI18n.t('Agent 运行中，输入 [STOP] 可停止…');
+      input.placeholder = agentIsWaiting && agentQuestion ? SakiI18n.t('回复 Agent 的提问…') :
+        SakiI18n.t(panelVisible ? '输入消息…' : 'Agent 运行中，输入 [STOP] 可停止…');
     } else if (input) {
       input.placeholder = SakiI18n.t('输入消息…');
     }

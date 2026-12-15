@@ -1,0 +1,1 @@
+2026-12-15 已发布到 hellosaki.com。13 个文件哈希核验通过，Web 和 Agent 服务 active。公网三语指南与预览脚本通过。生产 Chromium 使用合成网页验证登录预览、输入令牌、摘要脱敏、人设原文选择、回显拦截与交还。未使用真实第三方账号。备份 /var/backups/sakiglobal/saki-private-takeover-20261215-085621

@@ -243,6 +243,7 @@ def call_openrouter(
     user_id=None,
     max_tokens=4096,
     temperature=1,
+    *, image_fallback=False,
 ):
     # Compatibility entry points share routing for all newly configured providers.
     from core.model_settings import load_config, model_settings_lock
@@ -254,7 +255,8 @@ def call_openrouter(
     if route not in ('gemini', 'relay'):
         from services.model_provider import call_provider
         return call_provider(messages, char_id=char_id, model_name=model_name,
-                             user_id=user_id, max_tokens=max_tokens, temperature=temperature)
+                             user_id=user_id, max_tokens=max_tokens, temperature=temperature,
+                             image_fallback=image_fallback)
     if LOCAL_TEST:
         return "【本地模拟回复 MOCK】已收到消息；未调用真实模型。"
     user_agents = [
@@ -442,6 +444,7 @@ def call_gemini(
     max_tokens=4096,
     *,
     service_key=False,
+    image_fallback=False,
 ):
     # Compatibility entry points share routing for all newly configured providers.
     from core.model_settings import load_config
@@ -449,7 +452,8 @@ def call_gemini(
     if not service_key and route not in ('gemini', 'relay'):
         from services.model_provider import call_provider
         return call_provider(messages, char_id=char_id, model_name=model_name,
-                             user_id=user_id, max_tokens=max_tokens, temperature=temperature)
+                             user_id=user_id, max_tokens=max_tokens, temperature=temperature,
+                             image_fallback=image_fallback)
     if LOCAL_TEST:
         return "【本地模拟回复 MOCK】已收到消息；未调用真实模型。"
     base_url = (os.getenv("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com")
@@ -470,7 +474,8 @@ def call_gemini(
             system_parts.append(msg['content'])
         else:
             role = 'model' if msg['role'] == 'assistant' else 'user'
-            gemini_contents.append({"role": role, "parts": [{"text": msg['content']}]})
+            from services.model_provider import _gemini_parts
+            gemini_contents.append({"role": role, "parts": _gemini_parts(msg['content'])})
 
     system_instruction = None
     if system_parts:
@@ -547,6 +552,8 @@ def call_gemini(
             if context_error:
                 return context_error
 
+            if image_fallback and r.status_code in (400, 413, 415, 422):
+                return ai_error_text("", code="image_rejected", provider="gemini", status_code=r.status_code)
             if r.status_code in GEMINI_FATAL_CODES:
                 mark_api_fatal_error("gemini", r.status_code)
                 if _uid:

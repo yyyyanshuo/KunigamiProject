@@ -147,7 +147,7 @@ def _image_bytes(encoded):
     return data
 
 
-def call_provider(messages, char_id='unknown', model_name='', user_id=None, max_tokens=4096, temperature=1, *, diagnostics=None):
+def call_provider(messages, char_id='unknown', model_name='', user_id=None, max_tokens=4096, temperature=1, *, diagnostics=None, image_fallback=False):
     from services.ai_client import AIResponseText, ai_error_text, context_limit_error
     if LOCAL_TEST:
         return AIResponseText('【本地模拟回复 MOCK】已收到消息；未调用真实模型。')
@@ -177,6 +177,8 @@ def call_provider(messages, char_id='unknown', model_name='', user_id=None, max_
                     context_error = context_limit_error(response.status_code, body, route)
                     if context_error:
                         return context_error
+                if image_fallback and response.status_code in (400, 413, 415, 422):
+                    return ai_error_text('', code='image_rejected', provider=route, status_code=response.status_code)
                 if response.status_code in (400, 401, 402, 403):
                     mark_api_fatal_error(route, response.status_code)
                     if uid:

@@ -1,0 +1,54 @@
+{
+  "CHANGELOG.md": {
+    "before": "506fada45425b7f4730da35bb38b1774a6fec193a7d671075e52c2453e1b639d",
+    "after": "e1e31bfb01399b4c3f3221dc134dc0641bc7b812ef8cb5e246ef9efa1ae27995"
+  },
+  "agent-test/agent_universal.js": {
+    "before": "35a770b235d8887c0f4746e7e56d72c928eb86c55f4597c24d80b5bba5ae7830",
+    "after": "81405d1020a0b004d3babbad903760a21397d14f097b326432d5e4807c01c1e2"
+  },
+  "agent-test/shared_browser.js": {
+    "before": "442bdf906a758167d4f03b6f22f001b16c223926112de79eeb99a4b1539711ed",
+    "after": "fdbcf9f5d638e2995838e5ae8b888bb4cfba13ff28161062154803a43b8f2a7d"
+  },
+  "blueprints/chat.py": {
+    "before": "01b51eead00229fcfbae6a5fbbc4671c873204c5a07853afc1b2dbc6fe5db3c2",
+    "after": "4d2d1069ab6a070209679cd8a92cabcbe23a119c88a8d75bf1c050f1aed028df"
+  },
+  "agent-test/browser_profile.js": {
+    "before": "15b26de0ce40b088540e3c3100433193c23e69c6a2ff22f40a77e9fddb1cd987",
+    "after": "2c460c439fed0bd42a0517963f345820f3556a3b47e1bec55fa8624e1966d2a2"
+  },
+  "static/shared-browser.css": {
+    "before": "8d12a28c198a7622c049ef4e0a1b3c7fb95b19c909ccd83fb70f36cc4a83971b",
+    "after": "6bb3fc298d92eda2af1e0fe2d5d863fe75046146d5555a26bc9ed69254ff0882"
+  },
+  "static/shared-browser.js": {
+    "before": "298cf048793bb2515710de4a074129043ed2f9cb72f978c53167b66b9099329e",
+    "after": "a996395c6c91fc741baf42c06a329083ce99bb455c0255a7c08c685ee8362989"
+  },
+  "templates/chat.html": {
+    "before": "6ca407b5ed3fb03b8bdb459f2aea351bcdb0b2cc8b66b6ecbfb8900bb3b15996",
+    "after": "027875eb8a9ee556656af62a3fd0f187bc7fa2170b8c3db757af74340c6abb7b"
+  },
+  "templates/guide/en.html": {
+    "before": "7c15559ceb2fb3540e9cbd00704ec10afcf6a9a02110b6b89f32eeccfa84e58f",
+    "after": "6dfdd190654d33fe3d7c991a23b0d170430490cbc81dcf2f09d2a385b7d6d6da"
+  },
+  "templates/guide/ja.html": {
+    "before": "e34a909b9d3b1c11edd1c1e32b4331e87d61684ad9aefacdf29bea43e5720359",
+    "after": "b7c7da333d4295b95f11c088c8880fee0a990b15344440cfa32045188d28c02f"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "6e8e091133f12eb6a10e3f30e7ce1870fba255a7da068cd1226e90d0234b4d63",
+    "after": "8c752597e7cb292c33f4f8028d517bad7ba3e6651b114c5493fbd9ec532976e5"
+  },
+  "agent-test/private_takeover.js": {
+    "before": null,
+    "after": "5dac21e0128b0a748018eb116ed9a1a9b0f7f18f41ef6e5365e2338ec6224ff2"
+  },
+  "docs/changes/CHG-20261215-005-private-takeover.md": {
+    "before": null,
+    "after": "b145a83bd8bfc9a070a7122347f4f4f23e65248f023fbc954d034d53ae83d3f4"
+  }
+}

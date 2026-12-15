@@ -84,6 +84,13 @@ def execute_job(node, data_root, root, job, stop):
                 stop.wait(1)
             else:
                 status = 'completed' if process.returncode == 0 else 'error'
+            # Give Node a chance to checkpoint while Chromium is still alive.
+            if process.poll() is None and job.get('task') == 'browse':
+                process.terminate()
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    pass
             terminate(process)
     finally:
         if process:

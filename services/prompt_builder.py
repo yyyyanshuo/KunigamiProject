@@ -974,12 +974,12 @@ def extract_recent_messages_with_labels(
         if exclude_bedtime_diaries:
             cursor.execute(
                 "SELECT role, content, timestamp FROM messages "
-                "WHERE content NOT LIKE ? ORDER BY id DESC LIMIT ?",
+                "WHERE content NOT LIKE '[WEB_CRUISE:%[/WEB_CRUISE]' AND content NOT LIKE ? ORDER BY id DESC LIMIT ?",
                 ("%[THOUGHTS]%", limit),
             )
         else:
             cursor.execute(
-                "SELECT role, content, timestamp FROM messages ORDER BY id DESC LIMIT ?",
+                "SELECT role, content, timestamp FROM messages WHERE content NOT LIKE '[WEB_CRUISE:%[/WEB_CRUISE]' ORDER BY id DESC LIMIT ?",
                 (limit,),
             )
         rows = cursor.fetchall()
@@ -1714,6 +1714,7 @@ def build_messages_for_chat_v2(char_id, user_input, recent_messages=None, user_i
     normalized_recent = [
         music_share_for_ai(voice_call_for_ai(user_id, voice_message_for_ai(item)))
         for item in (recent_messages or [])
+        if not str(item).startswith("[WEB_CRUISE:")
     ]
     system_prompt = build_system_prompt_v2(
         char_id,

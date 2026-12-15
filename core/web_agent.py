@@ -76,7 +76,7 @@ def validate_url(value):
 
 
 def enqueue(data_root, *, user_id, char_id, url, cookie, ui_language, output_language,
-            task='browse'):
+            task='browse', vision='text'):
     uid = int(user_id)
     if task == 'extract_lyrics':
         # 系统后台任务：不带用户浏览器会话，也不需要角色上下文。
@@ -92,7 +92,9 @@ def enqueue(data_root, *, user_id, char_id, url, cookie, ui_language, output_lan
             raise AgentUnavailable()
         if (root / 'pending.json').exists() or (root / 'active.json').exists():
             raise AgentBusy()
-        job = {'id': uuid.uuid4().hex, 'created': time.time(), 'user_id': uid,
+        if vision not in ('text', 'demand', 'always'):
+            raise ValueError('invalid_mode')
+        job = {'vision': vision, 'id': uuid.uuid4().hex, 'created': time.time(), 'user_id': uid,
                'char_id': char_id, 'url': url, 'cookie': cookie,
                'ui_language': ui_language, 'output_language': output_language,
                'task': task if task == 'extract_lyrics' else 'browse'}
@@ -123,7 +125,9 @@ def take_job(root):
         if not job:
             path.unlink(missing_ok=True)
             return None
-        atomic_json(Path(root) / 'active.json', {key: job[key] for key in ('id', 'user_id', 'char_id')})
+        job['step_token'] = uuid.uuid4().hex
+        atomic_json(Path(root) / 'active.json', {key: job.get(key) for key in
+                    ('id', 'user_id', 'char_id', 'step_token', 'vision', 'task')})
         path.unlink()
         return job
 
@@ -140,6 +144,8 @@ def finish_job(data_root, root, job, status='stopped'):
                     'question': '', 'last_activity': time.time(),
                 })
                 (folder / 'agent_input.json').unlink(missing_ok=True)
+        if re.fullmatch('[a-f0-9]{32}', str(job.get('id'))):
+            (Path(root) / (job['id'] + '.sock')).unlink(missing_ok=True)
         (Path(root) / 'active.json').unlink(missing_ok=True)
 
 def discard_account_jobs(data_root, uid):
