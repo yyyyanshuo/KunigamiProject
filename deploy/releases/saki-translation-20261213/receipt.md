@@ -1,0 +1,1 @@
+聊天翻译按钮修复，线上哈希、三服务、三语指南及登录页验收通过。Chrome 隔离测试四种语言配置及慢资料返回，未用真实账户。备份 /var/backups/sakiglobal/saki-translation-20261213。

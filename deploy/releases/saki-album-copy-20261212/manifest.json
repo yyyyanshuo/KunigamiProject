@@ -1,0 +1,26 @@
+{
+  "templates/chat.html": {
+    "before": "ae1f67aa72f9ef7f355e067ac3d936e28bf449b009abc184b54ac600b99ef74d",
+    "after": "5dc7a8d6f78dc1d956a178b69b081210cc3bc4e17bc45dbb8d4e08cbd0030802"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "2ba1c53e03ba8d9db45b13e1f69967e8aa7cf69cc141799178fdb6676d0cd290",
+    "after": "8f3ebfbf75361c7c6016affd0332f70b2477ef2dfce149d792dfb7bbad306ed1"
+  },
+  "templates/guide/ja.html": {
+    "before": "fcff2377bac70618fc0fd5f4ebdd9ebef22a56623aecabe437c6d512bbaab502",
+    "after": "9a4da58e194f6865a1973a82d1df92f54cc68d9094ae1f48b77ebcb8c0f015df"
+  },
+  "templates/guide/en.html": {
+    "before": "34bcfe4d5256707f6885d63167f9f71d194e619d44caa93e288c0aca60cca2d9",
+    "after": "9a45410dc05d48604be4adc009ee9cc8c1d3e252631d60220df939279b41d913"
+  },
+  "CHANGELOG.md": {
+    "before": "74ed259faf08a1cc2cbe50d5185c62386943b52f237ac85dcc129cccd175810b",
+    "after": "e33e53d7bced4cbac4d35212c4f4ae99bae324d3d19883b0b3b35cb6cc91435c"
+  },
+  "docs/changes/CHG-20261212-008-album-copy.md": {
+    "before": null,
+    "after": "cab01ae9f69c1d192487d4b282fefbb92bf27142584eef90c9935b20c0d8ea04"
+  }
+}

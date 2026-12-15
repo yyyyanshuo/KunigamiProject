@@ -35,6 +35,9 @@ BLUEPRINT_ROUTES = {
         "/api/<char_id>/history",
         "/api/<char_id>/chat",
         "/api/<char_id>/chat_v2",
+        "/api/<char_id>/agent/step",
+        "/api/agent/browser",
+        "/api/agent/profile",
         "/api/<char_id>/regenerate",
         "/api/<char_id>/messages/<int:msg_id>",
         "/api/<char_id>/chat_background",
@@ -280,7 +283,7 @@ class TestRouteRegistration:
 
     def test_total_route_count(self):
         count = sum(1 for _ in self.app.url_map.iter_rules())
-        assert count == 260, f"Expected 260 routes, got {count}"
+        assert count == 263, f"Expected 263 routes, got {count}"
 
 
 class TestRouteEndpoints:

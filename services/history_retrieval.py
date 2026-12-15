@@ -135,7 +135,7 @@ def history_windows(db_path, zone, query):
         connection.execute("BEGIN")
         rows = connection.execute(
             "SELECT id, role, content, timestamp FROM messages "
-            "WHERE role IN ('user', 'assistant') AND content <> '' ORDER BY id"
+            "WHERE role IN ('user', 'assistant') AND content <> '' AND content NOT LIKE '[WEB_CRUISE:%[/WEB_CRUISE]' ORDER BY id"
         ).fetchall()
         recent = {row[0] for row in connection.execute("SELECT id FROM messages ORDER BY id DESC LIMIT 20")}
 

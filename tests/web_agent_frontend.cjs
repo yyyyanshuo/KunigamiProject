@@ -24,7 +24,7 @@ test('browsing rows hide runtime instructions for all prompt languages and retai
 });
 
 test('new confirmation is translated for three interfaces', () => {
-    const match=source.match(/confirm\(SakiI18n.ui`(让当前角色浏览[\s\S]*?)`\)/);
+    const match=source.match(/info.textContent = SakiI18n.ui`(让当前角色浏览[\s\S]*?)`/);
     assert.ok(match);
     const key=match[1].replace(/\$\{url\}/g,'{0}').replace(/\\n/g,'\n');
     for(const lang of ['ja','en','zh-CN']) assert.ok(catalog[key][lang].includes('{0}'));
@@ -34,7 +34,7 @@ test('start only succeeds on acknowledged HTTP response', async () => {
     const start=source.indexOf('  async function triggerAgent');
     const end=source.indexOf('  // --- 【Agent】停止函数',start);
     const alerts=[];
-    const context={confirm:()=>true,alert:m=>alerts.push(m), charId:'hero',currentUserId:1,
+    const context={chooseAgentVision:async()=>"demand",alert:m=>alerts.push(m), charId:'hero',currentUserId:1,
         SakiI18n:{ui:()=>'',t:s=>s},console,
         updateAgentUI(){throw new Error('must not mark a failed start as running')},startAgentPolling(){},
         fetch:async()=>({ok:false,json:async()=>({status:'error',error:'busy'})})};

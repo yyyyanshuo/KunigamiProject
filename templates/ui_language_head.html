@@ -1,5 +1,8 @@
 <meta name="apple-mobile-web-app-title" content="{{ saki_brand }}">
-<script>window.SakiUICatalog = {{ ui_catalog | tojson }};</script>
+<link rel="preload" as="script" href="/static/ui-language.js">
+<link rel="preload" as="script" href="/static/privacy-session.js">
+<link rel="preload" as="script" href="/static/message-tags.js">
+<script src="{{ ui_catalog_url }}"></script>
 <script src="/static/ui-language.js"></script>
 <script>window.SakiPrivacyUser = {{ session.get("user_id") | tojson }};</script>
 <script src="/static/privacy-session.js"></script>

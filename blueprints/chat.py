@@ -1809,6 +1809,8 @@ def save_chat_background(char_id):
 @chat_bp.route("/char_backgrounds/<char_id>/<filename>")
 def serve_char_background(char_id, filename):
     """提供聊天背景图，重定向到 COS"""
+    if filename.lower().startswith('.web-'):
+        return '', 404
     user_id = get_current_user_id()
     bucket = None if LOCAL_TEST else os.getenv('COS_BUCKET')
     region = os.getenv('COS_REGION')
@@ -1970,6 +1972,11 @@ def get_prompts_data(char_id):
             data[key] = None if key in {"short", "medium", "long"} else "（文件不存在或为空）"
         return jsonify(data)
 
+    view = request.args.get("view")
+    if view == "day":
+        files = {"short": files["short"]}
+    elif view == "medium":
+        files = {"medium": files["medium"]}
     # 3. 读取文件
     for key, filename in files.items():
         content = "（文件不存在或为空）"
@@ -1988,6 +1995,15 @@ def get_prompts_data(char_id):
                     data[key] = load_json_object(os.path.join(prompts_dir, filename))
             except (MemoryStoreError, OSError, TypeError, ValueError):
                 data[key] = None
+            if isinstance(data[key], dict):
+                if key == "short" and view in ("recent", "day"):
+                    today = memory_now().date()
+                    days = {request.args.get("date")} if view == "day" else {
+                        today.isoformat(), (today - timedelta(days=1)).isoformat(), max(data[key], default="")
+                    }
+                    data[key] = {day: data[key][day] for day in days if day in data[key]}
+                elif key == "medium" and view == "recent":
+                    data[key] = {day: data[key][day] for day in sorted(data[key])[-7:]}
             continue
 
         if found_path:
@@ -2818,7 +2834,13 @@ def delete_character_api(char_id):
     if not os.path.exists(config_file):
         return jsonify({"error": "Config not found"}), 404
 
+    from core.web_agent import runtime_root, slot_lock
+    from services.browser_profile import current_job
     with character_state_lock(config_file):
+        root = runtime_root(DATA_ROOT)
+        with slot_lock(root):
+            if current_job(root, user_id, char_id):
+                return jsonify(error='请先结束当前角色的网页浏览。'), 409
         return _delete_character_locked(char_id, user_id, config_file)
 
 
@@ -3106,9 +3128,12 @@ def run_web_agent():
     cookie_name = current_app.config.get('SESSION_COOKIE_NAME', 'session')
     cookie_value = request.cookies.get(cookie_name, '')
     try:
-        enqueue(DATA_ROOT, user_id=uid, char_id=data['char_id'], url=data.get('url'),
-                cookie=f'{cookie_name}={cookie_value}' if cookie_value else '',
-                ui_language=user_language(uid), output_language=character_language(data['char_id'], uid))
+        with character_state_lock(_get_characters_config_file(user_id=uid)):
+            _agent_owner(data, require_character=True)
+            enqueue(DATA_ROOT, user_id=uid, char_id=data['char_id'], url=data.get('url'),
+                    cookie=f'{cookie_name}={cookie_value}' if cookie_value else '',
+                    ui_language=user_language(uid), output_language=character_language(data['char_id'], uid),
+                    vision=data.get('vision', 'text'))
     except AgentBusy:
         return jsonify(error='网页浏览服务正在忙，请稍后再试。'), 409
     except AgentUnavailable:
@@ -3116,6 +3141,61 @@ def run_web_agent():
     except ValueError:
         return jsonify(error='请输入公开的 HTTP 或 HTTPS 网页地址。'), 400
     return jsonify(status='sent_to_background'), 202
+
+
+@chat_bp.route('/api/<char_id>/agent/step', methods=['POST'])
+def agent_step(char_id):
+    import secrets
+    from core.web_agent import read_json
+    from services.web_observation import conversation_text, observe
+
+    uid = _agent_owner({'char_id': char_id}, require_character=True)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get('message'), str) or len(data['message']) > 24000:
+        return jsonify(error='invalid_observation'), 400
+
+    def authorized():
+        job = read_json(os.path.join(DATA_ROOT, '.agent-runtime', 'active.json'))
+        token = data.get('step_token')
+        if (job.get('task') == 'browse' and job.get('user_id') == uid
+                and job.get('char_id') == char_id and isinstance(token, str)
+                and token.isascii() and token and secrets.compare_digest(token, job.get('step_token') or '')
+                and _live_agent_state(uid).get('running')
+                and read_json(_get_agent_input_path(uid)).get('command') != 'stop'):
+            return job
+
+    job = authorized()
+    if not job:
+        return jsonify(error='inactive_job'), 403
+    live = _live_agent_state(uid)
+    if live.get('status') == 'manual' or data.get('revision', 0) != live.get('revision', 0):
+        return jsonify(full_reply='[WAIT]')
+    db_path, _ = get_paths(char_id, user_id=uid)
+    with sqlite3.connect(db_path) as conn:
+        rows = conn.execute("SELECT content FROM messages WHERE content NOT LIKE "
+                            "'[WEB_CRUISE:%[/WEB_CRUISE]' ORDER BY id DESC LIMIT 21").fetchall()
+    recent = [row[0] for row in reversed(rows)]
+    messages = build_messages_for_chat_v2(char_id, '', recent_messages=recent, user_id=uid)
+    route, model = get_model_config('chat', user_id=uid)
+    client = call_openrouter if route == 'relay' else call_gemini
+
+    def send(payload):
+        return client(payload, char_id=char_id, model_name=model, user_id=uid,
+                      image_fallback=isinstance(payload[-1]['content'], list))
+
+    reply, disabled = observe(messages, data, job.get('vision', 'text'), model, send)
+    error = _circuit_breaker_json_response(model=model) or _ai_error_json_response(reply, model=model)
+    if error:
+        return error
+    if not authorized():
+        return jsonify(error='inactive_job'), 409
+    if data.get('revision', 0) != _live_agent_state(uid).get('revision', 0):
+        return jsonify(full_reply='[WAIT]')
+    prose = conversation_text(reply)
+    if prose:
+        from app import _sticker_content_from_ai
+        _agent_insert_message(uid, char_id, 'assistant', _sticker_content_from_ai(prose))
+    return jsonify(full_reply=reply, text_only=disabled)
 
 
 @chat_bp.route('/api/agent/chat', methods=['POST'])
@@ -3143,6 +3223,96 @@ def agent_notify_user():
     return jsonify(status='ok', id=_agent_insert_message(uid, data['char_id'], 'assistant', content))
 
 
+@chat_bp.route('/api/agent/profile', methods=['POST'])
+def agent_browser_profile():
+    import secrets
+    from cryptography.fernet import InvalidToken
+    from core.credentials import CredentialConfigurationError
+    from core.web_agent import runtime_root, slot_lock
+    from services.browser_profile import BrowserProfile, current_job
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error='invalid'), 400
+    uid = _agent_owner(data, require_character=True)
+    char_id, action = data['char_id'], data.get('action')
+    directory = os.path.dirname(get_paths(char_id, user_id=uid)[0])
+    profile = BrowserProfile(directory, uid, char_id)
+    root = runtime_root(DATA_ROOT)
+    with slot_lock(root):
+        job = current_job(root, uid, char_id)
+        if action in ('load','save'):
+            token = data.get('step_token')
+            if (not job or not job.get('step_token') or not isinstance(token, str)
+                    or not token.isascii() or not secrets.compare_digest(token, job['step_token'])):
+                return jsonify(error='forbidden'), 403
+        try:
+            if action == 'history':
+                response = jsonify(history=profile.history(), busy=bool(job))
+            elif action == 'clear':
+                if job:
+                    return jsonify(error='busy'), 409
+                profile.clear()
+                response = jsonify(status='ok')
+            elif action == 'load':
+                response = jsonify(state=profile.load())
+            elif action == 'save':
+                profile.save(data)
+                response = jsonify(status='ok')
+            else:
+                return jsonify(error='invalid'), 400
+        except (InvalidToken, CredentialConfigurationError, ValueError, OSError, KeyError):
+            return jsonify(error='profile_unavailable'), 503
+    response.headers['Cache-Control'] = 'private, no-store'
+    return response
+
+
+@chat_bp.route('/api/agent/browser', methods=['POST'])
+def agent_browser():
+    import socket
+    from core.web_agent import read_json
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error='invalid'), 400
+    uid = _agent_owner(data, require_character=True)
+    root = os.path.join(DATA_ROOT, '.agent-runtime')
+    job = read_json(os.path.join(root, 'active.json'))
+    state = _live_agent_state(uid)
+    if (job.get('task') != 'browse' or job.get('user_id') != uid
+            or data['char_id'] != job.get('char_id') or not state.get('running')
+            or state.get('char_id') != data['char_id'] or state.get('job_id') != job.get('id')
+            or data.get('job_id') != job.get('id') or not job.get('step_token')
+            or not re.fullmatch('[a-f0-9]{32}', str(job.get('id')))
+            or type(data.get('revision')) is not int or data['revision'] != state.get('revision')):
+        return jsonify(error='stale'), 409
+    if data.get('action') not in ('pause','take','resume','frame','click','scroll','fill','back','answer','field','review'):
+        return jsonify(error='invalid'), 400
+    command = {k: data[k] for k in ('action','revision','frame','x','y','dy','text','accept','choices','id') if k in data}
+    wire = json.dumps(dict(command, token=job['step_token'])).encode() + b'\n'
+    if len(wire) > 18000:
+        return jsonify(error='invalid'), 400
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as channel:
+            channel.settimeout(7)
+            channel.connect(os.path.join(root, job['id'] + '.sock'))
+            channel.sendall(wire)
+            with channel.makefile('rb') as stream:
+                result = json.loads(stream.read(700000))
+        if data['action'] == 'answer' and result.get('status') == 'active':
+            from core.localization import user_language
+            replies = {
+                'zh-CN': ('拒绝刚才询问的操作，请不要执行。', '允许刚才询问的操作，仅一次。'),
+                'ja': ('今の操作を拒否します。実行しないでください。', '今の操作を一度だけ許可します。'),
+                'en': ('I decline. Do not perform that action.', 'Allow the requested action once.'),
+            }
+            _agent_insert_message(uid, data['char_id'], 'user',
+                                  replies.get(user_language(uid), replies['en'])[int(data['accept'])])
+        response = jsonify(result)
+        response.headers['Cache-Control'] = 'private, no-store'
+        return response
+    except (OSError, ValueError):
+        return jsonify(error='unavailable'), 503
+
+
 @chat_bp.route('/api/agent/reply', methods=['POST'])
 def agent_reply():
     from core.web_agent import atomic_json
@@ -3151,6 +3321,9 @@ def agent_reply():
     state = _live_agent_state(uid)
     if not state.get('running') or state.get('char_id') != data['char_id']:
         return jsonify(error='网页浏览已结束，请重新发起。'), 409
+    if 'revision' in data and (data['revision'] != state.get('revision') or data.get('job_id') != state.get('job_id')
+                               or state.get('status') != 'waiting_for_user'):
+        return jsonify(error='stale'), 409
     message = data.get('message', '')
     if not isinstance(message, str) or not message.strip() or len(message) > 20000:
         return jsonify(error='请求无效，请检查输入后重试。'), 400
@@ -3184,7 +3357,9 @@ def agent_web_action():
 
 @chat_bp.route('/api/agent/state', methods=['GET'])
 def agent_state():
-    return jsonify(_live_agent_state(_agent_owner(request.args)))
+    response = jsonify(_live_agent_state(_agent_owner(request.args)))
+    response.headers['Cache-Control'] = 'private, no-store'
+    return response
 
 
 @chat_bp.route("/api/<char_id>/relationship_prompt", methods=["POST"])

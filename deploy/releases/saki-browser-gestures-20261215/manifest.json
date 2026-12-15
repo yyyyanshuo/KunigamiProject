@@ -1,0 +1,34 @@
+{
+  "CHANGELOG.md": {
+    "before": "f12d209bb08349d3d61083bdcb3df0f2caed92907d3f138cfe9cb64101aec25d",
+    "after": "b595f9e09524abab7eff7fc12101ce1d285068a4243a182c7f3144ec5b5145f2"
+  },
+  "static/shared-browser.css": {
+    "before": "6bb3fc298d92eda2af1e0fe2d5d863fe75046146d5555a26bc9ed69254ff0882",
+    "after": "9d954f7d215473ad190f2a7dea7182a15f17a771767d945590284aff45fd939d"
+  },
+  "agent-test/shared_browser.js": {
+    "before": "ee6e4010aa77027f44dfae8528a5393dda55f16a8deeb45f5bad7e39698612c7",
+    "after": "bfbfb48efd394bfcf1204ba7997bd782f112a23b4aee3c36e0811b7cbae053aa"
+  },
+  "static/shared-browser.js": {
+    "before": "416fdedd47289b8f4b1fb6a1e160f9a83d4ef21ed63b9023517a6e0454f26470",
+    "after": "a581c316d6709765a2cd26edddccb4c91d85a5080f5f472ffb3a5e3b70877b39"
+  },
+  "templates/guide/en.html": {
+    "before": "be7c65a5bc6068b2f004ae4a3532bdb371ef82e172a243081efe3ab3b1af2c1a",
+    "after": "105bb5fb95436520c61c4d20c04738e41e9d8d5e38c6ddf77706b4e92c437cb6"
+  },
+  "templates/guide/ja.html": {
+    "before": "718d4b26fc3cefbf02c250987f95e4b431cf73ffeb8504cde96873c1bf152882",
+    "after": "f9351996eb42c0af87ac3dca0698dcea58015faf1978bd3579e35f2844b4351c"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "acc072746607cf0a12fda7077603cbbf357ae2e0d490fc64dfb26d6dfc7516ce",
+    "after": "78c8393851a4a7028b5208c1967f6c656eaaf62f37900807e43dcf62ee1e9adb"
+  },
+  "docs/changes/CHG-20261215-007-browser-gestures.md": {
+    "before": null,
+    "after": "a9aabf8ad7a95a7c840dc50143f8a1f3e394294e17880143c804e2dc66def917"
+  }
+}

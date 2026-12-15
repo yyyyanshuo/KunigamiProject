@@ -1,0 +1,47 @@
+<script>
+(() => {
+  const owner = String(window.SakiPrivacyUser || '');
+  const prefix = 'saki:preview:';
+  const scope = prefix + JSON.stringify([owner, {{ session.get('auth_version') | tojson }}, document.documentElement.lang, window.SakiFuriganaEnabled]) + ':';
+  const enabled = !!owner && !{{ (session.get('impersonator_user_id') is not none) | tojson }};
+  function active() {
+    try { return enabled && localStorage.getItem('saki-cache-owner') === owner; }
+    catch { return false; }
+  }
+  function drop(key) {
+    try { sessionStorage.removeItem(scope + key); } catch {}
+  }
+  function read(key) {
+    if (!active()) return;
+    try {
+      const entry = JSON.parse(sessionStorage.getItem(scope + key));
+      if (entry && Date.now() - entry.time < 15 * 60000) return entry.value;
+    } catch {}
+    drop(key);
+  }
+  function write(key, value) {
+    if (!active()) return;
+    try {
+      const raw = JSON.stringify({time:Date.now(), value});
+      drop(key);
+      if (raw.length > 300000) return;
+      let budget = 1200000 - raw.length;
+      const keys = Object.keys(sessionStorage).filter(k => k.startsWith(prefix));
+      const items = keys.map(k => [k, sessionStorage.getItem(k)]);
+      items.sort((a,b) => JSON.parse(b[1]).time - JSON.parse(a[1]).time);
+      for (const [k,v] of items) {
+        if (!k.startsWith(scope) || Date.now()-JSON.parse(v).time >= 900000 || v.length > budget) sessionStorage.removeItem(k);
+        else budget -= v.length;
+      }
+      sessionStorage.setItem(scope + key, raw);
+    } catch {}
+  }
+  window.SakiPreview = {read,write,drop,active};
+  window.addEventListener('pageshow', e => {
+    if (e.persisted && enabled && !active()) {
+      document.documentElement.hidden = true;
+      location.reload();
+    }
+  });
+})();
+</script>

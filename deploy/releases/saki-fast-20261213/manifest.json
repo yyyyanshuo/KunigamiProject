@@ -1,0 +1,46 @@
+{
+  "templates/chat.html": [
+    "5dc7a8d6f78dc1d956a178b69b081210cc3bc4e17bc45dbb8d4e08cbd0030802",
+    "486e9f56bc2a1d776a0684a80012e7fb32057cce0b34abfe19f25df739ab288d"
+  ],
+  "templates/map.html": [
+    "73b8bdb898dcb3d992d3541dce7e17eb089ba5219ff4df80ea73fb953bdfafb3",
+    "68e1148e60569333bc53b468e938c31a86bd420351d5d8d9804985137f11f713"
+  ],
+  "templates/group_memory.html": [
+    "9bc8b0cd423b82503281d3150b70fc8490ac5f6931c4ad05bfcd3df246819781",
+    "38c126c4f289c819da4d445fd5603d7bc05a84425312a2c4cda364fc0405ca41"
+  ],
+  "templates/memory.html": [
+    "f023e491a7ff9fe036f6b6b51faae743363d9002f167efe3839b9a53c2e822a5",
+    "7fccbc457706be3e5e2c1a4d83179bd5896c7a0ee52de69bd35561483bb996b9"
+  ],
+  "templates/contacts.html": [
+    "2e2c921884d4376771b6d3cf9c60082f319ed62dda53f7683344ce50d40bcf97",
+    "3f5fe96e8f32d4bac43c18c149f3a81c5488c01f6453d538dd583a0e25594711"
+  ],
+  "blueprints/chat.py": [
+    "a8f5ab6e38acfd02f18fd482e1bcc04a63fdf5943655dbcb655de58ddd89553d",
+    "c9c4dc498b5c089d85354afc3d54f39bce632fe6fc5ec8a871be2f36e403fb49"
+  ],
+  "templates/guide/en.html": [
+    "37ef4e24320cebae36438f20b48ef6be65140b37d09938dff7aa8dabe571c219",
+    "42dc8bb4f6d9d80b1e9116d6355bbd8ed2c63eec2aba8d70c4f63e0749321ec2"
+  ],
+  "templates/guide/ja.html": [
+    "0516b8f644a7ff1979b927d7f5d637b1fc198b49282cfcc9ce2076e1a0240134",
+    "f355aa678df41ce08d1f9f2b872c90e8c1e8b12ff37fe1268dd6ed37f0332b3a"
+  ],
+  "templates/guide/zh-CN.html": [
+    "65b38ff587e01304a2c0716f7d6dd36295f01a1489e5194173cfc272b015dcec",
+    "ee3823164530c692462d3e3b0a0f1a9d541f2729c807c41334aa4d0d5f21164d"
+  ],
+  "CHANGELOG.md": [
+    "dad0f451bf779eeebbab4edda00d7f80bea9775ab46819be740d9adfa6e30fc5",
+    "dfd771bf64798234946347b60bbf14c303a7ff2e9fa90592c242f248480b4c70"
+  ],
+  "docs/changes/CHG-20261213-002-fast.md": [
+    null,
+    "6e416a46a672e7b4c458ff11bd66429642868f73baaa5fec56fba0adce955b3d"
+  ]
+}

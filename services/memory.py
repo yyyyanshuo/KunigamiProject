@@ -819,7 +819,7 @@ def update_short_memory_for_date(
             with sqlite3.connect(db_path) as conn:
                 rows = conn.execute(
                     "SELECT id, timestamp, role, content FROM messages "
-                    "WHERE timestamp >= ? AND timestamp < ? AND id > ? "
+                    "WHERE content NOT LIKE '[WEB_CRUISE:%[/WEB_CRUISE]' AND timestamp >= ? AND timestamp < ? AND id > ? "
                     "ORDER BY id ASC",
                     (start_time, end_time, 0 if force_reset else stored_last_id),
                 ).fetchall()

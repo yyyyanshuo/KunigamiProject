@@ -1,5 +1,35 @@
 # 更新日志 (Changelog)
 
+- [修复聊天刷新误翻页](docs/changes/CHG-20261215-scroll.md)
+
+- [个人主页加载与主题显示](docs/changes/CHG-20261214-001-profile.md)
+
+- [修复聊天翻译按钮](docs/changes/CHG-20261213-005-translation.md)
+
+- 2026-12-13 [公共资源缓存与主题提速](docs/changes/CHG-20261213-004-assets.md)
+
+- 2026-12-13 [联系人和聊天预览](docs/changes/CHG-20261213-003-preview.md)
+
+- 2026-12-13 [聊天、记忆、地图与返回提速](docs/changes/CHG-20261213-002-fast.md)
+
+- 2026-12-13 [记忆和人设优先加载，移除主题遮罩](docs/changes/CHG-20261213-001-memory-loading.md)
+
+- 2026-12-15 · [个人主页姓名显示与交还时局部遮挡](docs/changes/CHG-20261215-008-field-handoff.md)
+
+- 2026-12-15 · [预览跟手缩放、双指平移与点按修复](docs/changes/CHG-20261215-007-browser-gestures.md)
+
+- 2026-12-15 · [接管后立即打开文字输入](docs/changes/CHG-20261215-006-manual-field.md)
+
+- 2026-12-15 · [网页私密接管和交还摘要](docs/changes/CHG-20261215-005-private-takeover.md)
+
+- 2026-12-15 · [角色浏览器存档、预览缩放与暂停提示](docs/changes/CHG-20261215-004-browser-profile.md)
+
+- 2026-12-15 · [普通网页输入框显示草稿，敏感字段单独遮挡](docs/changes/CHG-20261215-003-browser-field-visibility.md)
+
+- 2026-12-15 · [一起浏览、接管操作与表情和提问修复](docs/changes/CHG-20261215-002-shared-browser.md)
+
+- 2026-12-15 · [网页浏览支持按需和全程截图，修复 WebGL 画面空白并减少重复网页上下文](docs/changes/CHG-20261215-001-web-agent-vision.md)
+
 本项目的所有重要变更都将记录在此文件中。
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)，
@@ -54,9 +84,15 @@
 
 - 聊天多图处理中断时，显示失败序号、已处理张数和续传按钮。[变更记录](docs/changes/CHG-20261212-007-album-upload-resume.md)
 
+## 2026-12-12 · 聊天多图复制
+
+- 修复聊天多图消息复制时丢失图片标记的问题，复制成功后按钮显示对勾。[变更记录](docs/changes/CHG-20261212-008-album-copy.md)
+
 ## [Unreleased] - 未发布
 
 - 运维：把一位用户的旧站账号迁到新站（进行中：盘点已完成，暂存与正式提交工具已就绪，尚未执行）；站内功能不变。[记录](docs/changes/CHG-20261212-009-user-migration-262.md)
+
+- 前端修改交付时须附实际页面截图，便于直接核对效果；仅调整开发流程，不涉及上线。[协作记录](docs/changes/CHG-20261211-007-frontend-screenshots.md)
 
 - 群聊主动消息改按每位成员自己的群内发言时间判断，由满足条件的成员发起话题，从未发言的成员按长期沉默处理；群聊设置新增独立可折叠的两档主动消息频率，折叠行保持自身高度并带频率图标。[记录](docs/changes/CHG-20261210-005-group-active-per-member.md)
 

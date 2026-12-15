@@ -1,0 +1,122 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {chromium}=require('../agent-test/node_modules/playwright');
+const {inspectPage,captureVisualSnapshot,captureSnapshot}=require('../agent-test/agent_universal');
+const {buildPrompt}=require('../agent-test/agent_prompts');
+const {sharedBrowser}=require('../agent-test/shared_browser');
+
+(async()=>{
+ const browser=await chromium.launch();
+ try{
+  const page=await browser.newPage({viewport:{width:1280,height:800}});
+  await page.route('**/*',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:
+   '<input type=email><input type=password><input autocomplete=one-time-code><button onclick="document.body.innerHTML=\'Home\'">登录</button>'}));
+  await page.goto('https://example.test/login');
+  let state,publicFrames=0;
+  const states=[];
+  const control=sharedBrowser(page,s=>{states.push(s);state=s},async()=>{
+   publicFrames++;
+   return captureVisualSnapshot(page,await captureSnapshot(page),true);
+  },inspectPage);
+  control.setProgress('thinking');
+  const send=(action,extra={})=>control.request({action,revision:state.revision,...extra});
+  assert.equal((await send('frame')).error,'unavailable');
+  await send('take');
+  async function frame(){
+   await page.waitForTimeout(320);
+   const result=await send('frame');
+   assert.ok(result.image);
+   return result.frame;
+  }
+  async function fill(selector,text,kind){
+   await page.locator(selector).focus();
+   const field=await send('field',{frame:await frame()});
+   assert.equal(field.kind,kind);
+   assert.equal(field.origin,new URL(page.url()).origin);
+   assert.equal((await send('fill',{id:field.id,text})).status,'manual');
+   assert.equal((await send('fill',{id:field.id,text})).error,'field');
+  }
+  const obsolete=await frame();
+  await page.evaluate(()=>document.body.style.background='pink');
+  const first=await frame();
+  assert.notEqual(first,obsolete);
+  assert.equal((await send('click',{frame:obsolete,x:0.2,y:0.1})).error,'stale');
+  assert.equal(await frame(),first,'unchanged frame should keep the tap token');
+  await send('click',{frame:first,x:20/1280,y:16/800});
+  const immediate=await send('field',{frame:null});
+  assert.equal(immediate.kind,'account','focus survives a frame refresh');
+  await fill('input[type=email]','demo@example.test','account');
+  await fill('[type=password]','fakePassword!*','password');
+  await fill('[autocomplete]','592631','code');
+  assert.equal(publicFrames,1);
+  const secrets=/demo@example|fakePassword|592631/;
+  let review=await send('review');
+  assert.doesNotMatch(JSON.stringify([review,states]),secrets);
+  assert.equal((await send('resume',{id:review.id,choices:[0,2,2,2]})).error,'login');
+  const rect=await page.locator('button').boundingBox();
+  await send('click',{frame:await frame(),x:(rect.x+4)/1280,y:(rect.y+6)/800});
+  await page.goto('https://example.test/home');
+  await page.setContent('<textarea placeholder="人设"></textarea><input name=unknown><p id=echo></p>');
+  await fill('textarea','我是凯撒的女朋友','persona');
+  await fill('input','hidden-draft','field');
+  review=await send('review');
+  assert.equal(review.entries[5].value,'我是凯撒的女朋友');
+  assert.doesNotMatch(JSON.stringify(review),/hidden-draft/);
+  const resume=choices=>send('resume',{id:review.id,choices:[0,...choices]});
+  await page.locator('#echo').evaluate(e=>e.textContent='echo fakePassword!* now');
+  assert.equal((await resume([0,1,1,1,2,0])).error,'exposed');
+  await page.locator('#echo').evaluate(e=>e.textContent='welcome');
+  assert.equal((await resume([0,1,1,1,2,0])).status,'active');
+  const summary=control.consumeReturn();
+  assert.match(summary,/password.*verification code.*Clicked sign in.*我是凯撒的女朋友/);
+  assert.doesNotMatch(summary,/account|hidden-draft/);
+  const filtered=await captureSnapshot(page,'zh-CN',control.maskFields);
+  assert.ok(await control.safe([],filtered));
+  assert.doesNotMatch(JSON.stringify(filtered),/hidden-draft/);
+  assert.match(filtered.inputs,/我是凯撒的女朋友/);
+  const masked=await captureVisualSnapshot(page,filtered,false,control.maskFields);
+  assert.ok(masked);
+  const pixel=async(selector,image)=>page.evaluate(async([selector,image])=>{
+    const img=new Image();
+    img.src='data:image/jpeg;base64,'+image;
+    await img.decode();
+    const canvas=document.createElement('canvas');
+    canvas.width=img.width;canvas.height=img.height;
+    const context=canvas.getContext('2d');
+    context.drawImage(img,0,0);
+    const box=document.querySelector(selector).getBoundingClientRect();
+    return context.getImageData(box.right-12,box.top+9,1,1).data[0];
+  },[selector,image]);
+  assert.ok(await pixel('input',masked)<100);
+  const prompt=buildPrompt(filtered,null,'zh-CN','zh-CN',{history:[summary]});
+  assert.doesNotMatch(prompt,secrets);
+  await page.locator('#echo').evaluate(e=>e.textContent='saved hidden-draft');
+  assert.equal(await control.safe(),false);
+  await page.waitForTimeout(320);
+  assert.equal((await send('frame')).error,'unavailable');
+  assert.equal(publicFrames,1);
+  await page.goto('https://hellosaki.com/profile');
+  await page.setContent('<input type="text" id="current-username-input" value="桐奈"><input type="password" value="pass-demo"><input type="email" value="demo@example.test"><input autocomplete="one-time-code" value="123456">');
+  await send('take');
+  await fill('#current-username-input','桐奈同学','displayName');
+  const nameReview=await send('review');
+  assert.equal((await send('resume',{id:nameReview.id,choices:[2]})).status,'active');
+  assert.match(control.consumeReturn(),/桐奈同学/);
+  const profile=await captureSnapshot(page,'zh-CN',control.maskFields);
+  assert.match(profile.inputs,/桐奈同学/);
+  assert.doesNotMatch(JSON.stringify(profile),/pass-demo|demo@example|123456/);
+  const shot=await captureVisualSnapshot(page,profile,true,control.maskFields);
+  assert.ok(shot);
+  assert.ok(await pixel('#current-username-input',shot)>180);
+  for(const selector of ['[type=password]','[type=email]','[autocomplete]'])assert.ok(await pixel(selector,shot)<100);
+  await send('take');
+  await fill('#current-username-input','不公开的称呼','displayName');
+  const nameAgain=await send('review');
+  assert.equal((await send('resume',{id:nameAgain.id,choices:[1]})).status,'active');
+  assert.doesNotMatch(JSON.stringify(await captureSnapshot(page,'zh-CN',control.maskFields)),/不公开的称呼/);
+  await page.goto('https://example.test/profile');
+  await page.setContent('<input id="current-username-input" value="other-user">');
+  assert.doesNotMatch((await captureSnapshot(page)).inputs,/other-user/);
+  console.log('PASS login preview, field tokens, redacted summary, opt-in persona, reflected values and handoff');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

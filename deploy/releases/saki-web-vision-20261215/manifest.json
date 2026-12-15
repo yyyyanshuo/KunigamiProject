@@ -1,0 +1,66 @@
+{
+  "agent-test/agent_prompts.js": {
+    "before": "4f51876e9194efb8ac3749fb9e3bc3e965e1137204f301cd3d5a7f590c5d2ea6",
+    "after": "bc9f8809afa1dc408f5a1dfed296155bfd34c57f98afc28cb74ae0705ef1e107"
+  },
+  "agent-test/agent_universal.js": {
+    "before": "ce9c235af20bba07a292207697ce9a4461d9e51547f853bad3c183a6aac03e42",
+    "after": "76f1ea9587ad8fa982c777e7dd8992db29eea64743f404fc565ed12ec31041f1"
+  },
+  "blueprints/chat.py": {
+    "before": "c9c4dc498b5c089d85354afc3d54f39bce632fe6fc5ec8a871be2f36e403fb49",
+    "after": "431d5685c09011e0f945d22540b6ecfe9fb1d28f8024ae05469d882a3b693bc6"
+  },
+  "core/web_agent.py": {
+    "before": "3bc5433a3047c5a281decf37fdf9e9cd83f532e4b7f6f217554e27e3e1762be5",
+    "after": "27c30398549540b6f657286d7b29c4211853ad72eb7230e7cd69b8c8142f93ed"
+  },
+  "services/ai_client.py": {
+    "before": "331c65ea9b8a030bab00f4eaebd2bd2f4a4675470ee14cbd5fc81e8790aeeadc",
+    "after": "a120b604c38409acd86ae8c313867316a2b6003ef60d8045f7f76a0181bf2516"
+  },
+  "services/history_retrieval.py": {
+    "before": "a142151ecced0bf80f310486e03c0556a8537961dd6d1f19c0edda5ce741edab",
+    "after": "8b3b31eea765d2798efa859e94681c28f9c83bb47974a0210b7a524024fede79"
+  },
+  "services/memory.py": {
+    "before": "a8748a5bd879ce99637fca21c9e3463b59602549a9557a5097e4f949930e05e5",
+    "after": "f6f923e8be2064b80ff608328d3f24fe1c92a6d483e1970a47b274bc69450ca5"
+  },
+  "services/model_provider.py": {
+    "before": "38060a67054002eef36c026b9a8d23829e7ec9ba504db8cba621ae746b221424",
+    "after": "0b92f0a42d3c8acb0dedc1103f5f31f9a5ffcad2344d2997ad66108c8a81b505"
+  },
+  "services/prompt_builder.py": {
+    "before": "84cda7cfa88d723e4509ff2c1d300a38d2a598eb9f75d47f9adb382863155d7c",
+    "after": "bcd6b3106c50b28fe3931ded029b4d29fe543981166ffdd67816c755e2f9c8e3"
+  },
+  "templates/chat.html": {
+    "before": "377b81424d67abe506e5d0c6ef3edb9efb81d99ea7664b23bcc4c14b46c8f545",
+    "after": "3a67360ec3670f066732e6d54a76f9cab460433a0bc0f595f9158b095706275e"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "98cd5a0397e9fdd0de0327faac540b5c3770d27c9b1174584c3c2a5876643ee9",
+    "after": "c094747fb783d6158dcbbb338c3187a01b71b12b04d5efd19b07e9066001aef2"
+  },
+  "templates/guide/ja.html": {
+    "before": "eaa55aad36e8a9cc5da4c9e9489fcdba5a45dfbdcfbae9db4f1e2edc7191c77e",
+    "after": "3bdc2bd150b956a97c328e3b05180d2f41ead3f018d76ab1a93ab21d957f9a08"
+  },
+  "templates/guide/en.html": {
+    "before": "4a65cc92d69fbd2f5d9d2b37d81681178e472d055685c929fa69791287cbc985",
+    "after": "ac4638a970b798eaf611876855c4f0169ddd6e0a952c404b8f85647c7a67f624"
+  },
+  "CHANGELOG.md": {
+    "before": "85d254bedc98720b9f24c6a08faddef4bdf22915c23369eb988162cd18683339",
+    "after": "1e602c9d6a180cdb5fbf577cc884ec38c32636f08a3d86be97d83e5edb35db44"
+  },
+  "services/web_observation.py": {
+    "before": null,
+    "after": "a916a21928be9e786c1056c1c78340111e754111d77d8e03278c953ed7893e56"
+  },
+  "docs/changes/CHG-20261215-001-web-agent-vision.md": {
+    "before": null,
+    "after": "38f4926be473d677df7b9c2deae2bf08ee47dca74e800739a566e661bdcfb848"
+  }
+}

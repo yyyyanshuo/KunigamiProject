@@ -776,19 +776,32 @@
     };
   }
 
+  let weatherPending = false, nextWeather = 0;
+  async function refreshWeather() {
+    if (weatherPending || Date.now() < nextWeather) return;
+    weatherPending = true;
+    try {
+      const response = await fetch('/api/map/weather');
+      if (response.ok) {
+        weatherData = await response.json();
+        nextWeather = Date.now() + 60000;
+        draw();
+      }
+    } catch (err) { console.warn('Weather unavailable', err); }
+    finally { weatherPending = false; }
+  }
+
   async function loadData() {
     try {
-      let [locRes, posRes, weaRes] = await Promise.all([
-        fetch('/api/map/locations'),
-        fetch('/api/map/positions'),
-        fetch('/api/map/weather')
+      const [locRes, posRes] = await Promise.all([
+        fetch('/api/map/locations'), fetch('/api/map/positions')
       ]);
       let locData = await locRes.json();
       locations = locData.locations || [];
       let posData = await posRes.json();
       charPositions = posData.characters || {};
       userPos = posData.user || {x:0,y:0,location_id:"home"};
-      try { weatherData = await weaRes.json(); } catch(e) { weatherData = {}; }
+      void refreshWeather();
 
       populateCharSelect();
       populateLocationDatalist();

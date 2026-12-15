@@ -1,23 +1,30 @@
 <!DOCTYPE html>
-<html lang="{{ ui_language }}" data-ai-brand-line="{{ ui_t('ai_brand_line', brand=saki_brand) }}">
+<html class="awaiting-theme" lang="{{ ui_language }}" data-ai-brand-line="{{ ui_t('ai_brand_line', brand=saki_brand) }}">
 <head>
   {% include "ui_language_head.html" %}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>个人中心</title>
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#fff3f8">
+  <meta name="theme-color" content="#f5f5f5">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <script src="/static/auth-guard.js"></script>
   <script defer src="/static/voice-call-incoming.js"></script>
   <!-- 【新增】主题加载脚本 -->
-  <script src="/static/theme-loader.js"></script>
+  <script data-profile src="/static/theme-loader.js"></script>
   <script>
     window.GLOBAL_COS_BASE_URL = "{{ COS_BASE_URL | default('') }}";
     window.GLOBAL_USER_PREFIX = "users/{{ session.get('user_id', 1) }}";
   </script>
   <style>
+    html.awaiting-theme, html.theme-pending {
+      --primary-color:#a0a8b4; --primary-dark:#667180; --bg-color:#f5f5f5;
+      --primary-light:#f1f3f6; --primary-lighter:#fafafa;
+    }
+    html:not(.awaiting-theme) #theme-loading-screen { display:none !important; }
+    html.awaiting-theme, html.awaiting-theme body { background:#f5f5f5; }
+    html.awaiting-theme body > :not(#theme-loading-screen) { visibility:hidden; }
     :root {
       --primary-color: #ffb6b9;
       --primary-dark: #f09598;
@@ -461,7 +468,11 @@
   </style>
 </head>
 <body>
+{% include "session_preview.html" %}
 {% include "ui_language_select.html" %}
+<script>
+  if (!window.profileThemeReady) document.documentElement.classList.remove('awaiting-theme');
+</script>
 
 <!-- 【新增】主题加载屏幕 -->
 <div id="theme-loading-screen" style="position:fixed;top:0;left:0;width:100%;height:100%;background:#f5f5f5;display:flex;align-items:center;justify-content:center;z-index:10000;opacity:1;">
@@ -502,7 +513,11 @@
   <!-- 用户名区域 -->
   <div class="username-wrapper">
     <span class="username-inner">
-      <input type="text" id="current-username-input" value="加载中..." class="username-input" onblur="saveUserName(this)">
+      <input type="text" disabled id="current-username-input" value="加载中..." class="username-input" onblur="saveUserName(this)">
+      <script>
+        const previewName = SakiPreview.read('profile-name');
+        if (typeof previewName === 'string') document.getElementById('current-username-input').value = previewName;
+      </script>
       <svg class="username-edit-icon" viewBox="0 0 24 24" onclick="document.getElementById('current-username-input').focus()">
         <path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
       </svg>
@@ -959,7 +974,12 @@
   function toggleSectionByHeader(headerEl) {
     const container = headerEl.closest('.section-container');
     if (!container) return;
-    container.classList.toggle('collapsed');
+    if (container.classList.toggle('collapsed')) return;
+    if (container.querySelector('#usage-log-body')) loadUsageLogs();
+    if (container.querySelector('#theme-colors')) {
+      loadThemePresets();
+      if (!themeLoaded) initTheme();
+    }
   }
 
   // ========================= 【新增】主题相关函数 =========================
@@ -972,16 +992,33 @@
   };
 
   // 加载并初始化主题
+  const themePanel = document.getElementById('theme-colors').closest('.section-body');
+  themePanel.inert = true;
+  let themeLoaded = false;
+  function syncTheme(theme) {
+    if (!theme?.preset) return;
+    currentTheme = theme;
+    themeLoaded = true;
+    themePanel.inert = false;
+    renderThemeUI();
+    if (presets) loadThemePresets();
+  }
+  window.addEventListener('profile-theme', event => syncTheme(event.detail));
+  let themeRequest = window.profileThemeReady;
   async function initTheme() {
-    try {
-      const res = await fetchWithAuthGuard('/api/theme/settings');
-      currentTheme = await res.json();
-      applyTheme();
-      renderThemeUI();
-      loadThemePresets();
-    } catch(e) {
-      console.error('主题加载失败', e);
+    if (!themeRequest) {
+      themeRequest = fetchWithAuthGuard('/api/theme/settings').then(r => r.ok ? r.json() : null);
     }
+    const pending = themeRequest;
+    try {
+      const theme = await pending;
+      if (theme?.preset && !themeLoaded) {
+        syncTheme(theme);
+        applyTheme();
+        document.documentElement.classList.remove('theme-pending');
+      }
+    } catch (error) { console.warn(error); }
+    finally { if (pending === themeRequest) themeRequest = null; }
   }
 
   // 辅助函数：生成浅色版本
@@ -1023,10 +1060,14 @@
   }
 
   // 加载预设主题列表
+  let presets;
   async function loadThemePresets() {
     try {
-      const res = await fetchWithAuthGuard('/api/theme/presets');
-      const presets = await res.json();
+      if (!presets) {
+        const res = await fetchWithAuthGuard('/api/theme/presets');
+        if (!res.ok) return;
+        presets = await res.json();
+      }
       
       const colorsContainer = document.getElementById('theme-colors');
       if (!colorsContainer) return;
@@ -1143,6 +1184,9 @@
 
       if (result.status === 'success') {
         alert(SakiI18n.t('主题设置已保存！'));
+        if (String(window.SakiPrivacyUser) === localStorage.getItem('saki-cache-owner')) {
+          localStorage.setItem('current_theme_preset', currentTheme.preset || 'pink');
+        }
         // 通知其他页面更新主题
         localStorage.setItem('theme_updated', Date.now().toString());
       } else {
@@ -1155,8 +1199,7 @@
 
   // ======================================================================
 
-  // 1. 加载所有配置 (合并调用)
-  async function loadConfigs() {
+  async function loadPersona() {
     try {
       // --- A. 加载全局人设 (原有的逻辑) ---
       const resConfig = await fetchWithAuthGuard('/api/global_config', { cache: 'no-store' });
@@ -1170,7 +1213,12 @@
       // 渲染页面
       renderUI('user');
 
-      // --- B. 【新增】加载当前用户名 ---
+      document.querySelector('#container-user .btn-edit-toggle').disabled = false;
+    } catch (error) { console.error(error); }
+  }
+
+  async function loadProfile() {
+    try {
       const resUser = await fetchWithAuthGuard('/api/user/profile_settings', { cache: 'no-store' });
       if (handleApiUnauthorized(resUser)) return false;
       if (!resUser.ok) throw new Error(`个人配置请求失败：HTTP ${resUser.status}`);
@@ -1180,6 +1228,10 @@
       const nameInput = document.getElementById('current-username-input');
       if (nameInput) {
         nameInput.value = dataUser.name || 'User';
+        nameInput.disabled = false;
+        SakiPreview.write('profile-name', nameInput.value);
+        document.querySelector('#account-notification-settings .section-body').inert = false;
+        performance.mark('profile-name-ready');
       }
 
       // 【新增】设置语言下拉框的值
@@ -1201,7 +1253,7 @@
       const emailInput = document.getElementById('user-email-input');
       if (emailInput) emailInput.value = dataUser.email || '';
       updateCredentialStatus('elevenlabs', dataUser.credentials?.elevenlabs);
-      return true;
+      return {credentials:dataUser.credentials};
 
     } catch(e) {
       console.error("配置加载失败", e);
@@ -1397,6 +1449,7 @@
       const result = await res.json();
 
       if (result.status === 'success') {
+        SakiPreview.write('profile-name', newName);
         // 视觉反馈：边框变绿闪烁一下，提示保存成功
         input.style.borderBottom = '2px solid #4cd964';
         setTimeout(() => {
@@ -1537,7 +1590,10 @@
   }
 
   // 初始化
-  loadConfigs();
+  document.querySelector('#account-notification-settings .section-body').inert = true;
+  document.querySelector('#container-user .btn-edit-toggle').disabled = true;
+  window.profileCredentialsReady = loadProfile();
+  loadPersona();
   initTheme();  // 【新增】初始化主题
 
   // 【新增】加载日志函数
@@ -1575,8 +1631,7 @@
     } catch(e) { console.error("日志加载失败", e); }
   }
 
-  // 初始化时调用
-  loadUsageLogs();
+
 
   // 【新增】保存密码
   async function savePassword() {

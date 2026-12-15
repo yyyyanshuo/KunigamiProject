@@ -68,7 +68,8 @@ async function silence(h, ms=3000) { for(let i=0;i<ms/100;i++) await h.frame(qui
 
 test('committed preview never sends; all turns wait 3s then re-recognize full recording',async()=>{
   const transcript='等一下。（敲门声）我去看看。';
-  const h=harness({transcribe:async()=>({text:transcript,hasSpeech:true})});await h.start();
+  const h=harness({transcribe:async()=>({text:transcript,hasSpeech:true}),pipeline:{fetchToken:async()=>({token:'test-only',keyterms:['凛君','凛くん']})}});await h.start();
+  assert.deepEqual(h.sockets[0].url.searchParams.getAll('keyterms'), ['凛君','凛くん']);
   assert.equal(h.sockets[0].url.searchParams.get('vad_silence_threshold_secs'),'1.5');
   await h.speak();await h.speak();
   h.sockets[0].message({message_type:'committed_transcript',text:'错误的实时文字'});

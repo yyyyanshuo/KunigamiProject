@@ -1,0 +1,26 @@
+{
+  "templates/chat.html": [
+    "027875eb8a9ee556656af62a3fd0f187bc7fa2170b8c3db757af74340c6abb7b",
+    "a5a93d2c32c9f53c042c6c87693718ea69bcce8a0ce4713a0355252e708d6ad4"
+  ],
+  "CHANGELOG.md": [
+    "f06f871e01fad4a6c492d4ac7cf367a0fabea0f83d9e6d95c4661e687fe24f54",
+    "ccd5b8d414b2332ef93a6117d88ea17d3b93b5f3acc9d7452fde3624c238fb28"
+  ],
+  "templates/guide/zh-CN.html": [
+    "53a6913f841354b7632067d54f83ac0a959c2e243ba34d349742b6c475e61f7f",
+    "8e648bf14e99370ef86f8feb6afb8565b9835a7b6a32694fdcc40cc01f847726"
+  ],
+  "templates/guide/en.html": [
+    "f67c15dacc2eeb0bb8b732855b66a1f6f83ba5a1f93e9417d4351fabd155bbd1",
+    "26928d3e03de8293afa7dc43982d316a427f1aa3618493e3ce96476c27e2d948"
+  ],
+  "templates/guide/ja.html": [
+    "b84e83e0cd4845c2aec56d1e2c4527a42c52d3bddfbeebeea480895036e414a3",
+    "b5bf7baba72355ae0438456136073d52cf985b69daf0ab323351fe68e717ab8b"
+  ],
+  "docs/changes/CHG-20261215-scroll.md": [
+    null,
+    "41c1b2a966d80027328fb8a2717ebdba7fac7a324f1987c11867575636e86c5a"
+  ]
+}

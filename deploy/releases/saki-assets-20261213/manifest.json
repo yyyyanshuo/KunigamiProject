@@ -1,0 +1,46 @@
+{
+  "core/localization.py": [
+    "af07dac273a4b064866fb9a6b3074d9a71e8dfebf01aa82fee2f7a09124d706c",
+    "6ea99b8ed7861bb690bdb35e80fa6230fbe216c110551f4f56b772845f7ddbdb"
+  ],
+  "templates/ui_language_head.html": [
+    "359752563a4b150ef7515cd2981ebe6846393686461c3872f01a42712b85fef2",
+    "a652025cb65442289b3be9404147b227b6c329fc01f346c131a9df98cce4358a"
+  ],
+  "static/theme-loader.js": [
+    "da7f59bb2aecacd47045c00add844c38928c86b357417b8e42babf2499f55443",
+    "042ef17888bd04056a868d2345f66f752726a3a89b76f60b973db85b6e124ba6"
+  ],
+  "templates/contacts.html": [
+    "db033753bea307ba0312ca9bf5e433f93646fd295341fda871e4e3a723b372fe",
+    "1e588e152ca5ab09a284af255665ee627d1dca38ab9821238686cb3b0267e44a"
+  ],
+  "templates/guide/en.html": [
+    "cfdd5774799523deb52c7f882c79f84acd45858f5fa8bdbad0fe7ec783c568f3",
+    "58ace71f28a49bba3cb40f86cf873392d265a8f7eabc1608b09bca69306f2c24"
+  ],
+  "templates/guide/ja.html": [
+    "6a124416c0f4f2bfdbbe4ebb4ee6b036ea1ef5dbb2a1e166f2547937e8795058",
+    "9cc58ba36a92e8f11da642d227018b1127aadcf1def367de75960e111d248015"
+  ],
+  "templates/guide/zh-CN.html": [
+    "13374dafc8e2201646b832af8b001e87c61deef54a8c85994fdc245a782c6d68",
+    "bee11622716dbca0f68b60a00e7694fd47715b3046d6dbd4573f9c5dcbbbec8a"
+  ],
+  "CHANGELOG.md": [
+    "c7d84fecfb3f9b020acacfeb4742c62978b40decac75b0b5e50ac4bb07d01878",
+    "6393f9ec035a96bf18eb7839af012de209ed4ac9073da2711ec55a5df3dd1db4"
+  ],
+  "app.py": [
+    "3249cadae9df766945563d3e2dfd49759f0a82e809a3f731b9540ad8eb368351",
+    "cc8354209a914bd822f91d307a1d34fc3097700cf1c3c7ca21dad8d35e225080"
+  ],
+  "templates/profile.html": [
+    "84d5f07dd310e1ea387dc352a112b879b063ffdbf0c41e9876b30fe651d1b4cb",
+    "e42519b392f9fb256716946f377b2b26cc32502fa26c6a4cbabe65ed1b0bf763"
+  ],
+  "docs/changes/CHG-20261213-004-assets.md": [
+    null,
+    "91a0e43090a3ce0d7f8b3bc6e3478d6d13580f9c924e73c9bdb8a5879893e8a2"
+  ]
+}
