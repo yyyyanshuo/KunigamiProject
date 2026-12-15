@@ -68,11 +68,7 @@
   };
 
   // 应用保存的主题设置
-  async function loadAndApplyTheme() {
-    try {
-      const res = await fetch('/api/theme/settings');
-      const theme = await res.json();
-
+  function applyPreset(theme) {
       // 应用颜色主题
       const preset = theme.preset || 'pink';
       const colorSchemes = {
@@ -113,6 +109,45 @@
       document.documentElement.style.setProperty('--primary-rgba-darker', `rgba(${rgb}, 0.5)`);
       document.documentElement.style.setProperty('--primary-rgba-darkest', `rgba(${rgb}, 0.6)`);
 
+      return preset;
+  }
+
+  const profile = document.currentScript?.hasAttribute('data-profile');
+  function revealProfile() {
+    if (!document.documentElement.style.getPropertyValue('--primary-color')) document.documentElement.classList.add('theme-pending');
+    document.documentElement.classList.remove('awaiting-theme');
+    performance.mark('profile-theme-visible');
+  }
+  function restorePreset() {
+    try {
+      const owner = String(window.SakiPrivacyUser || '');
+      const preset = localStorage.getItem('current_theme_preset');
+      if (owner && owner === localStorage.getItem('saki-cache-owner') && ['pink','blue','purple','green','orange'].includes(preset)) {
+        applyPreset({preset});
+        return true;
+      }
+    } catch (_) {}
+  }
+  const restored = restorePreset();
+  window.addEventListener('pageshow', e => { if (e.persisted) restorePreset(); });
+
+  async function loadAndApplyTheme() {
+    if (!profile) document.getElementById('theme-loading-screen')?.remove();
+    try {
+      let stamp;
+      try { stamp = localStorage.getItem('theme_updated'); } catch {}
+      const res = await fetch('/api/theme/settings');
+      if (stamp !== undefined && stamp !== localStorage.getItem('theme_updated')) return;
+      if (!res.ok) return;
+      const theme = await res.json();
+      if (profile && !theme?.preset) return;
+      const preset = applyPreset(theme);
+      if (profile) {
+        document.documentElement.classList.remove('theme-pending');
+        document.querySelector('meta[name="theme-color"]').content = document.documentElement.style.getPropertyValue('--bg-color');
+        window.dispatchEvent(new CustomEvent('profile-theme', {detail:theme}));
+      }
+      if (String(window.SakiPrivacyUser || '') !== localStorage.getItem('saki-cache-owner')) return theme;
       // 存储到localStorage供其他脚本使用
       localStorage.setItem('current_theme_preset', preset);
       localStorage.setItem('current_theme_bg', theme.default_chat_bg || 'none');
@@ -125,38 +160,26 @@
 
       // 【修正】不再在这里应用全局背景，由 chat.html 自行处理
 
-      // 【新增】加载完成后移除加载屏幕
-      setTimeout(() => {
-        const loadingScreen = document.getElementById('theme-loading-screen');
-        if (loadingScreen) {
-          loadingScreen.style.opacity = '0';
-          loadingScreen.style.transition = 'opacity 0.3s ease-out';
-          setTimeout(() => {
-            if (loadingScreen.parentNode) {
-              loadingScreen.parentNode.removeChild(loadingScreen);
-            }
-          }, 300);
-        }
-      }, 100);
-
-    } catch(e) {
-      console.warn('主题加载失败，使用默认主题:', e);
-      // 即使加载失败也要移除加载屏幕
-      const loadingScreen = document.getElementById('theme-loading-screen');
-      if (loadingScreen) {
-        loadingScreen.style.opacity = '0';
-        loadingScreen.style.transition = 'opacity 0.3s ease-out';
-        setTimeout(() => {
-          if (loadingScreen.parentNode) {
-            loadingScreen.parentNode.removeChild(loadingScreen);
-          }
-        }, 300);
-      }
+      return theme;
+    } catch (error) {
+      console.warn('Theme settings unavailable', error);
     }
   }
 
   // 页面加载时应用主题
-  if (document.readyState === 'loading') {
+  if (profile) {
+    if (restored) {
+      document.querySelector('meta[name="theme-color"]').content = document.documentElement.style.getPropertyValue('--bg-color');
+      revealProfile();
+    }
+    const fallback = setTimeout(() => {
+      if (!restored) revealProfile();
+    }, 1800);
+    window.profileThemeReady = loadAndApplyTheme().finally(() => {
+      clearTimeout(fallback);
+      if (document.documentElement.classList.contains('awaiting-theme')) revealProfile();
+    });
+  } else if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', loadAndApplyTheme);
   } else {
     loadAndApplyTheme();

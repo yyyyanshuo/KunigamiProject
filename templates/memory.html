@@ -14,9 +14,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>记忆核心 | Memory Core</title>
     <script src="/static/auth-guard.js"></script>
-    <!-- 【新增】主题加载脚本 -->
+    <script>
+        // Start the archive while the browser parses the rest of the page.
+        const archiveRequest = fetchWithAuthGuard(
+            '/api/' + location.pathname.split('/').filter(Boolean).pop() + '/prompts_data?view=recent',
+            { cache: 'no-store' }
+        ).catch(error => ({ error }));
+    </script>
     <script src="/static/theme-loader.js"></script>
     <style>
+        :root { --primary-color:#ffb6b9; --primary-dark:#f09598; --bg-color:#f2f4f8; --primary-rgb:255,182,185; --primary-rgba-light:rgba(255,182,185,.1); --primary-rgba-dark:rgba(255,182,185,.3); }
         /* --- 全局基础 --- */
         * { box-sizing: border-box; /* 关键：防止内边距撑破容器 */ }
 
@@ -630,15 +637,6 @@
 </head>
 <body>
 
-<!-- 【新增】主题加载屏幕 -->
-<div id="theme-loading-screen" style="position:fixed;top:0;left:0;width:100%;height:100%;background:#f5f5f5;display:flex;align-items:center;justify-content:center;z-index:10000;opacity:1;">
-  <div style="text-align:center;">
-    <div style="width:40px;height:40px;border:3px solid #ddd;border-top:3px solid #999;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 20px;"></div>
-    <div style="color:#999;font-size:14px;">加载中...</div>
-  </div>
-  <style>@keyframes spin { to { transform:rotate(360deg); } }</style>
-</div>
-
 <div class="container">
     <div class="header">
         <!-- 1. 返回按钮：改为 history.back()，回到上一个页面(可能是群聊，也可能是单聊) -->
@@ -657,7 +655,7 @@
     <div class="section-title">🎭 角色档案 (Character Profile)</div>
 
     <!-- 【修正版】角色档案模块 (置顶开关移入编辑模式) -->
-    <div class="module" id="module-meta">
+    <div class="module" id="module-meta" inert>
         <details open>
             <summary>基本信息 (Metadata)</summary>
 
@@ -744,7 +742,7 @@
     </div>
 
     <!-- 【语音设置模块】 -->
-    <div class="module" id="module-voice">
+    <div class="module" id="module-voice" inert>
         <details>
             <summary>🔊 语音设置 (Voice Settings)</summary>
             <div class="content-box" style="padding: 15px 20px;">
@@ -821,7 +819,7 @@
     </div>
 
     <!-- 【修正版】生理节律模块 (自动保存) -->
-    <div class="module" id="module-status">
+    <div class="module" id="module-status" inert>
         <details>
             <summary>
                 状态与节律 (Bio-Rhythm)
@@ -977,7 +975,7 @@
     <!-- ================= 【新增】背景设置区域 ================= -->
     <div class="section-title">🎨 聊天背景 (Chat Background)</div>
     
-    <div class="module" id="module-chat-bg">
+    <div class="module" id="module-chat-bg" inert>
         <details>
             <summary style="cursor: pointer; user-select: none; padding: 12px 16px; font-weight: 600; color: #333;">点击展开设置背景</summary>
             <div style="background: #fafafa; border-radius: 12px; padding: 16px; margin: 0 12px 12px 12px;">
@@ -1980,15 +1978,21 @@
     }
 
     // --- 初始化部分 ---
-    async function initializeMemoryPage() {
+    async function initializeCharacterSettings() {
         const metaReady = await loadCharMeta();
         if (!metaReady) return;
+        for (const id of ['module-meta', 'module-status', 'module-voice']) {
+            document.getElementById(id)?.removeAttribute('inert');
+        }
+        void loadElevenLabsCredentialStatus();
+    }
 
-        await loadElevenLabsCredentialStatus();
-        await initChatBackground();
-
+    async function initializeMemoryPage() {
+        void initializeCharacterSettings();
+        void initChatBackground().finally(() => document.getElementById('module-chat-bg')?.removeAttribute('inert'));
         try {
-            const response = await fetchWithAuthGuard(`/api/${charId}/prompts_data`, { cache: 'no-store' });
+            const response = await archiveRequest;
+            if (response.error) throw response.error;
             if (handleApiUnauthorized(response)) return;
             if (!response.ok) throw new Error(`记忆配置请求失败：HTTP ${response.status}`);
             const data = await response.json();
@@ -2357,11 +2361,30 @@
 
     // ================= 编辑模式逻辑 (Edit Mode) =================
 
+    async function readArchivePart(view, key) {
+        const res = await fetchWithAuthGuard(`/api/${charId}/prompts_data?view=${view}`, {cache:'no-store'});
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const part = await res.json();
+        if (!part._editor_user || part._editor_user !== GLOBAL_DATA._editor_user ||
+            !part[key] || typeof part[key] !== 'object' || Array.isArray(part[key])) throw new Error();
+        return part[key];
+    }
+
     async function toggleEdit(btn) {
         const module = btn.closest('.module');
         const key = module.id.replace('module-', '');
         const editBox = module.querySelector('.edit-mode');
 
+        if (key === 'medium' && !module.dataset.complete) {
+            btn.disabled = true;
+            try {
+                GLOBAL_DATA.medium = await readArchivePart('medium', key);
+                module.dataset.complete = '1';
+            } catch {
+                showToast(SakiI18n.t('记忆暂时无法读取，请稍后刷新。'));
+                return;
+            } finally { btn.disabled = false; }
+        }
         module.classList.add('editing');
         const notice = module.querySelector('.memory-save-notice');
         if (notice) notice.textContent = '';
@@ -4230,7 +4253,7 @@
     }
 
     // --- 【修正版】切换短期记忆日期 ---
-    function switchShortDate(btn) {
+    async function switchShortDate(btn) {
         // 1. 找到当前所在的编辑区域 (.edit-mode)
         const container = btn.closest('.edit-mode');
         if (!container) {
@@ -4243,7 +4266,18 @@
 
         if (!newDate) return;
 
-        // 更新 dataset
+        if (!Object.hasOwn(GLOBAL_DATA.short, newDate)) {
+            const module = container.closest('.module');
+            module.inert = true;
+            try {
+                const part = await readArchivePart('day&date=' + encodeURIComponent(newDate), 'short');
+                GLOBAL_DATA.short[newDate] = part[newDate] || {events: []};
+            } catch {
+                datePicker.value = container.dataset.dateKey;
+                showToast(SakiI18n.t('记忆暂时无法读取，请稍后刷新。'));
+                return;
+            } finally { module.inert = false; }
+        }
         container.dataset.dateKey = newDate;
 
         // 2. 【关键修复】直接把 container (也就是 .edit-mode div) 传进去重绘

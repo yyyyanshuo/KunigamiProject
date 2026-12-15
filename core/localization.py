@@ -1,6 +1,7 @@
 """UI localization only. Never translates stored user/model content."""
 from __future__ import annotations
 import json
+import hashlib
 import html
 import re
 from pathlib import Path
@@ -96,6 +97,27 @@ def public_error(status=500, code='', language=None):
     return tr(key, language)
 
 
+# Only public, top-level UI scripts and styles are eligible. No user files.
+def _ui_assets():
+    urls, bodies = {}, {}
+    def add(name, body):
+        version = hashlib.sha256(body).hexdigest()[:20]
+        urls[name] = f"/ui-assets/{version}/{name}"
+        bodies[(version, name)] = body
+    for lang in SUPPORTED:
+        values = {k: v.get(lang, k) for k, v in CATALOG.items()}
+        source = "window.SakiUICatalog=" + json.dumps(values, ensure_ascii=False, separators=(",", ":")) + ";"
+        add("catalog-" + lang + ".js", source.encode())
+    for path in (SOURCE_ROOT / "static").iterdir():
+        if path.suffix in (".js", ".css") and not path.is_symlink() and path.name != "sw.js":
+            add(path.name, path.read_bytes())
+    return urls, bodies
+
+
+_UI_URLS, _UI_BODIES = _ui_assets()
+_UI_TAG = re.compile(r'(<(?:script|link)\b[^<>]*?\b(?:src|href)=")/static/([a-zA-Z0-9_.-]+\.(?:js|css))(?:\?v=[a-zA-Z0-9_.-]+)?(")')
+
+
 class UIExtension(Extension):
     """Mark only author-written HTML text/attributes, never rendered content.
 
@@ -103,6 +125,7 @@ class UIExtension(Extension):
     Jinja expressions, code, textarea values and the usage guide are excluded.
     """
     def preprocess(self, source, name, filename=None):
+        source = _UI_TAG.sub(lambda m: m[1] + _UI_URLS[m[2]] + m[3] if m[2] in _UI_URLS else m[0], source)
         if not name or name == 'guide.html' or name.startswith('guide/'): return source
         protected = re.compile(r'(<!--.*?-->|<script\b.*?</script>|<style\b.*?</style>|<textarea\b.*?</textarea>|<pre\b.*?</pre>)', re.S | re.I)
         def mark(value):
@@ -141,10 +164,20 @@ def install_localization(app):
     app.jinja_env.add_extension(UIExtension)
     app.jinja_env.globals['ui_t'] = tr
 
+    @app.get('/ui-assets/<version>/<name>')
+    def public_ui_asset(version, name):
+        body = _UI_BODIES.get((version, name))
+        if body is None:
+            return '', 404
+        mime = 'text/css' if name.endswith('.css') else 'application/javascript'
+        return app.response_class(body, mimetype=mime, headers={
+            'Cache-Control': 'public, max-age=31536000, immutable',
+        })
+
     @app.context_processor
     def ui_context():
         lang = user_language()
-        return {'ui_furigana_enabled':lang != 'ja' and read_settings().get('furigana_enabled',True) is not False, 'ui_language':lang, 'ui_catalog':{key:entry.get(lang,key) for key,entry in CATALOG.items()}}
+        return {'ui_furigana_enabled':lang != 'ja' and read_settings().get('furigana_enabled',True) is not False, 'ui_language':lang, 'ui_catalog_url':_UI_URLS['catalog-' + lang + '.js']}
 
     @app.route('/api/ui/language', methods=['GET', 'POST'], endpoint='ui_language_settings')
     def language_settings():

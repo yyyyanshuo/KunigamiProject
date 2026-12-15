@@ -2,6 +2,7 @@
 <html lang="{{ ui_language }}" data-ai-brand-line="{{ ui_t('ai_brand_line', brand=saki_brand) }}">
 <head>
   {% include "ui_language_head.html" %}
+  {% include "session_preview.html" %}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
@@ -22,6 +23,7 @@
     window.GLOBAL_USER_PREFIX = "users/{{ session.get('user_id', 1) }}";
   </script>
     <style>
+    :root { --primary-color:#ffb6b9; --primary-dark:#f09598; --bg-color:#f2f4f8; }
         :root {
             --primary-color: #ffb6b9;
             --primary-dark: #f09598;
@@ -275,15 +277,6 @@
 </head>
 
 <body>
-
-<!-- 【新增】主题加载屏幕 -->
-<div id="theme-loading-screen" style="position:fixed;top:0;left:0;width:100%;height:100%;background:#f5f5f5;display:flex;align-items:center;justify-content:center;z-index:10000;opacity:1;">
-  <div style="text-align:center;">
-    <div style="width:40px;height:40px;border:3px solid #ddd;border-top:3px solid #999;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 20px;"></div>
-    <div style="color:#999;font-size:14px;">加载中...</div>
-  </div>
-  <style>@keyframes spin { to { transform:rotate(360deg); } }</style>
-</div>
 
 <div class="header">
     <span class="header-title" id="headerTitle">消息</span>
@@ -592,6 +585,7 @@
     let contactsRevision = 0;
     let contactsAuthExpired = false;
     let latestContactsData = [];
+    let contactsShown = false;
     let clearingUnread = false;
     let readActionError = '';
 
@@ -662,7 +656,12 @@
             contactsRefreshDelay = 10000;
             if (revision === contactsRevision) {
                 const scrollY = window.scrollY;
-                applyContactRefresh(data.map(c => ({...c, type: c.type === 'group' ? 'group' : 'char'})));
+                const next = data.map(c => ({...c, type: c.type === 'group' ? 'group' : 'char'}));
+                SakiPreview.write('contacts', next);
+                if (fresh || selectMode || !contactsShown || JSON.stringify(next) !== JSON.stringify(latestContactsData)) {
+                    applyContactRefresh(next);
+                    contactsShown = true;
+                }
                 if (!selectMode || !pendingOps.length) showContactsFeedback();
                 if (window.scrollY !== scrollY) window.scrollTo(0, scrollY);
             }
@@ -819,7 +818,7 @@
           <div class="contact-item ${pinnedClass}" data-id="${c.id}" data-type="${type}" data-pinned="${!!c.pinned}"
                onclick="handleContactItemClick(this, event, '${jumpUrl}')">
               <input type="checkbox" class="select-checkbox" onclick="event.stopPropagation(); handleCheckboxClick(this)">
-              <img src="${avatarUrl}" class="avatar" onerror="this.src='${fallbackAvatar}'">
+              <img loading="lazy" decoding="async" src="${avatarUrl}" class="avatar" onerror="this.src='${fallbackAvatar}'">
               <div class="info">
                   <div class="top-row">
                       <span class="name-wrap"><span class="name">${escapedRemark}</span>${unreadHtml}</span>
@@ -1195,7 +1194,18 @@
     }
 
 	    // 页面加载时请求
-	    loadGlobalBedtimeDiarySetting();
+    const previousContacts = SakiPreview.read('contacts');
+    if (Array.isArray(previousContacts) && previousContacts.length) {
+        try {
+            applyContactRefresh(previousContacts);
+            contactsShown = true;
+            const y = SakiPreview.read('contacts-scroll');
+            if (Number.isFinite(y)) window.scrollTo(0, y);
+        } catch { SakiPreview.drop('contacts'); }
+    }
+    window.addEventListener('pagehide', () => SakiPreview.write('contacts-scroll', window.scrollY));
+	    if ('requestIdleCallback' in window) requestIdleCallback(() => loadGlobalBedtimeDiarySetting(), {timeout:1200});
+        else setTimeout(loadGlobalBedtimeDiarySetting, 200);
 	    loadContacts();
 
     // 页面重新显示时也刷新(比如从聊天页退回来)

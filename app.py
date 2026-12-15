@@ -1847,6 +1847,8 @@ install_response_hooks(app)
 
 @app.before_request
 def require_login():
+    if request.endpoint == 'public_ui_asset':
+        return None  # Public, immutable bytes only. Never read the session.
     # 定义不需要登录就能访问的白名单
     allowed_routes = [
         'auth.login_page', 'auth.login_api',  # 登录相关 (Blueprint)

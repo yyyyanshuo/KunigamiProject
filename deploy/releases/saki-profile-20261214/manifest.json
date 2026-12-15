@@ -1,0 +1,34 @@
+{
+  "templates/profile.html": [
+    "e42519b392f9fb256716946f377b2b26cc32502fa26c6a4cbabe65ed1b0bf763",
+    "c543f58fa7a713d0c4e12edf80687c0063e4243066ee180fccd5f73da686a3f9"
+  ],
+  "static/theme-loader.js": [
+    "042ef17888bd04056a868d2345f66f752726a3a89b76f60b973db85b6e124ba6",
+    "657657f319d3b531619adfb4556884b271cd99d363b2313345fb76c1ae07b2e6"
+  ],
+  "CHANGELOG.md": [
+    "2bc618db80a881bb4398adeb2209681f08b378b80b363b3fb871063081f15b6e",
+    "85d254bedc98720b9f24c6a08faddef4bdf22915c23369eb988162cd18683339"
+  ],
+  "templates/guide/en.html": [
+    "10036782ae7f54bf4f41ab62407363a8618b150430765142ef7900f851783a68",
+    "4a65cc92d69fbd2f5d9d2b37d81681178e472d055685c929fa69791287cbc985"
+  ],
+  "templates/guide/ja.html": [
+    "4a9382f364d2d0d0412d032240ee78025d51f51eed6d047252e7754c619d509f",
+    "eaa55aad36e8a9cc5da4c9e9489fcdba5a45dfbdcfbae9db4f1e2edc7191c77e"
+  ],
+  "templates/guide/zh-CN.html": [
+    "bb343f0c652eb9e7be16dbbc5c6c1a386db0dfe8d1a362f4a239dacd0bfb24fe",
+    "98cd5a0397e9fdd0de0327faac540b5c3770d27c9b1174584c3c2a5876643ee9"
+  ],
+  "static/model-settings.js": [
+    "f2225f17602922c11aa100561c496a9009b4734a964c825dd0445f65ef321d43",
+    "79ef767da941ec60f881c9a018852285e4c14f9a0bcadd8ddc70fa27b1f079ba"
+  ],
+  "docs/changes/CHG-20261214-001-profile.md": [
+    null,
+    "b1ace252091cefa611390b450a079bac81aa9f724a30db36f8fcbd1a5028bc10"
+  ]
+}

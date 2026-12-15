@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>群聊管理</title>
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#e6eeff">
+    <meta name="theme-color" content="#fff3f8">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <!-- 【新增】主题加载脚本 -->
@@ -14,16 +14,16 @@
     <style>
         :root {
             /* 专属冷色调主题 (降级使用) */
-            --primary: #7e8ce0; 
+            --primary: #ffb6b9; 
             --primary-light: #eff1fc;
             --primary-dark: #5a6abf;
-            --bg-gradient: linear-gradient(135deg, #e6eeff 0%, #f0e6ff 100%);
+            --bg-gradient: linear-gradient(135deg, #fff3f8 0%, #f2f4f8 100%);
             
             /* 使用全局主题变量 (如果可用) */
-            --primary: var(--primary-color, #7e8ce0);
-            --primary-dark: var(--primary-dark, #5a6abf);
+            --primary: var(--primary-color, #ffb6b9);
+            --primary-dark: #f09598;
             --primary-light: var(--primary-rgba-light, #eff1fc);
-            --bg-gradient: linear-gradient(135deg, var(--primary-rgba-light, #e6eeff) 0%, var(--bg-color, #f0e6ff) 100%);
+            --bg-gradient: linear-gradient(135deg, var(--primary-rgba-light, #fff3f8) 0%, var(--bg-color, #f2f4f8) 100%);
             
             --card-bg: #ffffff;
             --text-main: #2c3e50;
@@ -429,7 +429,11 @@
     let isEditing = false;
 
     // 初始化链接
-    document.getElementById('backBtn').onclick = () => window.location.href = `/chat/group/${groupId}`;
+    document.getElementById('backBtn').onclick = () => {
+        const target = `/chat/group/${groupId}`;
+        if (history.length > 1 && document.referrer === location.origin + target) history.back();
+        else location.replace(target);
+    };
 
     // ========================= 【新增】背景管理函数 =========================
     

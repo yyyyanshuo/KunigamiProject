@@ -1972,6 +1972,11 @@ def get_prompts_data(char_id):
             data[key] = None if key in {"short", "medium", "long"} else "（文件不存在或为空）"
         return jsonify(data)
 
+    view = request.args.get("view")
+    if view == "day":
+        files = {"short": files["short"]}
+    elif view == "medium":
+        files = {"medium": files["medium"]}
     # 3. 读取文件
     for key, filename in files.items():
         content = "（文件不存在或为空）"
@@ -1990,6 +1995,15 @@ def get_prompts_data(char_id):
                     data[key] = load_json_object(os.path.join(prompts_dir, filename))
             except (MemoryStoreError, OSError, TypeError, ValueError):
                 data[key] = None
+            if isinstance(data[key], dict):
+                if key == "short" and view in ("recent", "day"):
+                    today = memory_now().date()
+                    days = {request.args.get("date")} if view == "day" else {
+                        today.isoformat(), (today - timedelta(days=1)).isoformat(), max(data[key], default="")
+                    }
+                    data[key] = {day: data[key][day] for day in days if day in data[key]}
+                elif key == "medium" and view == "recent":
+                    data[key] = {day: data[key][day] for day in sorted(data[key])[-7:]}
             continue
 
         if found_path:

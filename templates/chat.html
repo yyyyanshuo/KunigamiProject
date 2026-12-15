@@ -2,6 +2,7 @@
 <html lang="{{ ui_language }}" data-ai-brand-line="{{ ui_t('ai_brand_line', brand=saki_brand) }}">
 <head>
   {% include "ui_language_head.html" %}
+  {% include "session_preview.html" %}
   <!-- PWA 配置 -->
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#fff3f8">
@@ -79,6 +80,7 @@
   <title>{{ saki_brand }}</title>
   <!-- 这是在 chat.html 的 <head> 标签内 -->
   <style>
+    .action-btn.reading-translation[hidden] { display: none !important; }
     /* === 【新增】全局CSS变量默认定义（会被theme-loader.js覆盖） === */
     :root {
       --primary-color: #ffb6b9;
@@ -2212,7 +2214,7 @@
     }
   </style>
   <!-- 【新增】引入 html2canvas 库用于生成聊天记录图片 -->
-  {% if not SAKI_LOCAL_TEST %}<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>{% endif %}
+  {% if not SAKI_LOCAL_TEST %}<script async src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>{% endif %}
   <link rel="stylesheet" href="/static/composer-surfaces.css?v=20261119-1">
   <link rel="stylesheet" href="/static/album.css">
   <script src="/static/album.js"></script>
@@ -3081,6 +3083,7 @@
     try {
       // 根据模式请求不同接口
       const url = isGroupMode ? `/api/group/${currentId}/config` : `/api/${currentId}/config`;
+      const profile = fetchWithAuthGuard('/api/user/profile_settings', {cache:'no-store'}).catch(() => null);
       // 加个时间戳防止缓存，确保读取到最新的睡眠状态
       const res = await fetchWithAuthGuard(`${url}?t=${new Date().getTime()}`, {cache: 'no-store'});
       if (handleApiUnauthorized(res)) return false;
@@ -3154,39 +3157,22 @@
         const displayName = data.remark || data.name || currentId;
         document.querySelector('.header-name').textContent = displayName;
         updateChatHeader({deep_sleep: !!data.deep_sleep}, {statusOnly: true});
-        // 加载用户拍一拍配置、AI 语言及用户姓名
-        try {
-          const ur = await fetchWithAuthGuard('/api/user/profile_settings', {cache: 'no-store'});
-          if (handleApiUnauthorized(ur)) return false;
-          if (!ur.ok) throw new Error(`个人配置接口请求失败：HTTP ${ur.status}`);
-          const ud = await ur.json();
-          if (ud.tickle_suffix) userTickleSuffix = ud.tickle_suffix;
-          if (ud.ai_language) aiLanguage = ud.ai_language;
-          if (ud.name) currentUserName = ud.name;
-
-          // 【新增】如果角色有单独设置语言，则覆盖全局设置
-          if (data && data.language) {
-            aiLanguage = data.language;
-          }
-        } catch(e) {}
       }
-      // 群聊也加载用户拍一拍配置、AI 语言及用户姓名
-      if (isGroupMode) {
-        try {
-          const ur = await fetchWithAuthGuard('/api/user/profile_settings', {cache: 'no-store'});
-          if (handleApiUnauthorized(ur)) return false;
-          if (!ur.ok) throw new Error(`个人配置接口请求失败：HTTP ${ur.status}`);
-          const ud = await ur.json();
-          if (ud.tickle_suffix) userTickleSuffix = ud.tickle_suffix;
-          if (ud.ai_language) aiLanguage = ud.ai_language;
-          if (ud.name) currentUserName = ud.name;
-
-          // 【新增】如果群聊有单独设置语言，则覆盖全局设置
-          if (currentConfig && currentConfig.language) {
-            aiLanguage = currentConfig.language;
-          }
-        } catch(e) {}
-      }
+      aiLanguage = currentConfig?.language || document.documentElement.lang;
+      // Profile settings must not delay the first bubbles.
+      void profile.then(async response => {
+        if (!response?.ok) return;
+        const ud = await response.json();
+        if (ud.tickle_suffix) userTickleSuffix = ud.tickle_suffix;
+        if (ud.name) currentUserName = ud.name;
+        aiLanguage = currentConfig?.language || ud.ai_language || aiLanguage;
+        refreshTranslationControls();
+      }).catch(() => {});
+      function refreshTranslationControls() {
+        const hideReading = !needsReadingTranslation();
+        chatContainer.querySelectorAll('.reading-translation').forEach(button => {
+          button.hidden = hideReading;
+        });
       // Read receipts are sent after messages are rendered in the foreground.
 
       // Compare the effective outgoing target, not an individual group member.
@@ -3207,11 +3193,13 @@
         document.getElementById('translation-input-container').style.display = 'none';
       }
 
+      }
+      refreshTranslationControls();
       // --- 【新增】加载并应用聊天背景 ---
-      await loadAndApplyChatBackground();
+      void loadAndApplyChatBackground();
 
       // 预加载联系人缓存（用于转发/聊天记录卡片解析）
-      await ensureContactsCache();
+      void ensureContactsCache();
       return true;
 
     } catch (e) {
@@ -4792,10 +4780,11 @@
           var fullMessageText = (group.dataset.originalContent || group.dataset.resolvedFulltext || fullText || wrapper.dataset.fulltext || '').trim();
           var contentWithoutMedia = stripImageTagsFromText(fullMessageText).replace(/\[(?:表情|STICKER)\][\s\S]*?(?=\s*\/\s*|$)/g, '').replace(/\[(?:图片|IMAGE)\]/g, '').replace(/\[(?:表情|STICKER)\]/g, '').trim();
           var hasTextContent = contentWithoutMedia.replace(/[\s\/]+/g, '') !== '';
-          if (hasTextContent && needsReadingTranslation()) {
+          if (hasTextContent) {
             translateBtn = document.createElement('button');
-            translateBtn.className = 'action-btn';
-            translateBtn.title = SakiI18n.t('翻译');
+            translateBtn.className = 'action-btn reading-translation';
+            translateBtn.hidden = !needsReadingTranslation();
+          translateBtn.title = SakiI18n.t('翻译');
             translateBtn.innerHTML = SakiI18n.fragment('<span style="font-size:10px;font-weight:bold;">文</span>');
             translateBtn.onclick = function() {
               var dynId = parseInt(group.dataset.id, 10);
@@ -5062,10 +5051,11 @@
             .replace(/\[(?:表情|STICKER)\]/g, '')
             .trim();
           const hasTextContent = contentWithoutMedia.replace(/[\s\/]+/g, '') !== '';
-          if (hasTextContent && needsReadingTranslation()) {
+          if (hasTextContent) {
             translateBtn = document.createElement('button');
-            translateBtn.className = 'action-btn';
-            translateBtn.title = SakiI18n.t('翻译');
+            translateBtn.className = 'action-btn reading-translation';
+            translateBtn.hidden = !needsReadingTranslation();
+          translateBtn.title = SakiI18n.t('翻译');
             translateBtn.innerHTML = SakiI18n.fragment('<span style="font-size: 10px; font-weight: bold;">文</span>');
             translateBtn.onclick = () => {
               const dynamicId = parseInt(group.dataset.id, 10);
@@ -5328,10 +5318,11 @@
             .replace(/\[(?:表情|STICKER)\]/g, '')
             .trim();
           const hasTextContent = contentWithoutMedia.replace(/[\s\/]+/g, '') !== '';
-          if (hasTextContent && needsReadingTranslation()) {
+          if (hasTextContent) {
             translateBtn = document.createElement('button');
-            translateBtn.className = 'action-btn';
-            translateBtn.title = SakiI18n.t('翻译');
+            translateBtn.className = 'action-btn reading-translation';
+            translateBtn.hidden = !needsReadingTranslation();
+          translateBtn.title = SakiI18n.t('翻译');
             translateBtn.innerHTML = SakiI18n.fragment('<span style="font-size: 10px; font-weight: bold;">文</span>');
             translateBtn.onclick = () => {
               const dynamicId = parseInt(group.dataset.id, 10);
@@ -5398,10 +5389,11 @@
           let translateBtnThoughts = null;
           if (blockInfo && blockInfo.content) {
             const stripped = blockInfo.content.replace(/\[.*?\]/g, '').replace(/\/+/g, '').replace(/\n+/g, '').replace(/<[^>]+>/g, '').trim();
-            if (stripped && needsReadingTranslation()) {
+            if (stripped) {
               translateBtnThoughts = document.createElement('button');
-              translateBtnThoughts.className = 'action-btn';
-              translateBtnThoughts.title = SakiI18n.t('翻译');
+              translateBtnThoughts.className = 'action-btn reading-translation';
+              translateBtnThoughts.hidden = !needsReadingTranslation();
+          translateBtnThoughts.title = SakiI18n.t('翻译');
               translateBtnThoughts.innerHTML = SakiI18n.fragment('<span style="font-size:10px;font-weight:bold;">文</span>');
               translateBtnThoughts.onclick = function() {
                 var dynId = parseInt(group.dataset.id, 10);
@@ -5887,10 +5879,11 @@
            .replace(/\[(?:表情|STICKER)\]/g, '')
            .trim();
          const hasTextContent = contentWithoutMedia.replace(/[\s\/]+/g, '') !== '';
-         if (!voiceCallMatch && hasTextContent && needsReadingTranslation()) {
+         if (!voiceCallMatch && hasTextContent) {
            translateBtn = document.createElement('button');
-           translateBtn.className = 'action-btn';
-           translateBtn.title = SakiI18n.t('翻译');
+           translateBtn.className = 'action-btn reading-translation';
+           translateBtn.hidden = !needsReadingTranslation();
+          translateBtn.title = SakiI18n.t('翻译');
            translateBtn.innerHTML = SakiI18n.fragment('<span style="font-size: 10px; font-weight: bold;">文</span>');
            translateBtn.onclick = () => {
              const dynamicId = parseInt(group.dataset.id, 10);
@@ -6117,9 +6110,50 @@
     }
 
   // --- 【修正版】加载历史记录 (基于 ID 锚点) ---
-  async function loadHistory(mode = 'scroll') {
+  const previewKey = getApiPrefix();
+  let preview = null;
+  function displayIdentity() {
+    const brief = ({name, remark, avatar, language} = {}) => ({name, remark, avatar, language});
+    return {config:brief(currentConfig), members:Object.fromEntries(
+      Object.entries(groupMembers).map(([id, info]) => [id, brief(info || {})]))};
+  }
+  function savePreview(messages) {
+    if (!Array.isArray(messages)) return;
+    SakiPreview.write(previewKey, {...displayIdentity(), messages:messages.slice(-messagesPerPage)});
+  }
+  function invalidatePreview() {
+    SakiPreview.drop(previewKey);
+    SakiPreview.drop('contacts');
+  }
+  // Never animate through the top pagination threshold during hydration.
+  function positionLatest() {
+    chatContainer.scrollTo({top: chatContainer.scrollHeight, behavior:'instant'});
+  }
+
+  function restorePreview() {
+    const entry = SakiPreview.read(previewKey);
+    if (!entry?.messages?.length || !Array.isArray(entry.messages)) return;
+    try {
+      preview = entry;
+      currentConfig = entry.config;
+      aiLanguage = currentConfig.language || document.documentElement.lang;
+      groupMembers = entry.members;
+      document.querySelector('.header-name').textContent = currentConfig.remark || currentConfig.name || currentId;
+      chatContainer.inert = true;
+      for (const msg of entry.messages) renderMessageGroup({...msg}, 'append');
+      refreshDateSeparators();
+      positionLatest();
+    } catch {
+      invalidatePreview();
+      preview = null;
+      chatContainer.inert = false;
+      chatContainer.replaceChildren();
+    }
+  }
+
+  async function loadHistory(mode = 'scroll', initialRequest = null) {
     // mode: 'scroll' (滚动加载) | 'initial' (初始加载)
-    if (isLoading) return;
+    if (isLoading || (preview && mode !== 'initial')) return;
     isLoading = true;
     const viewVersion = historyViewVersion;
     loadMoreBtn.textContent = SakiI18n.t('加載中...');
@@ -6141,7 +6175,8 @@
       }
       // 如果是初始加载(或者强制刷新)，不带 before_id，后端默认返最新
 
-      const res = await fetchWithAuthGuard(url, {cache: 'no-store'});
+      const res = initialRequest ? await initialRequest : await fetchWithAuthGuard(url, {cache: 'no-store'});
+      if (res instanceof Error) throw res;
       if (handleApiUnauthorized(res)) return;
       const responseText = await res.text();
       if (!res.ok) {
@@ -6170,11 +6205,32 @@
         throw parseError;
       }
 
-      if (mode === 'initial') updateChatHeader(data.header);
+      if (mode === 'initial') {
+        if (viewVersion !== historyViewVersion || isBrowsingHistory) return;
+        updateChatHeader(data.header);
+        if (!Array.isArray(data.messages)) throw new Error('Invalid history');
+        const same = preview && JSON.stringify(preview) === JSON.stringify({...displayIdentity(), messages:data.messages});
+        savePreview(data.messages);
+        if (preview) {
+          const followLatest = chatContainer.scrollHeight - chatContainer.clientHeight - chatContainer.scrollTop < 3;
+          if (!same) chatContainer.replaceChildren();
+          preview = null;
+          chatContainer.inert = false;
+          if (same) {
+            totalMessages = data.total;
+            loadMoreContainer.style.display = data.messages.length < messagesPerPage ? 'none' : 'block';
+            showCachedTranslations();
+            if (followLatest) positionLatest();
+            scheduleReadReceipt();
+            return;
+          }
+        }
+      }
       if (data.messages && data.messages.length > 0) {
-        const oldScrollHeight = chatContainer.scrollHeight;
+
         const oldTopMsg = chatContainer.querySelector('.message-group'); // 记录当前顶部的元素
 
+        const oldY = oldTopMsg?.getBoundingClientRect().top;
         // 渲染消息 (prepend 插到前面)
         for (const msg of data.messages.reverse()) {
           try {
@@ -6197,12 +6253,8 @@
 
         // 【关键】恢复滚动位置
         if (mode === 'scroll' && oldTopMsg) {
-          // 保持之前的顶部元素位置不变，视觉上就是“向上加载了内容但屏幕没乱跳”
-          oldTopMsg.scrollIntoView();
-          // 或者使用 scrollTop 计算：
-          // chatContainer.scrollTop = chatContainer.scrollHeight - oldScrollHeight;
-        } else {
-          // 初始加载，滚到底部（在下方 mode === 'initial' 统一处理）
+          const delta = oldTopMsg.getBoundingClientRect().top - oldY;
+          chatContainer.scrollBy({top:delta, behavior:'instant'});
         }
 
         totalMessages = data.total;
@@ -6223,18 +6275,7 @@
         }
         loadMoreContainer.style.display = 'none';
       }
-      if (mode === 'initial') {
-        chatContainer.scrollTop = chatContainer.scrollHeight;
-        requestAnimationFrame(() => {
-          if (viewVersion !== historyViewVersion || isBrowsingHistory) return;
-          chatContainer.scrollTop = chatContainer.scrollHeight;
-          const settleScroll = () => {
-            if (viewVersion === historyViewVersion && !isBrowsingHistory) chatContainer.scrollTop = chatContainer.scrollHeight;
-          };
-          setTimeout(settleScroll, 150);
-          setTimeout(settleScroll, 400);
-        });
-      }
+      if (mode === 'initial') positionLatest();
       showCachedTranslations();
     } catch (e) {
       console.error("Failed to load history:", e);
@@ -7182,7 +7223,19 @@
     window.addEventListener('DOMContentLoaded', async () => {
       chatContainer.innerHTML = '';
 
+      const initialRequest = sessionStorage.getItem('jump_to_msg_id') ? null :
+        fetchWithAuthGuard(`${getApiPrefix()}/history?limit=${messagesPerPage}&header=1`, {cache:'no-store'})
+          .catch(error => error);
+      if (initialRequest) restorePreview();
       const uiReady = await initUI();
+      if (!uiReady && preview) {
+        {
+          invalidatePreview();
+          chatContainer.replaceChildren();
+          chatContainer.inert = false;
+          preview = null;
+        }
+      }
       if (!uiReady) return;
 
       // 【Agent】页面加载时检查 agent 状态（处理刷新后状态丢失）
@@ -7194,7 +7247,7 @@
         sessionStorage.removeItem('jump_to_msg_id');
         if (!(await jumpToMessage(jumpId))) await loadHistory('initial');
       } else {
-        await loadHistory('initial');
+        await loadHistory('initial', initialRequest);
       }
 
       startPolling(); // 启动新消息轮询
@@ -7225,8 +7278,7 @@
       // 向下滚动到底部附近时，加载更多下方消息
       const scrollBottom = chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight;
       if (scrollBottom < 100) {
-        const loadedCount = chatContainer.querySelectorAll('.message-group').length;
-        if (isBrowsingHistory ? historyHasMoreBelow : loadedCount < totalMessages) {
+        if (isBrowsingHistory && historyHasMoreBelow) {
           loadMoreBelow();
         }
       }
@@ -7268,6 +7320,7 @@
     }
 
     function pollNewMessages() {
+      if (preview && !isLoading && !isBrowsingHistory) return loadHistory('initial');
       if (isLoading) return Promise.resolve();
       if (newMessagesRequest) return newMessagesRequest;
       const viewVersion = historyViewVersion;
@@ -7291,6 +7344,10 @@
           if (viewVersion !== historyViewVersion || isLoading || isBrowsingHistory) return;
 
           if (data.messages && data.messages.length > 0) {
+            const cached = SakiPreview.read(previewKey);
+            if (cached?.messages?.at(-1)?.id == afterId && afterId) {
+              savePreview(cached.messages.concat(data.messages));
+            }
             totalMessages = data.total;
             const shouldScroll = currentEditId == null &&
               chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight < 100;
@@ -7595,6 +7652,7 @@
         });
         if(res.ok) {
           const data = await res.json();
+        invalidatePreview();
           if (editingGroup) {
             const msgId = parseInt(editingId, 10);
             const cacheKey = _getChatTransCacheKey(msgId, editingGroup);
@@ -7626,6 +7684,7 @@
     try {
       const res = await fetch(`${getApiPrefix()}/messages/${id}`, { method: 'DELETE' });
       if(res.ok) {
+        invalidatePreview();
         // 动画效果
         groupElement.style.transition = "all 0.3s ease-out";
         groupElement.style.opacity = "0";
@@ -7671,6 +7730,7 @@
       try {
         const res = await fetch(`${getApiPrefix()}/messages/${id}`, { method: 'DELETE' });
         if (res.ok) {
+        invalidatePreview();
           const prevSibling = group.previousElementSibling;
           group.remove();
           // 清理孤儿日期分隔符
@@ -9484,6 +9544,7 @@
 
 
       if (data.status === 'success') {
+        invalidatePreview();
         // 1. 移除旧的整组消息
         if (messageGroup) messageGroup.remove();
       } else {
@@ -9778,7 +9839,7 @@
   window.addEventListener('pageshow', async (event) => {
     // event.persisted 为 true 表示页面是从缓存里恢复的（比如点了后退键）
     // window.performance.navigation.type === 2 也表示后退操作
-    if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
+    if (event.persisted) {
       console.log("检测到页面从缓存恢复，正在刷新 UI...");
 
       // 1. 刷新头像、名字、在线状态 (这是最轻量的)
@@ -9798,7 +9859,7 @@
   let readFrame = null;
 
   function captureDisplayedReadId() {
-    if (document.hidden || isLoading) return;
+    if (preview || document.hidden || isLoading) return;
     if (chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight > 40) return;
     const id = Number(latestPersistedMessageId()) || 0;
     if (id > observedReadId) {
@@ -9847,14 +9908,11 @@
   });
   setInterval(() => { if (!document.hidden) scheduleReadReceipt(); }, 3000);
 
-  async function goBack() {
+  function goBack() {
     captureDisplayedReadId();
-    try {
-      await markAsRead();
-      // A previous in-flight request may have acknowledged an older snapshot.
-      await markAsRead();
-    } catch (err) { console.warn('已读状态稍后重试', err); }
-    window.location.href = '/';
+    // pagehide sends the saved receipt with keepalive.
+    if (history.length > 1 && document.referrer === location.origin + '/') history.back();
+    else location.replace('/');
   }
 
   // 【新增】图片导出相关的按钮事件

@@ -1,0 +1,26 @@
+{
+  "templates/memory.html": [
+    "09bd6b272517b88003f9658b0ead5a95e48c2a0143ae2f4ce9d0bf03f9ddd352",
+    "f023e491a7ff9fe036f6b6b51faae743363d9002f167efe3839b9a53c2e822a5"
+  ],
+  "templates/guide/en.html": [
+    "9a45410dc05d48604be4adc009ee9cc8c1d3e252631d60220df939279b41d913",
+    "37ef4e24320cebae36438f20b48ef6be65140b37d09938dff7aa8dabe571c219"
+  ],
+  "templates/guide/ja.html": [
+    "9a4da58e194f6865a1973a82d1df92f54cc68d9094ae1f48b77ebcb8c0f015df",
+    "0516b8f644a7ff1979b927d7f5d637b1fc198b49282cfcc9ce2076e1a0240134"
+  ],
+  "templates/guide/zh-CN.html": [
+    "8f3ebfbf75361c7c6016affd0332f70b2477ef2dfce149d792dfb7bbad306ed1",
+    "65b38ff587e01304a2c0716f7d6dd36295f01a1489e5194173cfc272b015dcec"
+  ],
+  "CHANGELOG.md": [
+    "e33e53d7bced4cbac4d35212c4f4ae99bae324d3d19883b0b3b35cb6cc91435c",
+    "dad0f451bf779eeebbab4edda00d7f80bea9775ab46819be740d9adfa6e30fc5"
+  ],
+  "docs/changes/CHG-20261213-001-memory-loading.md": [
+    null,
+    "2b755ce8ce0ec7169122e7de1673816d26b56874176d70e2adf98631ce418b8b"
+  ]
+}

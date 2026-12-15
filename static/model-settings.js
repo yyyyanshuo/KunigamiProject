@@ -132,7 +132,7 @@
   };
   async function load(){
     try{
-      const [settings,user]=await Promise.all([jsonFetch('/api/system_config'),jsonFetch('/api/user/profile_settings')]);
+      const [settings,user]=await Promise.all([jsonFetch('/api/system_config'),global.profileCredentialsReady || jsonFetch('/api/user/profile_settings')]);
       config=settings;credentials=user.credentials||{};renderOverview();
     }catch(error){message(error.message);}
   }

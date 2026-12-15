@@ -1,5 +1,19 @@
 # 更新日志 (Changelog)
 
+- [修复聊天刷新误翻页](docs/changes/CHG-20261215-scroll.md)
+
+- [个人主页加载与主题显示](docs/changes/CHG-20261214-001-profile.md)
+
+- [修复聊天翻译按钮](docs/changes/CHG-20261213-005-translation.md)
+
+- 2026-12-13 [公共资源缓存与主题提速](docs/changes/CHG-20261213-004-assets.md)
+
+- 2026-12-13 [联系人和聊天预览](docs/changes/CHG-20261213-003-preview.md)
+
+- 2026-12-13 [聊天、记忆、地图与返回提速](docs/changes/CHG-20261213-002-fast.md)
+
+- 2026-12-13 [记忆和人设优先加载，移除主题遮罩](docs/changes/CHG-20261213-001-memory-loading.md)
+
 - 2026-12-15 · [个人主页姓名显示与交还时局部遮挡](docs/changes/CHG-20261215-008-field-handoff.md)
 
 - 2026-12-15 · [预览跟手缩放、双指平移与点按修复](docs/changes/CHG-20261215-007-browser-gestures.md)
