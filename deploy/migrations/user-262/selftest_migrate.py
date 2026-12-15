@@ -17,6 +17,7 @@ from pathlib import Path
 from cryptography.fernet import Fernet
 
 HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[2]
 EMAIL = 'Synthetic.Person@example.test'
 SECRET = 'sk-synthetic-secret-0001'
 NICK = '合成昵称'
@@ -40,7 +41,8 @@ def build(root):
     for d in (old, code, test):
         d.mkdir(parents=True)
     (old / '.env').write_text('COS_SECRET_ID=id-old\nCOS_SECRET_KEY=key-old\nCOS_REGION=ap-test\n'
-                              f'COS_BUCKET=oldbucket-1\nCREDENTIAL_ENCRYPTION_KEYS={keys[0].decode()}\n')
+                              f'COS_BUCKET=oldbucket-1\nCREDENTIAL_ENCRYPTION_KEYS={keys[0].decode()}\n'
+                              'OPENROUTER_BASE_URL_OLD=https://relay.example.com/v1/\n')
     (code / '.env').write_text('COS_SECRET_ID=id-new\nCOS_SECRET_KEY=key-new\nCOS_REGION=ap-test\n'
                                f'COS_BUCKET=newbucket-2\nCREDENTIAL_ENCRYPTION_KEYS={keys[1].decode()}\n'
                                f'SAKI_DATA_ROOT={new}\n')
@@ -240,8 +242,32 @@ def main():
         check(hashes(old) == old_before and hashes(target) == target_before, 'stage changed neither site')
         check(not log.exists(), 'stage did not touch the services')
         check('当前线路=relay；relay_provider=old' in text, 'route summary reported for the relay decision')
+        check('主机 relay.example.com' in text, 'old relay address pinned and reported by host only')
+        resolved = subprocess.run(
+            [sys.executable, '-I', '-c',
+             'import json, sys, types; sys.path.insert(0, sys.argv[1]); '
+             'sys.modules["core.runtime"] = types.SimpleNamespace(DATA_ROOT="."); '  # skip its env checks
+             'from core.model_settings import normalize_config; '
+             'c = normalize_config(json.load(open(sys.argv[2]))); print(c["active_route"], c["routes"]["custom"]["base_url"])',
+             str(REPO), str(stage_dir / 'configs/api_settings.json')],
+            capture_output=True, text=True, env=dict(os.environ, SAKI_DATA_ROOT=str(test)), cwd=str(test))
+        check(resolved.stdout.split() == ['custom', 'https://relay.example.com/v1'],
+              'new site code resolves her route to the same address')
         check('年度报告：1 份' in text and not (stage_dir / 'annual_report').exists(),
               'nightly annual report of the empty account is accepted, not carried over')
+
+        timers = test / 'timers.json'
+        timers.write_text(json.dumps({'saki-weekly-backup.timer': {'next': time.time() + 120, 'running': False,
+                                                                     'program': ['backup.sh']}}))
+        _, text = run('apply', '262', '19', batch)
+        refused('apply refuses when a backup is due within 10 minutes', text, '10 分钟内要运行')
+        timers.write_text(json.dumps({'saki-weekly-backup.timer': {'next': 0, 'running': True, 'program': []}}))
+        _, text = run('apply', '262', '19', batch)
+        refused('apply refuses while a backup job runs', text, '正在运行')
+        check(not log.exists() and not (new / 'migration-backups' / batch / 'APPLYING').exists(),
+              'timer refusals did not stop the site or start the commit')
+        timers.write_text(json.dumps({'saki-weekly-backup.timer': {'next': time.time() + 86400, 'running': False,
+                                                                     'program': ['backup.sh']}}))
 
         state = old / 'users/262/logs/api.log'
         st = state.stat()

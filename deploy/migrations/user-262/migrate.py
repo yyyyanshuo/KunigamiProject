@@ -28,6 +28,7 @@ object key, file name inside the account, or content.
 import fcntl
 import hashlib
 import io
+import ipaddress
 import json
 import mimetypes
 import os
@@ -196,13 +197,55 @@ def systemctl(verb, units):
 
 
 def related_timers():
-    """Timers that could start a writer while the new site is stopped (names only)."""
+    """Timers of either site: name -> next run (epoch seconds, 0 if none), whether its job runs now,
+    and the job's program names (no arguments, no paths)."""
     if TEST:
-        return []
+        path = Path(TEST) / 'timers.json'
+        return json.loads(path.read_text()) if path.exists() else {}
     text = subprocess.run(['systemctl', 'list-units', '--all', '--type=timer', '--no-legend', '--plain'],
                           capture_output=True, text=True, timeout=30).stdout
-    names = (line.split()[0] for line in text.splitlines() if line.strip())
-    return sorted(n for n in names if 'saki' in n or 'kunigami' in n)
+    names = sorted(n for n in (line.split()[0] for line in text.splitlines() if line.strip())
+                   if 'saki' in n or 'kunigami' in n)
+    timers = {}
+    for name in names:
+        info = show(name, 'NextElapseUSecRealtime', 'Unit')
+        job = show(info.get('Unit') or name[:-len('.timer')] + '.service', 'ActiveState', 'ExecStart')
+        argv = re.search(r'argv\[\]=([^;]*)', job.get('ExecStart') or '')
+        program = [Path(a).name for a in (argv.group(1).split() if argv else []) if not a.startswith('-')][:2]
+        timers[name] = {'next': next_epoch(info.get('NextElapseUSecRealtime')),
+                        'running': job.get('ActiveState') in ('active', 'activating', 'deactivating'),
+                        'program': program}
+    return timers
+
+
+def next_epoch(text):
+    """systemd prints e.g. 'Sun 2026-12-20 03:00:00 UTC'; empty or 'n/a' when nothing is due."""
+    match = re.search(r'(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (\S+)', text or '')
+    if not match:
+        return 0
+    from datetime import datetime, timezone
+    when = datetime.strptime(match.group(1), '%Y-%m-%d %H:%M:%S')
+    if match.group(2) == 'UTC':
+        return when.replace(tzinfo=timezone.utc).timestamp()
+    return time.mktime(when.timetuple())  # the server's local zone
+
+
+def describe_timers(timers):
+    if not timers:
+        return '无'
+    parts = []
+    for name, info in sorted(timers.items()):
+        when = time.strftime('%m-%d %H:%M', time.gmtime(info['next'] + 8 * 3600)) + ' 北京' if info['next'] else '无'
+        parts.append(f'{name}（下次 {when}；{"正在运行" if info["running"] else "未在运行"}；'
+                     f'程序 {" ".join(info["program"]) or "未知"}）')
+    return '；'.join(parts)
+
+
+def timers_in_the_way(margin=600):
+    """Refuse a commit while a job of either site runs or is due within `margin` seconds."""
+    now_s = time.time()
+    return sorted(name for name, info in related_timers().items()
+                  if info['running'] or (info['next'] and info['next'] - now_s < margin))
 
 
 def wait_state(units, wanted, seconds=60):
@@ -353,6 +396,7 @@ def context(old_uid, new_uid):
         f_new=fernet(env_new.get('CREDENTIAL_ENCRYPTION_KEYS')),
         cos_old=cos_client(env_old), cos_new=cos_client(env_new),
         relay_env={k: bool(env_new.get(k)) for k in ('OPENROUTER_BASE_URL', 'OPENROUTER_BASE_URL_OLD')},
+        relay_old={k: (env_old.get(k) or '').strip() for k in ('OPENROUTER_BASE_URL', 'OPENROUTER_BASE_URL_OLD')},
     )
     ctx.old_host = f'{ctx.old_bucket}.cos.{env_old["COS_REGION"]}.myqcloud.com'
     ctx.new_host = f'{ctx.new_bucket}.cos.{env_new["COS_REGION"]}.myqcloud.com'
@@ -833,6 +877,56 @@ def rewrite_links(ctx, stage, mapping, report):
     return sorted(links.referenced)
 
 
+def valid_base_url(value):
+    """Mirror of core/model_settings.validate_base_url: public HTTPS only."""
+    from urllib.parse import urlsplit
+    parsed = urlsplit(value)
+    if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password \
+            or parsed.query or parsed.fragment:
+        return False
+    host = parsed.hostname.lower()
+    if host == 'localhost' or host.endswith(('.localhost', '.local', '.internal')):
+        return False
+    try:
+        if not ipaddress.ip_address(host).is_global:
+            return False
+    except ValueError:
+        pass
+    try:
+        parsed.port
+    except ValueError:
+        return False
+    return True
+
+
+def pin_relay(ctx, stage):
+    """The new site resolves the old relay slots ("old"/"new") from its own environment
+    (core/model_settings.normalize_config). Where it leaves that slot empty, write the
+    address the old site was using into her own settings as a custom relay address, so
+    the same route with the same key keeps working. Returns a line for the report."""
+    path = stage / 'configs' / 'api_settings.json'
+    api = load_json(path)
+    routes = api.get('routes') if isinstance(api, dict) and isinstance(api.get('routes'), dict) else {}
+    relay = routes.get('relay')
+    if not isinstance(relay, dict) or 'custom' in routes:
+        return '不需要处理'
+    provider = relay.get('relay_provider', 'old')
+    if provider not in ('old', 'new'):
+        return '不需要处理'
+    var = 'OPENROUTER_BASE_URL_OLD' if provider == 'old' else 'OPENROUTER_BASE_URL'
+    if ctx.relay_env[var]:
+        return f'新站自己配置了 {var}，按新站地址连接'
+    url = ctx.relay_old[var].rstrip('/')
+    if not url:
+        return f'旧站也没有配置 {var}，保持原样（她登录后需在线路设置里自己选择或填写地址）'
+    if not valid_base_url(url):
+        raise Stop(f'旧站 {var} 不是新站接受的公网 HTTPS 地址；先核对')
+    relay['relay_provider'], relay['relay_custom_url'] = 'custom', url
+    path.write_text(json.dumps(api, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    from urllib.parse import urlsplit
+    return f'已把旧站 {provider} 线路地址（主机 {urlsplit(url).hostname}）写进她自己的设置，新站按同一地址和她的 Key 连接'
+
+
 def route_summary(ctx, stage):
     api = load_json(stage / 'configs' / 'api_settings.json')
     if not isinstance(api, dict):
@@ -889,6 +983,8 @@ def stage_action(ctx):
     stage = batch / 'stage'
     stage.mkdir(mode=0o700)
     build_stage(ctx, batch / 'snapshot', source, stage, report)
+    route_before = route_summary(ctx, stage)
+    relay_note = pin_relay(ctx, stage)
 
     out('  4/4 改写私有资源链接并复查')
     referenced = rewrite_links(ctx, stage, mapping, report)
@@ -905,11 +1001,12 @@ def stage_action(ctx):
         if not key.startswith('旧桶本人对象'):
             out(f'      {key}：{report[key]}')
     out(f'      新站目录将有文件 {sum(1 for e in staged.values() if e[0] == "f")} 个')
-    out(f'      API 线路：{route_summary(ctx, stage)}')
+    out(f'      API 线路（旧站设置）：{route_before}')
+    out(f'      中转线路地址：{relay_note}')
     out(f'      新站账号法律确认 {ctx.consents} 条（0 表示她还没登录过新站）')
     derived = sum(1 for rel, e in target_now.items() if e[0] == 'f' and is_derived(rel))
     out(f'      新站账号里由后台按空账号算出的年度报告：{derived} 份（不带过去，当晚按迁入的数据重算）')
-    out(f'      与两站相关的定时器：{related_timers() or "无"}')
+    out(f'      与两站相关的定时器：{describe_timers(related_timers())}')
     lock.close()
     out(f'\nSTAGE_OK batch={name}；旧站与新站账号目录未改动，新桶只新增了 {ctx.new_prefix} 下的对象。')
 
@@ -1021,6 +1118,10 @@ def apply_action(ctx, name):
         if sha_bytes(data) != item['sha256']:
             raise Stop('新桶对象内容与暂存时不一致')
     out(f'      通过：旧站未变，新站仍是空账号，新桶 {len(manifest["objects"])} 个对象内容一致')
+    busy = timers_in_the_way()
+    if busy:
+        raise Stop(f'定时任务正在运行或 10 分钟内要运行：{busy}；新站未停，稍后再提交')
+    out(f'      定时任务：{describe_timers(related_timers())}')
 
     out('  2/5 准备安装目录')
     install = batch / 'install'
