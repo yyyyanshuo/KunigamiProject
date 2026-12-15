@@ -51,4 +51,58 @@ python3 deploy/migrations/user-262/drive.py inventory
 
 完成后，把**完整输出原样**交给用户，不要删改，也不要附加解读。输出里只有编号和计数。
 
-后续步骤（暂存、正式提交、验收）会在用户看过盘点结果、确定范围之后补进本手册。
+盘点已于 2026-12-12 完成：`INVENTORY_OK old=262 new=19`。
+
+## 后面几步共同的规则
+
+- 每次执行前先按上面的“更新”拉取最新提交。
+- `drive.py` 会把 `migrate.py` 上传到服务器（核对 SHA-256），以网站服务的用户身份作为一个独立的服务器任务运行，然后在本机跟着显示它的日志。**连接断了任务也会继续运行**：按它启动时打印的命令查看，**不要重新启动同一步**。
+
+```bash
+python3 deploy/migrations/user-262/drive.py status <启动时打印的任务名>
+```
+
+- 每一步的成功标志都有两条：脚本最后一行的 `…_OK`，以及紧接着的 `Result=success ExecMainStatus=0`。缺一条就算没成功。
+- 看到以 `STOP` 开头的行就停下，把完整输出交给用户，不要重试，也不要换别的办法。
+
+## 第 2 步：暂存（两站都不停）
+
+授权范围：只在服务器的私有批次目录里写文件，并在新站的云端桶里**新增** `users/19/` 下的对象；不改动旧站和新站正在使用的数据，也不停服务。
+
+```bash
+cd /mnt/d/program/KunigamiChat/SakiMigration
+git pull --ff-only
+python3 deploy/migrations/user-262/drive.py stage
+```
+
+- 大约一到三分钟。
+- **成功**：出现 `STAGE_OK batch=user-262-to-19-<时间>`，随后是 `Result=success ExecMainStatus=0`。把批次名记下来，后面要用。
+- 如果停在“旧站个人目录一直在变化”，说明她可能正在用旧站，或旧站后台在写她的数据。不要重试，交给用户。
+
+## 第 3 步：正式提交（新站停服约一分钟）
+
+**只有用户在当次明确交代“现在提交”时才执行。**这一步会让新站全体用户中断大约一分钟。
+
+```bash
+python3 deploy/migrations/user-262/drive.py apply <第 2 步的批次名> --confirm-downtime
+```
+
+- **成功**：出现 `APPLY_OK batch=…`，随后是 `Result=success ExecMainStatus=0`。
+- 如果停在“旧站数据在暂存后有变化”，说明暂存之后她或旧站后台又写了数据，这时新站没有停服，也没有任何改动。用户若交代过“暂存后立刻提交”，可以先重新执行第 2 步，再立刻用新的批次名执行本步；否则交给用户。
+- 其他 `STOP` 都要原样交给用户。提交中途失败时，脚本会把新站账号目录放回原样，并重新启动服务；输出里会写明是否已放回。
+
+## 第 4 步：复核（只读）
+
+```bash
+python3 deploy/migrations/user-262/drive.py verify <批次名>
+```
+
+- **成功**：出现 `VERIFY_OK batch=…`。完整输出交给用户。
+
+## 回退（只在用户要求时）
+
+把新站账号恢复成迁移前的空目录。迁入的目录留在批次目录里，云端对象保留。同样会让新站停服约一分钟。
+
+```bash
+python3 deploy/migrations/user-262/drive.py rollback <批次名> --confirm-downtime
+```
