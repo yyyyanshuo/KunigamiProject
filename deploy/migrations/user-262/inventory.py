@@ -72,22 +72,27 @@ def show(unit, *props):
 
 
 def effective_env(code_root, unit):
-    """.env overlaid by the unit's EnvironmentFile and Environment (the app loads .env without override)."""
+    """What the app sees: .env (loaded without override) < Environment= < EnvironmentFile= (files win in systemd)."""
     values = {k: v for k, v in dotenv_values(code_root / '.env').items() if v is not None}
     sources = {k: '.env' for k in values}
     if os.environ.get('MIGRATION_TEST_SYSTEMD_USER') is None:
-        unit_info = show(unit, 'Environment', 'EnvironmentFiles')
-        for item in (unit_info.get('EnvironmentFiles') or '').split():
-            if item.startswith('/'):
-                path = Path(item.lstrip('-').split(' ')[0])
-                if path.is_file():
-                    for k, v in dotenv_values(path).items():
-                        if v is not None:
-                            values[k], sources[k] = v, 'EnvironmentFile'
-        for token in shlex.split(unit_info.get('Environment') or ''):
+        text = subprocess.run(['systemctl', 'show', unit, '--no-pager', '-p', 'Environment', '-p', 'EnvironmentFiles'],
+                              capture_output=True, text=True).stdout
+        environment, files = '', []
+        for line in text.splitlines():  # one EnvironmentFiles= line per file
+            if line.startswith('Environment='):
+                environment = line[len('Environment='):]
+            elif line.startswith('EnvironmentFiles='):
+                files.append(Path(line[len('EnvironmentFiles='):].split(' (')[0].lstrip('-')))
+        for token in shlex.split(environment):
             if '=' in token:
                 k, v = token.split('=', 1)
                 values[k], sources[k] = v, 'systemd Environment'
+        for path in files:
+            if path.is_file():
+                for k, v in dotenv_values(path).items():
+                    if v is not None:
+                        values[k], sources[k] = v, 'EnvironmentFile'
     return values, sources
 
 

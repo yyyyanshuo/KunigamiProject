@@ -70,8 +70,9 @@ def build(root):
     (home / 'configs/characters.json.state.lock').write_text('')
     (home / 'agent_state.json').write_text('{"running": true}')
     persona = home / 'characters/c1/prompts/persona.md'
-    persona.write_text(f'头像 ![a](https://{OLD_HOST}/users/262/avatar.png)')
+    persona.write_bytes(f'第一行\r\n头像 ![a](https://{OLD_HOST}/users/262/avatar.png)\r\n'.encode())
     persona.chmod(0o640)
+    (home / 'configs/.save-x.tmp').write_text('half-written')
     escaped = json.dumps({'img': f'https://{OLD_HOST}/users/262/p/2.png'}).replace('/', '\\/')
     db(home / 'characters/c1/chat.db',
        'CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, role TEXT NOT NULL, content TEXT NOT NULL, timestamp DATETIME)',
@@ -209,8 +210,10 @@ def main():
         notes = json.loads((stage_dir / 'configs/notes.json').read_text())
         check(notes['x'] == f'看 https://{NEW_HOST}/users/19/p/1.png。', 'escaped JSON link rewritten, punctuation kept')
         check('\\u770b' in (stage_dir / 'configs/notes.json').read_text(), 'original JSON escaping style kept')
-        check(f'https://{NEW_HOST}/users/19/avatar.png' in (stage_dir / 'characters/c1/prompts/persona.md').read_text(),
-              'Markdown link rewritten')
+        check((stage_dir / 'characters/c1/prompts/persona.md').read_bytes()
+              == f'第一行\r\n头像 ![a](https://{NEW_HOST}/users/19/avatar.png)\r\n'.encode(),
+              'Markdown link rewritten, CRLF line endings kept')
+        check(not (stage_dir / 'configs/.save-x.tmp').exists(), 'leftover temp files left behind')
         conn = sqlite3.connect(stage_dir / 'characters/c1/chat.db')
         rows = [r[0] for r in conn.execute('SELECT content FROM messages ORDER BY id')]
         conn.close()
@@ -276,7 +279,7 @@ def main():
         check(hashes(target) == target_before, 'rollback restores the default directory')
         check(log.read_text().count('start ') == 1, 'rollback restarts the services')
 
-        for point, expect_version in (('after_install', 5), ('after_auth', 6)):
+        for point, expect_version in (('after_move', 5), ('after_install', 5), ('after_auth', 6)):
             _, text, batch2 = stage()
             check(batch2 is not None and '新桶已有且一致的对象：4' in text, f'restage reuses identical objects ({point})')
             code_, text = run('apply', '262', '19', batch2, MIGRATION_TEST_FAIL_AT=point)
@@ -289,6 +292,20 @@ def main():
             version = conn.execute('SELECT auth_version FROM users WHERE id=19').fetchone()[0]
             conn.close()
             check(version == expect_version, f'failure {point}: auth_version never goes down')
+            code_, text = run('verify', '262', '19', batch2)
+            check(code_ != 0 and 'VERIFY_FAILED' in text, f'failure {point}: verify does not pass a reverted batch')
+
+        # A stop request in the middle of the swap is held until the account and services are consistent.
+        _, text, batch3 = stage()
+        code_, text = run('apply', '262', '19', batch3, MIGRATION_TEST_FAIL_AT='sigterm_after_move')
+        bdir3 = new / 'migration-backups' / batch3
+        states = json.loads((test / 'services.json').read_text())
+        check(code_ == -15, 'SIGTERM mid-swap is delivered only afterwards')
+        check(hashes(target) == hashes(bdir3 / 'stage') and (bdir3 / 'APPLIED').exists()
+              and not (bdir3 / 'APPLYING').exists(), 'SIGTERM mid-swap: the swap completed consistently')
+        check(all(states[u] == 'active' for u in SERVICES), 'SIGTERM mid-swap: services restarted before exit')
+        code_, text = run('rollback', '262', '19', batch3)
+        check(code_ == 0 and hashes(target) == target_before, 'rollback after the interrupted run restores defaults')
 
         check(hashes(old) == old_before, 'old site byte-identical after every step')
         check((test / 'cos/oldbucket-1/users/2620/x.png').read_bytes() == b'E', 'other users\' objects untouched')

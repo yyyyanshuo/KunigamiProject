@@ -80,7 +80,7 @@ MEDIA_SUFFIXES = {  # core/private_media.py
 }
 RESOURCE_ID = re.compile(r'[A-Za-z0-9_-]{1,128}')  # core/user_resources.py
 TAIL = r'[^\s"\'<>?#)\]\\]+'
-TRAILING = '.,;:!，。！、；：'
+TRAILING = '.,;:!，。！、；：）」』】”’》〉'
 
 
 class Stop(Exception):
@@ -219,19 +219,24 @@ def wait_state(units, wanted, seconds=60):
 # ---------------------------------------------------------------- config and COS
 
 def effective_env(code_root, unit):
-    """.env overlaid by the unit's EnvironmentFile and Environment (the app loads .env without override)."""
+    """What the app sees: .env (loaded without override) < Environment= < EnvironmentFile= (files win in systemd)."""
     values = {k: v for k, v in dotenv_values(code_root / '.env').items() if v is not None}
     if TEST is None:
-        info = show(unit, 'Environment', 'EnvironmentFiles')
-        for item in (info.get('EnvironmentFiles') or '').split():
-            if item.startswith('/'):
-                path = Path(item.lstrip('-').split(' ')[0])
-                if path.is_file():
-                    values.update({k: v for k, v in dotenv_values(path).items() if v is not None})
-        for token in shlex.split(info.get('Environment') or ''):
+        text = subprocess.run(['systemctl', 'show', unit, '--no-pager', '-p', 'Environment', '-p', 'EnvironmentFiles'],
+                              capture_output=True, text=True, check=True, timeout=30).stdout
+        environment, files = '', []
+        for line in text.splitlines():  # one EnvironmentFiles= line per file
+            if line.startswith('Environment='):
+                environment = line[len('Environment='):]
+            elif line.startswith('EnvironmentFiles='):
+                files.append(Path(line[len('EnvironmentFiles='):].split(' (')[0].lstrip('-')))
+        for token in shlex.split(environment):
             if '=' in token:
                 key, value = token.split('=', 1)
                 values[key] = value
+        for path in files:
+            if path.is_file():
+                values.update({k: v for k, v in dotenv_values(path).items() if v is not None})
     return values
 
 
@@ -314,7 +319,8 @@ def context(old_uid, new_uid):
             raise Stop(f'{unit} 以 {owner} 运行，须用同一身份执行')
     env_old = effective_env(OLD_ROOT, OLD_SERVICES[0])
     env_new = effective_env(NEW_CODE, NEW_SERVICES[0])
-    if env_new.get('SAKI_DATA_ROOT') and (NEW_CODE / env_new['SAKI_DATA_ROOT']).resolve() != NEW_ROOT.resolve():
+    # core/runtime.py: unset means the code directory.
+    if (NEW_CODE / (env_new.get('SAKI_DATA_ROOT') or '.')).resolve() != NEW_ROOT.resolve():
         raise Stop('新站有效数据根不是预期目录')
     if env_old.get('SAKI_DATA_ROOT'):
         raise Stop('旧站声明了 SAKI_DATA_ROOT，与盘点结果不符')
@@ -439,7 +445,7 @@ def check_target(ctx):
         raise Stop('新站账号目录不归运行用户所有')
     extras = target_extras(ctx)
     if extras:
-        tops = Counter(r.split('/', 1)[0] for r in extras)
+        tops = Counter(r.split('/', 1)[0] if '/' in r else '(根目录文件)' for r in extras)
         raise Stop(f'新站账号已有 {len(extras)} 个非默认文件（按目录：{dict(tops)}），不覆盖；先核对')
 
 
@@ -475,14 +481,17 @@ def take_snapshot(src, dest):
         if dest.exists():
             shutil.rmtree(dest)
         dest.mkdir(mode=0o700)
-        before = walk(src)
-        refused = [r for r in before if r.rsplit('/', 1)[-1] in REFUSE_NAMES]
-        if refused:
-            raise Stop(f'旧站目录里有 {len(refused)} 个未完成写入留下的日志文件（与旧账号绑定）；先核对，不迁')
-        if not any(r.endswith(SIDE_SUFFIXES) for r in before):
-            kinds = Counter(copy_entry(src, dest, rel, e) for rel, e in sorted(before.items()))
-            if 'changed' not in kinds and walk(src) == before:
-                return before, kinds
+        try:
+            before = walk(src)
+            refused = [r for r in before if r.rsplit('/', 1)[-1] in REFUSE_NAMES]
+            if refused:
+                raise Stop(f'旧站目录里有 {len(refused)} 个未完成写入留下的日志文件（与旧账号绑定）；先核对，不迁')
+            if not any(r.endswith(SIDE_SUFFIXES) for r in before):
+                kinds = Counter(copy_entry(src, dest, rel, e) for rel, e in sorted(before.items()))
+                if 'changed' not in kinds and walk(src) == before:
+                    return before, kinds
+        except FileNotFoundError:
+            pass  # an entry vanished mid-walk: the directory is not quiet
         out(f'  旧站目录在复制时有变化或有未结束的数据库日志（第 {attempt} 次），{PAUSE:g} 秒后重试')
         time.sleep(PAUSE)
     raise Stop('旧站个人目录一直在变化：她可能正在用旧站，或旧站后台正在写入。稍后重跑 stage')
@@ -725,6 +734,9 @@ def build_stage(ctx, snap, source, stage, report):
         if e[0] == 'f' and (name in SKIP_NAMES or name.endswith('.lock')):
             report['不迁移的运行状态文件'] += 1
             continue
+        if e[0] == 'f' and name.endswith('.tmp'):  # left behind by an interrupted atomic write
+            report['不迁移的残留临时文件'] += 1
+            continue
         if e[0] == 'd':
             (stage / rel).mkdir(parents=True, exist_ok=True)
         else:
@@ -796,10 +808,11 @@ def rewrite_links(ctx, stage, mapping, report):
         elif path.suffix.lower() == '.json' and load_json(path) is not None:
             rewrite_json(path, links, report)
         elif path.suffix.lower() in TEXT_SUFFIXES:
-            text = path.read_text(encoding='utf-8', errors='surrogateescape')
+            # Bytes in and out: no newline translation, undecodable bytes kept as they were.
+            text = path.read_bytes().decode('utf-8', 'surrogateescape')
             new = links.rewrite(text, '文本文件')
             if new != text:
-                path.write_text(new, encoding='utf-8', errors='surrogateescape')
+                path.write_bytes(new.encode('utf-8', 'surrogateescape'))
     if links.unresolved:
         raise Stop(f'{links.unresolved} 个旧桶链接指向的对象不在旧桶里；先核对')
     report.update({f'改写的链接（{k}）': v for k, v in links.count.items()})
@@ -927,39 +940,49 @@ def bump_auth(uid):
         conn.close()
 
 
-def fail_point(name):
-    if os.environ.get('MIGRATION_TEST_FAIL_AT') == name:
+def fail_point(name):  # selftest only
+    point = os.environ.get('MIGRATION_TEST_FAIL_AT')
+    if point == name:
         raise RuntimeError('injected failure')
+    if point == 'sigterm_' + name:
+        os.kill(os.getpid(), signal.SIGTERM)
 
 
-def on_term(signum, frame):
-    raise SystemExit('terminated')
+HELD_SIGNALS = {signal.SIGTERM, signal.SIGINT, signal.SIGHUP}
 
 
 def swap(steps, change, recover):
-    """Stop the new site, run change(); on failure recover() while still stopped; restart what was running."""
+    """Stop the new site, run change(); on failure recover() while still stopped; restart what was running.
+
+    Termination signals are held for the whole window and delivered only after the
+    account directory and the services are consistent again (children inherit the
+    mask, so a stop request cannot kill the restart either).
+    """
     states = {u: show(u, 'ActiveState').get('ActiveState') for u in NEW_SERVICES}
     running = [u for u in NEW_SERVICES if states[u] in ('active', 'activating', 'reloading')]
     out(f'  原服务状态：{states}')
-    signal.signal(signal.SIGTERM, on_term)
+    signal.pthread_sigmask(signal.SIG_BLOCK, HELD_SIGNALS)
     try:
-        systemctl('stop', list(reversed(running)))
-        wait_state(NEW_SERVICES, {'inactive', 'failed'})
-        steps.append('services-stopped')
-        out('  新站服务已停')
         try:
-            change()
-        except BaseException:
-            recover()
-            raise
+            systemctl('stop', list(reversed(running)))
+            wait_state(NEW_SERVICES, {'inactive', 'failed'})
+            steps.append('services-stopped')
+            out('  新站服务已停')
+            try:
+                change()
+            except BaseException:
+                recover()
+                raise
+        finally:
+            try:
+                systemctl('start', running)
+                started = wait_state(running, {'active'}) if running else {}
+                out(f'  已恢复原先运行的服务：{started}')
+            except Exception as exc:
+                out(f'  !! 恢复服务失败（{type(exc).__name__}），请立即手动检查 sakiglobal 三个服务')
+                raise
     finally:
-        try:
-            systemctl('start', running)
-            started = wait_state(running, {'active'}) if running else {}
-            out(f'  已恢复原先运行的服务：{started}')
-        except Exception as exc:
-            out(f'  !! 恢复服务失败（{type(exc).__name__}），请立即手动检查 sakiglobal 三个服务')
-            raise
+        signal.pthread_sigmask(signal.SIG_UNBLOCK, HELD_SIGNALS)
 
 
 def apply_action(ctx, name):
@@ -1014,6 +1037,7 @@ def apply_action(ctx, name):
         check_target(ctx)
         before.mkdir(mode=0o700)
         os.rename(ctx.target, before / str(ctx.new_uid))
+        fail_point('after_move')
         steps.append('target-moved')
         marker(batch, 'APPLYING', steps=steps)
         os.rename(tree, ctx.target)
@@ -1029,22 +1053,25 @@ def apply_action(ctx, name):
         ok, bad = credentials_ok(ctx.target, ctx)
         if bad:
             raise RuntimeError('credential check failed')
-        marker(batch, 'APPLIED', steps=steps, auth_version=versions, credentials=ok)
         (batch / 'APPLYING').unlink()
+        marker(batch, 'APPLIED', steps=steps, auth_version=versions, credentials=ok)  # last: the commit point
         steps.append('applied')
 
     outcome = {}
 
     def recover():
-        # Runs while the services are still stopped. auth_version stays bumped (it only ever grows).
-        outcome['restored'] = 'target-moved' not in steps
+        # Runs while the services are still stopped, and decides from what is on disk:
+        # a moved-away default directory means it has to go back. auth_version stays bumped.
+        original = before / str(ctx.new_uid)
         try:
-            if 'target-moved' in steps:
-                if 'installed' in steps and ctx.target.exists():
+            if original.exists():
+                if ctx.target.exists():
                     (batch / 'failed-install').mkdir(mode=0o700, exist_ok=True)
                     os.rename(ctx.target, batch / 'failed-install' / str(ctx.new_uid))
-                os.rename(before / str(ctx.new_uid), ctx.target)
-                outcome['restored'] = True
+                os.rename(original, ctx.target)
+            if (batch / 'APPLIED').exists():
+                os.replace(batch / 'APPLIED', batch / 'APPLIED.reverted')
+            outcome['restored'] = ctx.target.is_dir() and not original.exists()
         except Exception:
             outcome['restored'] = False
 
@@ -1102,6 +1129,7 @@ def rollback_action(ctx, name):
             os.rename(aside / str(ctx.new_uid), ctx.target)
             raise
         steps.append('original-restored')
+        marker(batch, 'ROLLED_BACK', steps=steps, kept=str(aside))  # the directory is what counts
         versions = bump_auth(ctx.new_uid)
         marker(batch, 'ROLLED_BACK', steps=steps, auth_version=versions, kept=str(aside))
         out(f'      会话版本 {versions[0]} → {versions[1]}')
@@ -1114,7 +1142,8 @@ def rollback_action(ctx, name):
 def verify_action(ctx, name):
     base = batch_root()
     batch, manifest = load_batch(base, ctx, name)
-    marks = [m for m in ('STAGED', 'APPLYING', 'APPLIED', 'FAILED', 'ROLLED_BACK') if (batch / m).exists()]
+    marks = [m for m in ('STAGED', 'APPLYING', 'APPLIED', 'APPLIED.reverted', 'FAILED', 'ROLLED_BACK')
+             if (batch / m).exists()]
     out(f'== 复核批次 {name}（只读）==')
     out(f'  记录：{marks}')
     states = {u: show(u, 'ActiveState').get('ActiveState') for u in NEW_SERVICES}
@@ -1137,7 +1166,12 @@ def verify_action(ctx, name):
     finally:
         conn.close()
     out(f'  会话版本：{version}；法律确认 {ctx.consents} 条')
-    problems = bad or any(left.values()) or links.unresolved or 'APPLIED' not in marks or 'ROLLED_BACK' in marks
+    staged_chars = load_json(batch / 'stage' / 'configs' / 'characters.json') or {}
+    live_chars = load_json(ctx.target / 'configs' / 'characters.json') or {}
+    kept = sum(1 for k in staged_chars if k in live_chars and (ctx.target / 'characters' / k).is_dir())
+    out(f'  暂存时的角色在线上仍有 {kept}/{len(staged_chars)} 个（她自己删过的不算问题）')
+    problems = (bad or any(left.values()) or links.unresolved or 'APPLIED' not in marks
+                or {'FAILED', 'ROLLED_BACK', 'APPLIED.reverted'} & set(marks) or (staged_chars and not kept))
     out(f'\n{"VERIFY_FAILED" if problems else "VERIFY_OK"} batch={name}')
     return 1 if problems else 0
 
