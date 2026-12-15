@@ -93,6 +93,8 @@ def build(root):
     (target / 'configs/global_user_persona.md').write_text('')
     (target / 'configs/characters.json.state.lock').write_text('')
     db(target / 'voice_calls/calls.db', 'CREATE TABLE voice_calls (call_id TEXT PRIMARY KEY)')
+    (target / 'annual_report').mkdir()
+    (target / 'annual_report/2026.json').write_text('{"meta": {"version": 1, "year": 2026}}')
     (new / 'users/1').mkdir(parents=True)
     (new / 'users/1/mine.txt').write_text('other user')
 
@@ -238,6 +240,8 @@ def main():
         check(hashes(old) == old_before and hashes(target) == target_before, 'stage changed neither site')
         check(not log.exists(), 'stage did not touch the services')
         check('当前线路=relay；relay_provider=old' in text, 'route summary reported for the relay decision')
+        check('年度报告：1 份' in text and not (stage_dir / 'annual_report').exists(),
+              'nightly annual report of the empty account is accepted, not carried over')
 
         state = old / 'users/262/logs/api.log'
         st = state.stat()
@@ -258,6 +262,7 @@ def main():
               'services stopped in reverse order and restarted')
         check(hashes(target) == hashes(stage_dir), 'live account equals the staged tree')
         check(hashes(bdir / 'target-before/19') == target_before, 'fresh default directory kept in the batch')
+        check(not (target / 'annual_report').exists(), 'stale annual report not live after apply')
         check((target / 'characters/c1/prompts/persona.md').stat().st_mode & 0o777 == 0o640, 'source file modes kept')
         check(all(p.stat().st_gid == target.stat().st_gid for p in target.rglob('*')), 'group matches the account directory')
         conn = sqlite3.connect(new / 'configs/users.db')

@@ -434,8 +434,16 @@ def target_extras(ctx):
                 continue
         if rel == 'voice_calls/calls.db' and is_sqlite(path) and row_count(path) == 0:
             continue
+        if is_derived(rel):
+            continue
         extras.append(rel)
     return extras
+
+
+def is_derived(rel):
+    """Recomputed nightly from the account's own data (services/annual_report.py): stays with
+    the default directory in the batch, and the next nightly run rebuilds it from the moved data."""
+    return re.fullmatch(r'annual_report/\d{4}\.json', rel) is not None
 
 
 def check_target(ctx):
@@ -899,6 +907,8 @@ def stage_action(ctx):
     out(f'      新站目录将有文件 {sum(1 for e in staged.values() if e[0] == "f")} 个')
     out(f'      API 线路：{route_summary(ctx, stage)}')
     out(f'      新站账号法律确认 {ctx.consents} 条（0 表示她还没登录过新站）')
+    derived = sum(1 for rel, e in target_now.items() if e[0] == 'f' and is_derived(rel))
+    out(f'      新站账号里由后台按空账号算出的年度报告：{derived} 份（不带过去，当晚按迁入的数据重算）')
     out(f'      与两站相关的定时器：{related_timers() or "无"}')
     lock.close()
     out(f'\nSTAGE_OK batch={name}；旧站与新站账号目录未改动，新桶只新增了 {ctx.new_prefix} 下的对象。')
