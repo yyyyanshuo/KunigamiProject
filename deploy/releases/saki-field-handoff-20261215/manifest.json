@@ -1,0 +1,38 @@
+{
+  "CHANGELOG.md": {
+    "before": "b595f9e09524abab7eff7fc12101ce1d285068a4243a182c7f3144ec5b5145f2",
+    "after": "f06f871e01fad4a6c492d4ac7cf367a0fabea0f83d9e6d95c4661e687fe24f54"
+  },
+  "agent-test/agent_universal.js": {
+    "before": "81405d1020a0b004d3babbad903760a21397d14f097b326432d5e4807c01c1e2",
+    "after": "ccbe44d07b7b49d3b5691e3175a5fae5609c1daf3a5016708d76c5a7b4ad6ed0"
+  },
+  "agent-test/private_takeover.js": {
+    "before": "fe0480cf893eebc6122e40cea4bf9b3e192fab463b6f6b02ab1b8715201b5789",
+    "after": "b51a14ebd8aef05e39abf7668d56e754a0d602b4365676a2ed24676b37d3c55b"
+  },
+  "agent-test/shared_browser.js": {
+    "before": "bfbfb48efd394bfcf1204ba7997bd782f112a23b4aee3c36e0811b7cbae053aa",
+    "after": "05fc9569d6513361f0db348e80aa66537aae0486c8219b6b78bd91359dc5d782"
+  },
+  "static/shared-browser.js": {
+    "before": "a581c316d6709765a2cd26edddccb4c91d85a5080f5f472ffb3a5e3b70877b39",
+    "after": "9ccbf603ac13ffda0b51e7e6e353b4ef44c1ac49ba055fed9d689ddfe79b7319"
+  },
+  "templates/guide/en.html": {
+    "before": "105bb5fb95436520c61c4d20c04738e41e9d8d5e38c6ddf77706b4e92c437cb6",
+    "after": "f67c15dacc2eeb0bb8b732855b66a1f6f83ba5a1f93e9417d4351fabd155bbd1"
+  },
+  "templates/guide/ja.html": {
+    "before": "f9351996eb42c0af87ac3dca0698dcea58015faf1978bd3579e35f2844b4351c",
+    "after": "b84e83e0cd4845c2aec56d1e2c4527a42c52d3bddfbeebeea480895036e414a3"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "78c8393851a4a7028b5208c1967f6c656eaaf62f37900807e43dcf62ee1e9adb",
+    "after": "53a6913f841354b7632067d54f83ac0a959c2e243ba34d349742b6c475e61f7f"
+  },
+  "docs/changes/CHG-20261215-008-field-handoff.md": {
+    "before": null,
+    "after": "16186d5a37a2c41150ef1acd10613ef18524944db5dc76373b92fd92e51fb5d0"
+  }
+}

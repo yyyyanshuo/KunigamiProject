@@ -2,12 +2,19 @@
 // One short-lived local socket per browser job. Frames and user input never touch disk.
 const net = require('node:net');
 const path = require('node:path');
-const {randomUUID} = require('node:crypto');
+const {randomUUID,createHash} = require('node:crypto');
 
 function sharedBrowser(page, publish, capture, inspectPage, checkpoint=()=>{}, privateMode=()=>{}) {
     const privacy=require('./private_takeover').privateTakeover(page,inspectPage);
     let revision = 0, status = 'active', question = '', progress = 'loading';
     let busy = false, server, lastFrame = '', frameUrl = '', lastTime = 0;
+    let lastDigest='',navigation=0,issuedAt=0;
+    page.on?.('framenavigated',frame=>{
+        if(frame===page.mainFrame()){
+            navigation++;
+            lastFrame=frameUrl='';
+        }
+    });
     let answer = '', handedBack = false, pending = false;
     const report = () => publish({revision, status, question, progress});
     function transition(next, message = '') {
@@ -34,7 +41,7 @@ function sharedBrowser(page, publish, capture, inspectPage, checkpoint=()=>{}, p
             busy=true;
             try{
                 handedBack=await privacy.finish(data);
-                if(!handedBack)return {error:'protected'};
+                if(!handedBack)return {error:privacy.reason};
                 privateMode(false);
                 checkpoint();
                 progress='reading';
@@ -54,7 +61,7 @@ function sharedBrowser(page, publish, capture, inspectPage, checkpoint=()=>{}, p
             if (pending || Date.now()-lastTime < 300) return {error:'retry'};
             pending = true;
             lastTime = Date.now();
-            const url = page.url();
+            const url = page.url(), documentId=navigation;
             try {
                 let image;
                 if(status==='manual'){
@@ -65,12 +72,19 @@ function sharedBrowser(page, publish, capture, inspectPage, checkpoint=()=>{}, p
                     image=await capture();
                     if(!await privacy.safe())image=null;
                 }
-                if (!image || url !== page.url() || data.revision !== revision || busy) {
+                if (data.revision!==revision || documentId!==navigation)return {error:'retry'};
+                if (!image || url !== page.url() || busy) {
                     lastFrame = '';
                     return {error:image?'retry':'unavailable'};
                 }
-                frameUrl = url;
-                lastFrame = randomUUID();
+                // An identical refresh in flight must not invalidate a tap on the displayed image.
+                const digest=createHash('sha256').update(image).digest('hex');
+                if(!lastFrame || url!==frameUrl || digest!==lastDigest || Date.now()-issuedAt>6000){
+                    lastFrame=randomUUID();
+                    issuedAt=lastTime;
+                }
+                lastDigest=digest;
+                frameUrl=url;
                 return {image,frame:lastFrame,revision,origin:status==='manual'?new URL(url).origin:undefined};
             } finally {pending = false}
         } else if (status === 'manual' && ['click','scroll','back','fill','field'].includes(action)) {
@@ -81,7 +95,7 @@ function sharedBrowser(page, publish, capture, inspectPage, checkpoint=()=>{}, p
                 try{return await privacy.field()}finally{busy=false}
             }
             if (action!=='fill' && (!lastFrame || data.frame !== lastFrame || frameUrl !== page.url() ||
-                Date.now()-lastTime > 7000)) return {error:'stale'};
+                Date.now()-issuedAt > 7000)) return {error:'stale'};
             lastFrame = '';
             revision++;
             report();
@@ -110,7 +124,8 @@ function sharedBrowser(page, publish, capture, inspectPage, checkpoint=()=>{}, p
         get status(){return status},
         request,
         safe:privacy.safe,
-        protect(){progress='protected';transition('paused')},
+        get maskFields(){return privacy.maskFields},
+        protect(){progress=privacy.reason;transition('paused')},
         setProgress(value){progress=value; report()},
         isCurrent(id){return revision===id && status==='active'},
         wait(message){transition('waiting_for_user',message)},

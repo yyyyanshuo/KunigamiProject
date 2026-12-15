@@ -82,7 +82,17 @@ window.SakiSharedBrowser = function (root, charId, refresh, stop) {
     en:['🔒 Private control','The character cannot watch. Input passes through Saki’s server. Check the domain. Never send credentials in chat.','Cancel','Fill','Review before handing back','Choose actions to share. Text is off by default. The character can see the page after handoff.','Share text','Protected or unshared content remains. Leave this page before handing back.','Input requires HTTPS','Select a field first','Share up to 900 characters total','Check the selected field. The site may display your input.','No actions','Keep control']
   };
   const w=words[lang]||words.en;
+  const localized=values=>values[lang==='zh-CN'?0:lang==='ja'?1:2];
+  const privacyHints={
+    login:localized(['当前是登录或验证页面，请完成登录或退出登录页后再交还。','ログインまたは認証を完了するか、この画面を閉じてください。','Finish signing in or leave the verification page before handing back.']),
+    sensitivePage:localized(['当前页面涉及凭证、支付或恢复操作，请先返回普通页面。','認証情報、支払い、復旧の画面を閉じてください。','Leave the credentials, payment or recovery page first.']),
+    exposed:localized(['输入框外还有敏感或未分享的内容，请隐藏正文中的内容或换页后再交还。','入力欄の外に保護対象の内容があります。非表示にするか別のページへ移動してください。','Private text appears outside a field. Hide it or change pages before handing back.']),
+    overlap:localized(['选择分享的文字里含有未分享的内容，请取消对应的「分享原文」。','共有文に非共有の内容が含まれています。原文の共有を解除してください。','The selected text contains private information. Uncheck Share text for that entry.']),
+    unavailable:localized(['暂时无法检查页面，请等加载完成再试。','確認できません。読み込み後に再試行してください。','Cannot check the page yet. Try again after it loads.']),
+    stale:t[27]
+  };
   const names={
+    displayName:['填写了显示姓名','表示名を入力','Filled display name'],
     password:['填写了密码','パスワードを入力','Filled password'],code:['填写了验证码','認証コードを入力','Filled verification code'],
     account:['填写了账号信息','アカウント情報を入力','Filled account details'],protected:['填写了敏感字段','機密情報を入力','Filled sensitive field'],
     field:['填写了一个字段','入力欄に記入','Filled a field'],persona:['填写了人设','キャラクター設定を入力','Filled persona'],
@@ -130,10 +140,13 @@ window.SakiSharedBrowser = function (root, charId, refresh, stop) {
   zoomButton('+',()=>resize(scale*1.25));
   const warning=el('span',zoom,'sb-status');
   function resize(value,x=dx,y=dy){
+    const previous=scale;
     scale=Math.max(1,Math.min(6,value));
-    const clamp=(n,d)=>Math.sign(n)*Math.min(Math.abs(n),Math.max(0,d/2));
-    dx=clamp(x,screen.offsetWidth*scale-stage.clientWidth);
-    dy=clamp(y,screen.offsetHeight*scale-stage.clientHeight);
+    const clamp=(n,d)=>scale===1?0:Math.sign(n)*Math.min(Math.abs(n),Math.abs(d)/2);
+    const box=screen.getBoundingClientRect();
+    const bounds=stage.getBoundingClientRect();
+    dx=clamp(x,box.width*scale/previous-bounds.width);
+    dy=clamp(y,box.height*scale/previous-bounds.height);
     screen.style.transform='translate('+dx+'px,'+dy+'px) scale('+scale+')';
     percent.textContent=Math.round(scale*100)+'%';
   }
@@ -193,7 +206,7 @@ window.SakiSharedBrowser = function (root, charId, refresh, stop) {
           choices.push(()=>!include.checked?0:share?.checked?2:1);
         }
       }else{
-        const ordinary=['persona','message','search'].includes(result.kind);
+        const ordinary=['displayName','persona','message','search'].includes(result.kind);
         input=el(ordinary?'textarea':'input',form,'sb-entry');
         if(!ordinary)input.type='password';
         input.maxLength=2000;input.autocomplete='off';input.spellcheck=false;
@@ -263,7 +276,7 @@ window.SakiSharedBrowser = function (root, charId, refresh, stop) {
     origin.hidden=!manual();
     if(!manual())origin.textContent='';
     if(manual())hint.textContent=privateError||w[1];
-    if(paused&&state.progress==='protected')hint.textContent=w[7];
+    if(paused&&privacyHints[state.progress])hint.textContent=privacyHints[state.progress];
     stage.classList.toggle('sb-control',manual());
     if(!folded && ready && !pending && !working && !timer)schedule(0);
   }
@@ -301,13 +314,14 @@ window.SakiSharedBrowser = function (root, charId, refresh, stop) {
       origin.textContent=result.origin||'';
       screen.src=src;
       screen.removeAttribute('aria-busy');
+      if(hint.textContent===t[28])hint.textContent=manual()?w[1]:'';
       screen.hidden=false;
       notice.hidden=true;
     }catch{
       if(version===epoch){resetFrame();notice.textContent=t[25]}
     }finally{
       pending=false;
-      if(state && !folded && !working)schedule(screen.hidden?950:430);
+      if(state && !folded && !working)schedule(screen.hidden?950:frame?430:120);
     }
   }
   async function act(action,extra={},check=null){
@@ -342,51 +356,80 @@ window.SakiSharedBrowser = function (root, charId, refresh, stop) {
       if(state?.job_id===current){
         render();
         if(error){
-          hint.textContent=privateError=({field:w[9],protected:w[7],https:w[8]})[error]||t[27];
+          hint.textContent=privateError=privacyHints[error]||({field:w[9],protected:w[7],https:w[8]})[error]||t[27];
           if(check?.dialog.open)check.message.textContent=privateError;
         }else check?.dialog.close();
       }
     }
   }
-  screen.onpointerdown=e=>{
-    screen.setPointerCapture(e.pointerId);
-    points.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    pointer={x:e.clientX,y:e.clientY,moved:points.size>1,scale,dx,dy};
-    if(points.size===2){
-      const [a,b]=points.values();
-      pointer.distance=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
-    }
+  function midpoint(){
+    const [a,b]=points.values();
+    const rect=stage.getBoundingClientRect();
+    return {x:(a.x+b.x-rect.left-rect.right)/2,y:(a.y+b.y-rect.top-rect.bottom)/2,
+      distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+  }
+  // Keep the image point originally under the fingers at their moving midpoint.
+  function zoomAt(start,now,value){
+    const ratio=Math.max(1,Math.min(6,value))/start.scale;
+    resize(value,now.x-(start.x-start.dx)*ratio,now.y-(start.y-start.dy)*ratio);
+  }
+  function startGesture(moved){
+    const point=points.size===2?midpoint():points.values().next().value;
+    pointer=point?{...point,moved,scale,dx,dy}:null;
+  }
+  stage.onpointerdown=e=>{
+    if(screen.hidden||points.size>=2||e.button!==0)return;
+    stage.setPointerCapture(e.pointerId);
+    points.set(e.pointerId,{x:e.clientX,y:e.clientY,slop:e.pointerType==='touch'?10:5});
+    startGesture(points.size>1);
   };
-  screen.onpointermove=e=>{
-    if(!pointer||!points.has(e.pointerId))return;
-    points.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(points.size===2 && pointer.distance){
-      const [a,b]=points.values();
-      resize(pointer.scale*Math.hypot(a.x-b.x,a.y-b.y)/pointer.distance);
-    }else if(points.size===1 && scale>1){
+  stage.onpointermove=e=>{
+    const point=points.get(e.pointerId);
+    if(!pointer||!point)return;
+    point.x=e.clientX;point.y=e.clientY;
+    if(points.size===2){
+      const now=midpoint();
+      zoomAt(pointer,now,pointer.scale*now.distance/pointer.distance);
+    }else if(scale>1){
       const x=e.clientX-pointer.x,y=e.clientY-pointer.y;
-      if(Math.hypot(x,y)>4)pointer.moved=true;
+      if(Math.hypot(x,y)>pointer.slop)pointer.moved=true;
       if(pointer.moved)resize(scale,pointer.dx+x,pointer.dy+y);
     }
   };
-  screen.onpointercancel=()=>{points.clear();pointer=null};
-  screen.onpointerup=e=>{
-    points.delete(e.pointerId);
-    if(!pointer)return;
-    if(pointer.moved||!manual()||!frame||working||!e.isPrimary){pointer=null;return}
-    const rect=screen.getBoundingClientRect();
-    const dy=(pointer.y-e.clientY)*800/rect.height;
-    pointer=null;
-    if(Math.abs(dy)>32)act('scroll',{dy:Math.max(-1600,Math.min(1600,Math.round(dy)))});
-    else{
-      selecting=act('click',{x:(e.clientX-rect.left)/rect.width,y:(e.clientY-rect.top)/rect.height})
-        .finally(()=>{selecting=null});
-      type.disabled=false;
-    }
+  stage.onpointercancel=stage.onlostpointercapture=e=>{
+    if(points.delete(e.pointerId))startGesture(true);
   };
-  screen.onwheel=e=>{
+  stage.onpointerup=e=>{
+    if(!points.delete(e.pointerId)||!pointer)return;
+    const start=pointer;
+    startGesture(true);
+    if(start.moved||!manual()||!e.isPrimary)return;
+    if(!frame||working){
+      hint.textContent=t[28];
+      return;
+    }
+    const rect=screen.getBoundingClientRect();
+    const delta=start.y-e.clientY;
+    if(Math.hypot(start.x-e.clientX,delta)>start.slop){
+      if(scale===1&&Math.abs(delta)>start.slop){
+        act('scroll',{dy:Math.max(-1600,Math.min(1600,Math.round(delta*800/rect.height)))});
+      }
+      return;
+    }
+    const x=(start.x-rect.left)/rect.width,y=(start.y-rect.top)/rect.height;
+    if(x<0||x>1||y<0||y>1)return;
+    selecting=act('click',{x,y}).finally(()=>{selecting=null});
+    type.disabled=false;
+  };
+  stage.onwheel=e=>{
+    if(screen.hidden||pointer)return;
     e.preventDefault();
-    if(!manual()||e.ctrlKey||e.metaKey){resize(scale*Math.exp(-e.deltaY*.002));return}
+    if(!manual()||e.ctrlKey||e.metaKey){
+      const r=stage.getBoundingClientRect();
+      const at={x:e.clientX-r.left-r.width/2,y:e.clientY-r.top-r.height/2};
+      zoomAt({...at,dx,dy,scale},at,scale*Math.exp(-e.deltaY*.002));
+      return;
+    }
     if(frame)act('scroll',{dy:Math.round(Math.max(-1000,Math.min(1000,e.deltaY)))});
   };
   document.addEventListener('visibilitychange',()=>{if(document.hidden)resetFrame();else render()});

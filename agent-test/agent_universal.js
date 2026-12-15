@@ -133,12 +133,19 @@ function inspectPage(fields, options = {}) {
         (!el.checkVisibility || el.checkVisibility({visibilityProperty:true, opacityProperty:true})) &&
         (!el.getClientRects || el.getClientRects().length > 0);
     const valueOf = el => el.isContentEditable ? el.innerText : el.value || '';
+    // On Saki's own profile this legacy id is the editable display name.
+    const displayName=el=>url.origin==='https://hellosaki.com' && /^\/profile\/?$/.test(url.pathname) &&
+        el.id==='current-username-input' && el.type==='text' && !el.form &&
+        !/username|password/i.test(el.autocomplete||'');
+    const fieldId=el=>displayName(el)?'':el.id;
+    const privateFields=new Set((options.masked||[]).map(i=>fields[i]));
     function protectedField(el) {
-        if (protectedPage || ['password','file','email','tel'].includes(el.type) ||
+        if (protectedPage || privateFields.has(el) || ['password','file','email','tel'].includes(el.type) ||
+            (displayName(el)&&(/@|(?:\d[ .-]?){7}/.test(valueOf(el)))) ||
             identity.test(hintsFor(el))) return true;
         const aria = (el.getAttribute('aria-labelledby') || '').split(/\s+/)
             .map(id=>id && el.getRootNode().getElementById(id)?.textContent);
-        const hints = [el.id,el.name,el.placeholder,el.autocomplete,el.title,el.getAttribute('aria-label'),el.getAttribute('data-testid'),
+        const hints = [fieldId(el),el.name,el.placeholder,el.autocomplete,el.title,el.getAttribute('aria-label'),el.getAttribute('data-testid'),
             ...aria,...Array.from(el.labels || [],label=>label.innerText)];
         // Labels are also commonly written as plain text before a control.
         if (el.previousSibling?.nodeType===3) {
@@ -151,7 +158,7 @@ function inspectPage(fields, options = {}) {
             ['disc','circle','square'].includes(getComputedStyle(el).webkitTextSecurity);
     }
     const identity=/username|user[-_ ]?id|e[-_ ]?mail|phone|mobile|account|手机号|邮箱|账号|帐号|用户名|電話|メール|ユーザー名/i;
-    const hintsFor=el=>[el.type,el.name,el.id,el.autocomplete,el.placeholder,el.getAttribute('aria-label'),
+    const hintsFor=el=>[el.type,el.name,fieldId(el),el.autocomplete,el.placeholder,el.getAttribute('aria-label'),
         ...Array.from(el.labels||[],label=>label.innerText)].join(' ');
     if(options.privateField){
         const el=fields;
@@ -163,25 +170,29 @@ function inspectPage(fields, options = {}) {
         if(identity.test(hints)||['email','tel'].includes(el.type))return 'account';
         if(protectedField(el)||secretValue.test(options.text||'')||
             /@|\d{4,}|(?:\d[ .-]?){7}|[a-z0-9_-]{24,}/i.test(options.text||''))return 'protected';
+        if(displayName(el))return 'displayName';
         if(/persona|人设|人設|自己紹介|プロフィール|角色设定/i.test(hints))return 'persona';
         if(/message|chat|消息|メッセージ/i.test(hints))return 'message';
         if(/search|搜索|検索/i.test(hints))return 'search';
         return 'field';
     }
     if(options.handoff){
-        if(protectedPage||!document.body||/\/(?:auth|signin|sign-in|otp|verify)(?:\/|$)/i.test(url.pathname))return null;
+        if(!document.body)return {reason:'unavailable'};
+        if(/login|sign[-_]?in|oauth|\/(?:auth|otp|verify)(?:\/|$)/i.test(url.pathname))return {reason:'login'};
+        if(protectedPage)return {reason:'sensitivePage'};
         const text=document.body.innerText;
-        if(text.length>180000 || secretValue.test(text) ||
-            /扫码登录|扫描二维码登录|QRコードでログイン|scan (?:the )?qr code to (?:log|sign) in/i.test(text))return null;
-        const parts=[url.href,document.title,text];
+        if(/扫码登录|扫描二维码登录|QRコードでログイン|scan (?:the )?qr code to (?:log|sign) in/i.test(text))return {reason:'login'};
+        const content=[url.href,document.title,text].join('\n');
+        if(content.length>220000)return {reason:'unavailable'};
+        if(secretValue.test(text))return {reason:'exposed'};
+        // Field contents are masked separately. A copy outside the field cannot be
+        // safely hidden by an input rectangle alone.
         for(const el of fields){
-            if(!visible(el))continue;
+            if(!visible(el)||!protectedField(el))continue;
             const value=valueOf(el);
-            if(el.type==='password'||(value && (protectedField(el)||identity.test(hintsFor(el)))))return null;
-            parts.push(value);
+            if(value && (el.isContentEditable||text.includes(value)))return {reason:'exposed'};
         }
-        const content=parts.join('\n');
-        return content.length<=220000?content:null;
+        return {content};
     }
     if (options.fill) return !protectedField(fields) && !secretValue.test(options.text);
     if (!Array.isArray(fields)) fields = Array.from(document.querySelectorAll('input, textarea, [contenteditable]:not([contenteditable=false])'));
@@ -242,10 +253,11 @@ function inspectPage(fields, options = {}) {
     return {text, inputs, buttons, labels, busy, url:(url.origin + url.pathname).slice(0,512)};
 }
 
-async function captureVisualSnapshot(page, snapshot, preview = false) {
+async function captureVisualSnapshot(page, snapshot, preview = false, maskFields) {
     try {
         const fields=page.locator(FIELD_SELECTOR);
-        const inspect=()=>fields.evaluateAll(inspectPage,{visual:true,expected:snapshot.url});
+        const inspect=async()=>fields.evaluateAll(inspectPage,{visual:true,expected:snapshot.url,
+            masked:await maskFields?.(fields)});
         const start=page.url();
         const before=await inspect();
         if (!before) return;
@@ -269,12 +281,17 @@ function rememberAction(session, result, snapshot) {
     return {...result, command};
 }
 
-async function captureSnapshot(page, uiLanguage = 'zh-CN') {
+async function captureSnapshot(page, uiLanguage = 'zh-CN', maskFields) {
     const t = messages(uiLanguage);
     for (let attempt = 1; attempt <= 3; attempt++) {
         try {
             // Live sites keep polling. The snapshot's busy flag gates further retries.
             await waitForPageSettled(page, 550);
+            if(maskFields){
+                const fields=page.locator(FIELD_SELECTOR);
+                const masked=await maskFields(fields);
+                return await fields.evaluateAll(inspectPage,{masked});
+            }
             return await page.evaluate(inspectPage);
         } catch (err) {
             const isNavigationRace = /Execution context was destroyed|Cannot find context|Target page, context or browser has been closed/i.test(err.message);
@@ -590,7 +607,7 @@ async function runUniversalAgent(job) {
         const {sharedBrowser} = require('./shared_browser');
         control = sharedBrowser(page, state=>updateState(uid,{running:true,char_id:charId,...state}), async()=>{
             const url=new URL(page.url());
-            return captureVisualSnapshot(page,{url:url.origin+url.pathname},true);
+            return captureVisualSnapshot(page,{url:url.origin+url.pathname},true,control.maskFields);
         }, inspectPage,profile.save,profile.privateMode);
         await control.listen(ROOT_DIR,job);
         control.setProgress('reading');
@@ -630,12 +647,12 @@ async function runUniversalAgent(job) {
                 continue;
             }
             if(!control.isCurrent(rev))continue;
-            let snapshot=await captureSnapshot(page,lang);
+            let snapshot=await captureSnapshot(page,lang,control.maskFields);
             for(let i=0; i<3 && snapshot.busy && control.isCurrent(rev); i++){
                 control.setProgress('loading');
                 await page.waitForTimeout(1200);
                 if(!control.isCurrent(rev))break;
-                snapshot=await captureSnapshot(page,lang);
+                snapshot=await captureSnapshot(page,lang,control.maskFields);
             }
             if (!control.isCurrent(rev)) continue;
             const signature=JSON.stringify([snapshot.url,snapshot.text.replace(/^[^\n]*(?:FPS|Triangles|Breath|呼吸)[^\n]*$/gim,''),snapshot.buttons,snapshot.inputs]);
@@ -644,7 +661,7 @@ async function runUniversalAgent(job) {
             }
             session.attempted=session.mode==='always' || (session.mode==='demand' && requested);
             requested=false;
-            if (session.attempted) session.image=await captureVisualSnapshot(page,snapshot);
+            if (session.attempted) session.image=await captureVisualSnapshot(page,snapshot,false,control.maskFields);
             if (!control.isCurrent(rev)) {delete session.image;continue}
             if(!await control.safe([],snapshot)){
                 delete session.image;

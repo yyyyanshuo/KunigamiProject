@@ -1,5 +1,9 @@
 # 更新日志 (Changelog)
 
+- 2026-12-15 · [个人主页姓名显示与交还时局部遮挡](docs/changes/CHG-20261215-008-field-handoff.md)
+
+- 2026-12-15 · [预览跟手缩放、双指平移与点按修复](docs/changes/CHG-20261215-007-browser-gestures.md)
+
 - 2026-12-15 · [接管后立即打开文字输入](docs/changes/CHG-20261215-006-manual-field.md)
 
 - 2026-12-15 · [网页私密接管和交还摘要](docs/changes/CHG-20261215-005-private-takeover.md)

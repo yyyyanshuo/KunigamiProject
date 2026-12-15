@@ -6,8 +6,9 @@
 #sharedBrowser button:disabled{opacity:.55}
 #sharedBrowser .sb-main{background:var(--primary-light,#fff0f4);color:#482637;font-weight:600}
 #sharedBrowser .sb-stop{margin-left:auto;color:#aa3446}
-#sharedBrowser .sb-stage{background:#171b28;color:#ddd;border-radius:12px;min-height:70px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin:4px 0}
+#sharedBrowser .sb-stage{touch-action:none;position:relative;background:#171b28;color:#ddd;border-radius:12px;min-height:70px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin:4px 0}
 #sharedBrowser .sb-stage img{display:block;max-width:100%;max-height:28dvh;width:auto;height:auto;touch-action:none;user-select:none}
+#sharedBrowser .sb-stage img[aria-busy=true]{opacity:.82}
 #sharedBrowser .sb-control img{cursor:crosshair;touch-action:none}
 #sharedBrowser .sb-question{padding:9px;background:#f7f7fa;border-radius:10px;overflow-wrap:anywhere;margin:4px 0}
 #sharedBrowser .sb-question button{margin:6px 6px 0 0;background:white}
