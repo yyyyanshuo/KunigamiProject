@@ -4,7 +4,7 @@ Source links and selection rationale: MODEL_SETTINGS_ZH.md.
 Only general text/vision and supported image-generation endpoints are listed."""
 
 # Gemini entries verified against Google documentation on 2026-11-18;
-# removed gemini-4-argon on 2026-12-15 after auto-routing to gemini-4-carbon.
+# removed gemini-4-argon on 2026-12-15 and added gemini-4-neon (Pro) on 2026-12-16.
 # Pro/Flash grouping for Gemini 4 is a product classification.
 MODEL_CATALOG = {
     "gemini": {
@@ -12,6 +12,7 @@ MODEL_CATALOG = {
         "gemini-3.1-flash-lite": {"group": "Flash-Lite · 速度优先", "description": "gemini-3.1-flash-lite", "capabilities": ["text", "vision"]},
         "gemini-3.1-pro-preview": {"group": "Pro · 能力优先", "description": "gemini-3.1-pro-preview", "capabilities": ["text", "vision"]},
         "gemini-4-carbon": {"group": "Pro · 能力优先", "description": "Gemini 4 Carbon", "capabilities": ["text", "vision"]},
+        "gemini-4-neon": {"group": "Pro · 能力优先", "description": "Gemini 4 Neon", "capabilities": ["text", "vision"]},
         "gemini-4-hydrogen": {"group": "Flash · 均衡", "description": "Gemini 4 Hydrogen", "capabilities": ["text", "vision"]},
         "gemini-3-flash-preview": {"group": "Flash · 均衡", "description": "Gemini 3 Flash preview", "capabilities": ["text", "vision"]},
         "gemini-nano-banana-2.1": {"group": "画质优先", "description": "Nano Banana 2.1", "capabilities": ["image_generation"]},

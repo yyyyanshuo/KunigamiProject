@@ -296,8 +296,9 @@ def test_gemini_refresh_defaults_and_saved_choices(isolated):
     assert models['image'] in config['image_options']['gemini']
     catalogue = config['model_catalog']['gemini']
     assert catalogue['gemini-4-hydrogen']['group'] == 'Flash · 均衡'
-    assert catalogue['gemini-4-carbon']['group'] == 'Pro · 能力优先'
-    assert 'gemini-4-carbon' in config['model_options']['gemini']
+    for model in ('gemini-4-carbon', 'gemini-4-neon'):
+        assert catalogue[model]['group'] == 'Pro · 能力优先'
+        assert model in config['model_options']['gemini']
     assert 'gemini-4-argon' not in catalogue
     assert 'gemini-4-argon' not in config['model_options']['gemini']
     config['routes']['gemini']['models'].update(chat='gemini-4-argon', call='gemini-2.5-pro', summary='gemini-2.5-flash', image='')

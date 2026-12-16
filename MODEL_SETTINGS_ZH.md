@@ -13,7 +13,7 @@
 
 ## 当前默认值依据
 
-Gemini 的聊天、翻译、识图、人设、通话、朋友圈、记忆、论坛按产品指定的模型配置；聊天与通话默认改为 `gemini-3.8-flash`，记忆改为 `gemini-3-flash-preview`（用户指定 Gemini 3.0 Flash 的官方预览 ID），生图改为 `gemini-nano-banana-2.1`。Gemini 4 Hydrogen 归入 Flash，Carbon 归入 Pro（本站分类）。默认值更新不会自动覆盖已保存的用户选择。
+Gemini 的聊天、翻译、识图、人设、通话、朋友圈、记忆、论坛按产品指定的模型配置；聊天与通话默认改为 `gemini-3.8-flash`，记忆改为 `gemini-3-flash-preview`（用户指定 Gemini 3.0 Flash 的官方预览 ID），生图改为 `gemini-nano-banana-2.1`。Gemini 4 Hydrogen 归入 Flash，Carbon / Neon 归入 Pro（本站分类）。默认值更新不会自动覆盖已保存的用户选择。
 
 其他线路提供可编辑预设。API 协议与模型目录参考：
 

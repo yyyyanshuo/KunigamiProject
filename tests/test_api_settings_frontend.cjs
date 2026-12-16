@@ -22,7 +22,7 @@ const base=process.env.SAKI_BROWSER_URL||'http://127.0.0.1:5098';
   assert.equal(await page.locator('#image-daily-limit').inputValue(),'10');
   assert.equal(await page.locator('#model-summary').inputValue(),'gemini-3-flash-preview');
   assert.equal(await page.locator('#model-image').inputValue(),'gemini-nano-banana-2.1');
-  for(const [model,tier] of [['gemini-4-hydrogen','Flash'],['gemini-4-carbon','Pro']]){
+  for(const [model,tier] of [['gemini-4-hydrogen','Flash'],['gemini-4-carbon','Pro'],['gemini-4-neon','Pro']]){
    const label=await page.locator('#model-chat option[value="'+model+'"]').evaluate(e=>e.parentElement.label);
    assert(label.startsWith(tier),label);
   }

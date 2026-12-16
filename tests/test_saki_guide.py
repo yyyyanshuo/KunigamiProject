@@ -47,7 +47,7 @@ for language, brand, title in [('ja', '咲き', '使い方ガイド'),
     page = Page(source)
     for anchor in ('chat-transfers', 'vision-prompt-presets', 'moments'):
         assert anchor in page.ids, (language, anchor)
-    for model in ('gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-nano-banana-2.1', 'gemini-4-hydrogen', 'gemini-4-carbon'):
+    for model in ('gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-nano-banana-2.1', 'gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-4-neon'):
         assert model in source, (language, model)
     assert 'gemini-4-argon' not in source, language
     assert '<title>' + title + ' | ' + brand + '</title>' in source
