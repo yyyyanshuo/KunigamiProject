@@ -1,0 +1,30 @@
+{
+  "templates/chat.html": {
+    "before": "4028a684e44d24e38782acf44641564ea4a3b7f851d7fefdd43506858d943198",
+    "after": "29d29f10a59c7b48f334d1f42e0ee43fabf38bbf9272f8df96ae2fc16e20d7aa"
+  },
+  "static/chat-batch.js": {
+    "before": "a983abd41aa228262905f1a6bc1d928315bda757fe50b2868d229f4e9194098a",
+    "after": "b28af1c6672f2c8a0c3cd717b768475453cd0e1280072bab210a254837bdf8c5"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "2edab2f4ca70f7b9da9dafb62a8a9735d68bea47fb4d902d9d0873098e65a1c8",
+    "after": "2dbc01bf9b44fe9ab2d0f6e32aad832f6b9582a9e985c7360c92196dd05a5837"
+  },
+  "templates/guide/ja.html": {
+    "before": "9aeacf4779b674c0dedc9ec3680c5d3cb522936103af2c732b3b762f09d5d5c1",
+    "after": "ae61ccfcd776b4f2e0627a31e9734094f49024bc5af7b2b55561dba352dd377e"
+  },
+  "templates/guide/en.html": {
+    "before": "c1379e7d015ed6cd91312fa05f63ac4a752ff12abbb40c092116be9ae9319df4",
+    "after": "c2d9414dcb647afce2629a71d425d84b3ea0ab5307ffd88dbfeadbd321e55e26"
+  },
+  "CHANGELOG.md": {
+    "before": "4c9b4c3bdfb76b8545061e2101f63abaa99b77b11d3f8bcfe5bf9b566968c786",
+    "after": "6b00708e23dffe263e791269aab55da7c4f30e62900f44b1b1d2410c011b7934"
+  },
+  "docs/changes/CHG-20261218-003-chat-selection-touch.md": {
+    "before": null,
+    "after": "f5f8432d49088d6b35da5928dea57a83fce99e6ed6c91ddecc83205aa724aa7a"
+  }
+}

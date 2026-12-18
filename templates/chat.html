@@ -870,6 +870,16 @@
       transition: all 0.2s;
     }
 
+    /* 只在选消息时禁用原生文字选择，保留普通聊天复制和预览长按存图。 */
+    body.selection-mode #chatContainer .message-group,
+    body.selection-mode #chatContainer .message-group *,
+    #batchList .message-group, #batchList .message-group * {
+      -webkit-user-select: none !important;
+      user-select: none !important;
+      -webkit-touch-callout: none;
+      -webkit-user-drag: none;
+    }
+
     /* 禁用多选模式下的内部按钮交互，防止误触 */
     body.selection-mode .message-group button { pointer-events: none; }
 
@@ -2217,7 +2227,7 @@
   <script defer src="/static/vendor/html2canvas-1.4.1.min.js"></script>
   <script defer src="/static/chat-png.js"></script>
   <link rel="stylesheet" href="/static/chat-batch.css">
-  <script src="/static/chat-batch.js"></script>
+  <script src="/static/chat-batch.js?v=20261218-touch"></script>
   <style>
     #export-capture-target, #export-capture-target * { animation:none!important; transition:none!important; }
     #export-capture-target .bubble { overflow-wrap:anywhere; }

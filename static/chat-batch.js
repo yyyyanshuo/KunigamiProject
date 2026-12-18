@@ -3,7 +3,8 @@ window.SakiBatch = (() => {
   const t = s => SakiI18n.t(s);
   // Each picker owns its anchor. Never include a preview or another chat in a range.
   function bindSelection(root, active, marker, changed, signal) {
-    let anchor, timer, target, held;
+    const holdMs = 450, tolerance = 10;
+    let anchor, timer, target, held, startX, startY;
     function pick(group, range) {
       if (range && anchor && root.contains(anchor)) {
         const groups = Array.from(root.querySelectorAll('.message-group'));
@@ -19,7 +20,8 @@ window.SakiBatch = (() => {
       held = false;
       target = null;
     }
-    const on = (type, fn) => root.addEventListener(type, fn, {signal, passive:false});
+    // Capture before links and card actions. Leave normal chat interactions untouched.
+    const on = (type, fn) => root.addEventListener(type, fn, {signal, passive:false, capture:true});
     on('click', e => {
       const group = e.target.closest('.message-group');
       if (!active() || !group) return;
@@ -31,22 +33,34 @@ window.SakiBatch = (() => {
       cancel();
       if (!active() || e.touches.length !== 1) return;
       target = e.target.closest('.message-group');
-      if (target) timer = setTimeout(() => {
-        if (active()) { held = true; pick(target, true); }
-      },600);
+      if (!target) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      timer = setTimeout(() => {
+        if (active() && root.contains(target)) { held = true; pick(target, true); }
+      },holdMs);
     });
-    on('touchmove', cancel);
+    // Some devices report tiny movements even when the finger is resting.
+    on('touchmove', e => {
+      if (!target) return;
+      if (e.touches.length !== 1) return cancel();
+      const point = e.touches[0];
+      if (Math.hypot(point.clientX-startX, point.clientY-startY) > tolerance) cancel();
+    });
+    root.addEventListener('scroll', cancel, {signal, passive:true});
     on('touchcancel', cancel);
     on('touchend', e => {
-      if (target && active()) {
-        e.preventDefault();
+      if (target && active() && root.contains(target)) {
+        if (e.cancelable) e.preventDefault();
         if (!held) pick(target,false);
       }
       cancel();
     });
-    on('contextmenu', e => {
-      if (active() && e.target.closest('.message-group')) e.preventDefault();
-    });
+    for (const type of ['selectstart','contextmenu','dragstart']) {
+      on(type, e => {
+        if (active() && e.target.closest?.('.message-group')) e.preventDefault();
+      });
+    }
     signal?.addEventListener('abort',cancel);
     return () => { cancel(); anchor = null; };
   }
