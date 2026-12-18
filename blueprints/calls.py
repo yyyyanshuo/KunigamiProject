@@ -897,9 +897,9 @@ def call_tts(call_id):
         turn = next((row for row in list_turns(uid, call_id) if row["id"] == turn_id), None)
         if not turn or turn["role"] != "assistant" or not turn["speaker_id"]:
             return jsonify({"error": "通话发言不存在"}), 404
-        return _character_tts_response(turn["speaker_id"], model_id="eleven_v3",
+        return _character_tts_response(turn["speaker_id"], model_id="eleven_v4_turbo",
                                        use_emotion=False, text_override=turn["content"])
-    return _character_tts_response(call["char_id"], model_id="eleven_v3", use_emotion=False)
+    return _character_tts_response(call["char_id"], model_id="eleven_v4_turbo", use_emotion=False)
 
 
 @calls_bp.route("/api/calls/<call_id>/stt-token", methods=["POST"])

@@ -1,0 +1,12 @@
+install.py: OK
+verify.py: OK
+manifest.json: OK
+active
+active
+active
+RELEASE_OK call v4
+Call routes and simulated synthesis OK
+zh-CN guide #voice OK
+ja guide #voice OK
+en guide #voice OK
+Fri Dec 18 10:12:36 PM CST 2026

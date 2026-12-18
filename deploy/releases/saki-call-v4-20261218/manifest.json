@@ -1,0 +1,30 @@
+{
+  "blueprints/calls.py": {
+    "before": "a5624dd8481428d02fc4377d095f2f0389925b5912551046d3f4bb7c9ee2aeb0",
+    "after": "d7981add4c71333777b4323ceb6a3270dca07a3882d32c630798338a058e662f"
+  },
+  "services/elevenlabs.py": {
+    "before": "1e23d08ca20600ab452ef138debcb048d853ab733d05b74e4d6b1000e329cfd0",
+    "after": "389a694420c8e50edbf51372a064cb2d4ce29313b0c8f005913a9cfb1902daa3"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "2dbc01bf9b44fe9ab2d0f6e32aad832f6b9582a9e985c7360c92196dd05a5837",
+    "after": "521718dd5a90d3cb084be9db91bfee5f824fafa6f68d2472b99a5841207a2268"
+  },
+  "templates/guide/ja.html": {
+    "before": "ae61ccfcd776b4f2e0627a31e9734094f49024bc5af7b2b55561dba352dd377e",
+    "after": "381280209bf1a1ab0bd66665617b7fffeaa15ba045ef9d40dcdb60e7f9d8c3d3"
+  },
+  "templates/guide/en.html": {
+    "before": "c2d9414dcb647afce2629a71d425d84b3ea0ab5307ffd88dbfeadbd321e55e26",
+    "after": "06050355b7aac59661634667a234ab8242ad5d3f2f6b7bf5c48901946a06e610"
+  },
+  "CHANGELOG.md": {
+    "before": "6b00708e23dffe263e791269aab55da7c4f30e62900f44b1b1d2410c011b7934",
+    "after": "3c2af894292adcff8acc58e5bc703663dc42453a2d20858515d85397535eb787"
+  },
+  "docs/changes/CHG-20261218-004-call-v4.md": {
+    "before": null,
+    "after": "3e4611e725690038e80da0bf25086003b3def4c00ff830bdda2106d34f7132b9"
+  }
+}

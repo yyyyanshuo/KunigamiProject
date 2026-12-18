@@ -16,6 +16,44 @@ class FakeResponse:
         return self._payload
 
 
+@pytest.mark.parametrize("status", [200, 401, 429, 422, 503, "timeout", "empty"])
+def test_call_v4_retry(monkeypatch, status):
+    sent = []
+
+    def post(url, **kwargs):
+        sent.append(kwargs["json"])
+        if len(sent) == 1:
+            if status == "timeout":
+                raise elevenlabs.requests.Timeout()
+            if status == "empty":
+                return FakeResponse()
+            return FakeResponse(status, content=b"primary")
+        return FakeResponse(content=b"fallback")
+
+    monkeypatch.setattr(elevenlabs.requests, "post", post)
+    monkeypatch.setattr(elevenlabs, "trim_v3_tail", lambda data: data + b"-trimmed")
+
+    def speak():
+        return elevenlabs.synthesize_speech(
+            "test", voice_id="fake", text="晚安", model_id="eleven_v4_turbo", voice_settings={}
+        )
+
+    if status in (401, 429):
+        with pytest.raises(elevenlabs.ElevenLabsAPIError):
+            speak()
+        assert len(sent) == 1
+    elif status == 200:
+        assert speak() == b"primary"
+        assert len(sent) == 1
+    else:
+        assert speak() == b"fallback-trimmed"
+        assert len(sent) == 2
+        assert sent[1]["model_id"] == "eleven_v3"
+        assert sent[1]["text"] == "晚安 [short pause]"
+    assert sent[0]["model_id"] == "eleven_v4_turbo"
+    assert sent[0]["text"] == "晚安"
+
+
 @pytest.mark.parametrize(("frames", "expected"), [
     ([(10, 1), (40, 0), (10, 1)], 0.44),
     ([(10, 1), (40, 0)], 0.44),

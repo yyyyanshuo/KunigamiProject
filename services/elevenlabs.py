@@ -213,6 +213,20 @@ def synthesize_speech(
     voice_settings: dict,
     timeout: int = 60,
 ) -> bytes:
+    if model_id == "eleven_v4_turbo":
+        try:
+            return _request_speech(api_key, voice_id, text, model_id, voice_settings, min(timeout, 10))
+        except ElevenLabsAPIError as exc:
+            if exc.upstream_status in (401, 429) or exc.code == "elevenlabs_key_invalid":
+                raise
+        except requests.RequestException:
+            pass
+        # Retry this utterance only, with the original v3 pause and tail handling.
+        model_id = "eleven_v3"
+    return _request_speech(api_key, voice_id, text, model_id, voice_settings, timeout)
+
+
+def _request_speech(api_key, voice_id, text, model_id, voice_settings, timeout):
     response = requests.post(
         f"{ELEVENLABS_API_BASE}/text-to-speech/{voice_id}",
         headers={
