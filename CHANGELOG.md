@@ -1,5 +1,7 @@
 # 更新日志 (Changelog)
 
+- 2026-12-18 · [群聊网络重试去重，同一次发送只触发一轮回复](docs/changes/CHG-20261218-001-group-replay.md)
+
 - 2026-12-16 · [新增 Gemini 4 Neon 模型选项](docs/changes/CHG-20261216-001-add-gemini-4-neon.md)
 
 - 2026-12-15 · [下线 Gemini 4 Argon 模型选项](docs/changes/CHG-20261215-009-remove-gemini-4-argon.md)

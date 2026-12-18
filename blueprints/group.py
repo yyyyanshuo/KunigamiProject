@@ -1,4 +1,10 @@
 from contextlib import closing
+import errno
+from flask import make_response
+from services import chat_generation
+from services.character_state import character_state_lock
+from core.json_storage import StorageWriteError
+from services.qq_music import without_music_lyrics
 from core.message_tags import canonicalize_message_tags
 from services.memory_store import memory_now
 from services.memory_store import (memory_timezone, memory_now, memory_day_bounds, load_calendar_memory, memory_row_is_covered, dated_memory_event, split_memory_clock_epochs)
@@ -722,31 +728,44 @@ def create_group_user_message(group_id):
         return jsonify({"error": "empty message"}), 400
 
     user_id = get_current_user_id()
-    user_msg = rewrite_music_share(user_msg, user_id=user_id)
-    try:
-        validate_voice_message_for_scope(
-            user_id, user_msg, scope_type="group", scope_id=group_id
-        )
-    except VoiceMessageError as exc:
-        return jsonify({"error": "voice_message_invalid", "message": str(exc)}), 400
-
     try:
         _, db_path = ensure_group_chat_storage(group_id, user_id=user_id)
     except (OSError, sqlite3.Error) as exc:
         return jsonify({"error": "group_storage_unavailable", "message": str(exc)}), 500
 
     user_ts = beijing_now().strftime('%Y-%m-%d %H:%M:%S')
-    conn = sqlite3.connect(db_path)
-    try:
-        cursor = conn.cursor()
-        cursor.execute(
-            "INSERT INTO messages (role, content, timestamp) VALUES (?, ?, ?)",
-            ("user", user_msg, user_ts),
-        )
-        user_msg_id = cursor.lastrowid
-        conn.commit()
-    finally:
-        conn.close()
+    request_id = data.get("request_id")
+    if request_id is not None and (not isinstance(request_id, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{16,80}", request_id)):
+        return jsonify(error="invalid request_id"), 400
+    needs_lyrics = "@QQ音乐" in user_msg or "[MUSIC_SHARE:" in user_msg
+    already_delivered = False
+    if request_id and needs_lyrics:
+        with closing(chat_generation.connect(db_path)) as conn:
+            already_delivered = conn.execute(
+                "SELECT 1 FROM delivery.receipts WHERE request_id=?", (request_id,)
+            ).fetchone() is not None
+    user_msg = rewrite_music_share(user_msg, user_id=None if already_delivered else user_id)
+    with closing(chat_generation.connect(db_path)) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        saved = conn.execute(
+            "SELECT m.id, m.content, m.timestamp FROM delivery.receipts r LEFT JOIN messages m "
+            "ON m.id=r.message_id AND m.role='user' WHERE r.request_id=?", (request_id,)
+        ).fetchone() if request_id else None
+        try:
+            validate_voice_message_for_scope(user_id, user_msg, scope_type="group", scope_id=group_id,
+                                             message_id=saved[0] if saved else None)
+        except VoiceMessageError as exc:
+            return jsonify(error="voice_message_invalid", message=str(exc)), 400
+        if saved:
+            user_msg_id, content, user_ts = saved
+            if without_music_lyrics(content or "") != without_music_lyrics(user_msg):
+                return jsonify(error="message request conflict"), 409
+        else:
+            user_msg_id = conn.execute("INSERT INTO messages (role, content, timestamp) VALUES (?, ?, ?)",
+                                       ("user", user_msg, user_ts)).lastrowid
+            if request_id:
+                conn.execute("INSERT INTO delivery.receipts(message_id, request_id) VALUES (?,?)",
+                             (user_msg_id, request_id))
 
     attach_voice_message(
         user_id,
@@ -761,7 +780,53 @@ def create_group_user_message(group_id):
 # --- 【修正版】群聊核心接口 (完整逻辑：@解析 + 串行 + 变量修复) ---
 @group_bp.route("/api/group/<group_id>/chat", methods=["POST"])
 def group_chat(group_id):
-    replies = generate_group_replies(group_id, request.json or {})
+    data = request.json or {}
+    if data.get("user_message_id") is None:
+        return _run_group_chat(group_id, data)  # Legacy inline sends have no replay key.
+    try:
+        message_id = int(data["user_message_id"])
+        if not 0 < message_id < 2**63:
+            raise ValueError
+    except (ValueError, TypeError, OverflowError):
+        return jsonify(error="invalid user_message_id"), 400
+    try:
+        _, db_path = ensure_group_chat_storage(group_id, user_id=get_current_user_id())
+    except (OSError, sqlite3.Error):
+        return jsonify(error="group_storage_unavailable"), 500
+
+    try:
+        with character_state_lock(str(db_path) + ".generation", timeout=0):
+            with closing(sqlite3.connect(db_path)) as db:
+                if not db.execute("SELECT 1 FROM messages WHERE id=? AND role='user'", (message_id,)).fetchone():
+                    return jsonify(error="user message not found"), 404
+            prior = chat_generation.begin_generation(db_path, message_id, data.get("retry_generation") is True)
+            if prior:
+                state, assistant_id = prior
+                if state == "done":
+                    return jsonify(user_id=message_id, id=assistant_id, replies=[], replayed=True)
+                failed = state == "failed"
+                return jsonify(error="generation_failed" if failed else "generation_unconfirmed",
+                               user_id=message_id, retryable=failed,
+                               message="上次生成失败，可手动重试。" if failed else "上次生成结果未确认，请查看聊天记录。"), 409
+
+            # Leave interrupted attempts unconfirmed. Never hold a transaction over model calls.
+            response = make_response(_run_group_chat(group_id, data))
+            payload = response.get_json()
+            with closing(chat_generation.connect(db_path)) as db, db:
+                # A committed speaker already sealed the round, even on partial failure.
+                state = "failed" if response.status_code >= 400 or payload.get("circuit_breaker") else "done"
+                db.execute("UPDATE delivery.receipts SET state=? WHERE message_id=? AND state='started'",
+                           (state, message_id))
+            return response
+    except StorageWriteError as exc:
+        if exc.errno != errno.EBUSY:
+            raise
+        return jsonify(error="generation_busy", user_id=message_id, retryable=True,
+                       message="群成员正在回复，请稍后重试。"), 409
+
+
+def _run_group_chat(group_id, data):
+    replies = generate_group_replies(group_id, data)
     try:
         next(replies)
     except StopIteration as result:
@@ -1264,7 +1329,8 @@ def generate_group_replies(group_id, data, *, call_active=None, call_history=Non
             # --- D. 存档 ---
             ai_ts = beijing_now().strftime('%Y-%m-%d %H:%M:%S')
 
-            conn = sqlite3.connect(db_path)
+            tracked = user_message_pre_saved and call_active is None
+            conn = chat_generation.connect(db_path) if tracked else sqlite3.connect(db_path)
             cursor = conn.cursor()
             try:
                 conn.execute("BEGIN IMMEDIATE")
@@ -1275,6 +1341,8 @@ def generate_group_replies(group_id, data, *, call_active=None, call_history=Non
                                (speaker_id, cleaned_reply, ai_ts))
                 # 【关键修复】获取刚刚插入的这条消息的 ID
                 new_msg_id = cursor.lastrowid
+                if tracked:
+                    chat_generation.finish(conn, user_msg_id, "done", new_msg_id)
                 conn.commit()
             except Exception:
                 conn.rollback()

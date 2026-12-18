@@ -229,7 +229,7 @@ function createChatHarness({isGroupMode = false, withAutoResize = true} = {}) {
       assert.equal(h.chatCalls.length, 0, `${mode.name}: phase 2 not called`);
     }
 
-    // 3b. Retry after persist failure succeeds, clears input/source, and reuses request_id + randomized sticker in single chat.
+    // 3b. Retry after persist failure succeeds, clears input/source, and reuses request_id + randomized sticker.
     {
       const h = createChatHarness({isGroupMode});
       const draft = '  你好\n[表情]开心  ';
@@ -259,26 +259,25 @@ function createChatHarness({isGroupMode = false, withAutoResize = true} = {}) {
       const lastPersistedId = '102';
       assert.equal(h.pendingSentTranslations.get(lastPersistedId), '你好原文');
       assert.equal(h.cachedSources.get(`source:${lastPersistedId}`), '你好原文');
-      if (!isGroupMode) {
-        assert.equal(h.getStats().stickerCalls, 1, 'Single-chat retry reuses previous randomized sticker message');
-        assert.equal(h.persistCalls[0].payload.request_id, h.persistCalls[1].payload.request_id, 'Single-chat retry reuses request_id');
-        assert.equal(h.persistCalls[0].payload.message, h.persistCalls[1].payload.message, 'Single-chat retry sends identical message');
-      } else {
-        assert.equal(h.getStats().stickerCalls, 2);
+      {
+        assert.equal(h.getStats().stickerCalls, 1, 'Retry reuses previous randomized sticker message');
+        assert.equal(h.persistCalls[0].payload.request_id, h.persistCalls[1].payload.request_id, 'Retry reuses request_id');
+        assert.equal(h.persistCalls[0].payload.message, h.persistCalls[1].payload.message, 'Retry sends identical message');
+
       }
 
       // Sending the exact same text again after a successful send must generate a fresh request_id and re-run stickers.
       h.ctx.input.value = draft;
       await h.ctx.sendMessage();
       assert.equal(h.ctx.input.value, '');
-      if (!isGroupMode) {
+      {
         assert.equal(h.getStats().stickerCalls, 2);
         assert.notEqual(h.persistCalls[1].payload.request_id, h.persistCalls[2].payload.request_id);
       }
 
-      // Network errors throwing twice in single chat (initial + internal retry) preserve input and reuse request_id on manual retry.
-      if (!isGroupMode) {
-        const netH = createChatHarness({isGroupMode: false});
+      // Network errors throwing twice (initial + internal retry) preserve input and reuse request_id on manual retry.
+      {
+        const netH = createChatHarness({isGroupMode});
         netH.ctx.input.value = '断网测试';
         let netFail = true;
         netH.ctx.onPersistRequest = async (_url, _payload, callNo) => {
@@ -286,6 +285,7 @@ function createChatHarness({isGroupMode = false, withAutoResize = true} = {}) {
           return {ok: true, status: 201, json: async () => ({user_id: callNo})};
         };
         await netH.ctx.sendMessage();
+        assert.ok(netH.persistCalls[0].payload.request_id);
         assert.equal(netH.persistCalls.length, 2);
         assert.equal(netH.persistCalls[0].payload.request_id, netH.persistCalls[1].payload.request_id);
         assert.equal(netH.ctx.input.value, '断网测试');
@@ -315,7 +315,7 @@ function createChatHarness({isGroupMode = false, withAutoResize = true} = {}) {
       await h.ctx.sendMessage();
       assert.equal(h.getStats().stickerCalls, 2);
       assert.equal(h.ctx.input.value, '');
-      if (!isGroupMode) {
+      {
         assert.notEqual(h.persistCalls[0].payload.request_id, h.persistCalls[1].payload.request_id);
       }
     }

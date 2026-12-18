@@ -1,0 +1,30 @@
+{
+  "blueprints/group.py": {
+    "before": "93ab79565628c758ec5758979887c90ac8b183b589e50a2be313f27af2d3137f",
+    "after": "3026369062fa190646d5eb3d8e1e0bc79701f4a6cf010f62d17851b3f7e52960"
+  },
+  "templates/chat.html": {
+    "before": "32a80c74ed1c8374c35bba07485645ffef4eecdf021af5798c92644ec3de7a15",
+    "after": "88d0bfc7e6902607951c183362920617cb2a79aa86f8968bf384cdde3f237fba"
+  },
+  "templates/guide/en.html": {
+    "before": "1334f5f6869ded441bc43e53e59e19f5bc053c8c024b7c04ee68346865473eb8",
+    "after": "ba9f472bce843b30189fd0232695a584f9d7184531f68a7c781ae2b6f375d5ae"
+  },
+  "templates/guide/ja.html": {
+    "before": "38c6e49a279b3b9b64c4a491e6fa4c04ef1a817193f5d37144632f146f33cbff",
+    "after": "53f5be2fa32ee81c412c625ad895b6b265defacbc330818bbe246de83611f936"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "541a4b6d7081c2df4c3960ebd847b48972b735e1e6331aba82b84eab49032d56",
+    "after": "d8e56e1923cf47764a1bda4aa3bacb4c639690049f0e5e507b9a5dec0a66226f"
+  },
+  "CHANGELOG.md": {
+    "before": "3fa33ea2e70923ac00eeb6338662c74911431dc8e2bb36d6ab6bea18d3e81647",
+    "after": "ba5dcfb5e8188f9b70798406d8d683b7d0c03cb31dec814521c3c2d4dda62f62"
+  },
+  "docs/changes/CHG-20261218-001-group-replay.md": {
+    "before": null,
+    "after": "87637e38241b846fe906ebef5ea899c15bb5e4182e4a379953538dc0fea26a3f"
+  }
+}

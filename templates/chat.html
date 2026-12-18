@@ -6607,13 +6607,13 @@
 
         // 检查是否由翻译输入框直发（未修改过译文），落库成功后再清空输入和原文关联
         const pendingSource = pendingUserTransSource;
-        const reusableDelivery = !isGroupMode && pendingFailedDelivery
+        const reusableDelivery = pendingFailedDelivery
             && pendingFailedDelivery.draft === draftBeforeSend
             ? pendingFailedDelivery
             : null;
         if (!reusableDelivery) pendingFailedDelivery = null;
         try {
-            // 【新增】拦截并随机替换输入框里的 [表情]开心；单聊重试沿用上次消息保证 request_id 幂等
+            // 【新增】拦截并随机替换输入框里的 [表情]开心；重试沿用上次消息保证 request_id 幂等
             originalText = reusableDelivery
                 ? reusableDelivery.message
                 : await randomizeStickersInText(originalText);
@@ -6641,7 +6641,7 @@
         requestId: reusableDelivery ? reusableDelivery.requestId : null,
         onPersistFailure: (error, info) => {
           const status = info && info.status;
-          if (!isGroupMode && info && info.requestId && !(status >= 400 && status < 500)) {
+          if (info && info.requestId && !(status >= 400 && status < 500)) {
             pendingFailedDelivery = {
               draft: draftBeforeSend,
               message: originalText,
@@ -6670,7 +6670,7 @@
       const onPersistFailure = options && typeof options.onPersistFailure === 'function'
         ? options.onPersistFailure
         : null;
-      const requestedDeliveryId = !isGroupMode && options && typeof options.requestId === 'string' && options.requestId
+      const requestedDeliveryId = options && typeof options.requestId === 'string' && options.requestId
         ? options.requestId
         : null;
 
@@ -6686,12 +6686,9 @@
           const persistEndpoint = isGroupMode
             ? `/api/group/${encodeURIComponent(currentId)}/messages`
             : `/api/${encodeURIComponent(charId)}/messages`;
-          const delivery = {message: originalText};
-          if (!isGroupMode) {
-            persistRequestId = requestedDeliveryId || Array.from(crypto.getRandomValues(new Uint8Array(16)),
-              byte => byte.toString(16).padStart(2, '0')).join('');
-            delivery.request_id = persistRequestId;
-          }
+          persistRequestId = requestedDeliveryId || Array.from(crypto.getRandomValues(new Uint8Array(16)),
+            byte => byte.toString(16).padStart(2, '0')).join('');
+          const delivery = {message: originalText, request_id: persistRequestId};
           const persist = () => fetchWithTimeout(persistEndpoint, {
             method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(delivery)
           });
