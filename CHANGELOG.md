@@ -1,6 +1,10 @@
 # 更新日志 (Changelog)
 
+- 2026-12-18 · [在聊天导出弹窗内手动制作多张图片，支持翻页预览、复制当前图、通过自适应菜单选择分享和下载范围](docs/changes/CHG-20261218-002-chat-batch.md)
+
 - 2026-12-18 · [群聊网络重试去重，同一次发送只触发一轮回复](docs/changes/CHG-20261218-001-group-replay.md)
+
+- 2026-12-17 · [多选聊天记录导出单张高清长图，支持长按保存和系统分享](docs/changes/CHG-20261217-001-chat-png.md)
 
 - 2026-12-16 · [新增 Gemini 4 Neon 模型选项](docs/changes/CHG-20261216-001-add-gemini-4-neon.md)
 

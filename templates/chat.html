@@ -874,7 +874,7 @@
     body.selection-mode .message-group button { pointer-events: none; }
 
     /* 选中状态 */
-    .message-group.selected {
+    .message-group.selected, #batchList .message-group.batch-picked {
       background-color: var(--primary-rgba-light); /* 使用主题色透明背景 */
       border-radius: 12px;
       outline: 2px solid var(--primary-color); /* 主题色边框 */
@@ -2214,7 +2214,18 @@
     }
   </style>
   <!-- 【新增】引入 html2canvas 库用于生成聊天记录图片 -->
-  {% if not SAKI_LOCAL_TEST %}<script async src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>{% endif %}
+  <script defer src="/static/vendor/html2canvas-1.4.1.min.js"></script>
+  <script defer src="/static/chat-png.js"></script>
+  <link rel="stylesheet" href="/static/chat-batch.css">
+  <script src="/static/chat-batch.js"></script>
+  <style>
+    #export-capture-target, #export-capture-target * { animation:none!important; transition:none!important; }
+    #export-capture-target .bubble { overflow-wrap:anywhere; }
+    #exportImageActions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; margin-top:10px; }
+    #exportImageActions button { padding:9px 12px; border:none; border-radius:8px; cursor:pointer; color:#444; background:#f2f3f6; }
+    #exportImageActions #shareImageBtn { color:white; background:var(--primary-dark,#5468c4); font-weight:bold; }
+    #exportImageActions button[hidden] { display:none; }
+  </style>
   <link rel="stylesheet" href="/static/composer-surfaces.css?v=20261119-1">
   <link rel="stylesheet" href="/static/album.css">
   <script src="/static/album.js"></script>
@@ -2541,13 +2552,17 @@
 
 <!-- 【新增】导出结果弹窗 -->
 <div id="exportResultModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:2000; align-items:center; justify-content:center;">
-  <div style="background:#fff; padding:20px; border-radius:12px; width:85%; max-width:600px; height: 60vh; display:flex; flex-direction:column; box-shadow:0 4px 20px rgba(0,0,0,0.2);">
-    <h3 style="margin:0 0 10px 0; color:#444; flex-shrink:0;">导出预览</h3>
+  <div style="background:#fff; padding:20px; border-radius:12px; width:85%; max-width:600px; height: 76vh; display:flex; flex-direction:column; box-shadow:0 4px 20px rgba(0,0,0,0.2);">
+    <div class="exportHeading">
+      <h3 style="margin:0;color:#444">导出预览</h3>
+      <button id="batchClose" hidden onclick="closeExportResult()">关闭</button>
+    </div>
 
     <!-- 【新增】选项卡切换 -->
-    <div style="display:flex; gap:15px; margin-bottom:15px; flex-shrink:0; border-bottom:1px solid #eee; padding-bottom:10px;">
-      <button id="tabTextBtn" onclick="switchExportTab('text')" style="padding:8px 16px; border:none; background:transparent; color:#444; cursor:pointer; font-weight:bold; border-bottom:3px solid #4cd964;">📄 文字版</button>
-      <button id="tabImageBtn" onclick="switchExportTab('image')" style="padding:8px 16px; border:none; background:transparent; color:#999; cursor:pointer; font-weight:bold; border-bottom:3px solid transparent; transition: all 0.2s;">🖼️ 图片版</button>
+    <div class="exportTabs">
+      <button id="tabTextBtn" onclick="switchExportTab('text')" aria-pressed="true">📄 文字版</button>
+      <button id="tabImageBtn" onclick="switchExportTab('image')" aria-pressed="false">🖼️ 图片版</button>
+      <button id="tabBatchBtn" aria-pressed="false" onclick="switchExportTab('batch')">多图版</button>
     </div>
 
     <!-- 文字版容器 -->
@@ -2555,7 +2570,7 @@
       <p style="margin:0 0 10px 0; color:#888; font-size:12px; flex-shrink:0;">您可以直接复制下方内容，或者点击按钮一键复制。</p>
       <textarea id="exportResultInput" style="flex:1; width:100%; box-sizing:border-box; border:1px solid #ddd; border-radius:8px; padding:12px; font-size:13px; resize:none; line-height:1.6; background:#fafafa;"></textarea>
       <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:15px; flex-shrink:0;">
-        <button onclick="document.getElementById('exportResultModal').style.display='none'" style="padding:8px 16px; border:none; background:#f0f0f0; border-radius:6px; cursor:pointer;">关闭</button>
+        <button onclick="closeExportResult()" style="padding:8px 16px; border:none; background:#f0f0f0; border-radius:6px; cursor:pointer;">关闭</button>
         <button id="copyResultBtn" style="padding:8px 20px; border:none; background:linear-gradient(135deg, #4cd964, #2ac1bc); color:white; border-radius:6px; cursor:pointer; font-weight:bold;">复制全部</button>
       </div>
     </div>
@@ -2563,23 +2578,59 @@
     <!-- 图片版容器 -->
     <div id="exportImageContainer" style="flex:1; display:none; flex-direction:column; min-height:0;">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; flex-shrink:0;">
-        <p style="margin:0; color:#888; font-size:12px;">生成的图片预览（与聊天界面一致，可滑动查看全部）</p>
+        <p id="exportImageStatus" role="status" style="margin:0;color:#666;font-size:12px;"></p>
         <label style="display:flex; align-items:center; gap:6px; color:#666; font-size:12px; cursor:pointer;">
           <input type="checkbox" id="hideChatNameCheckbox" onchange="regenerateExportImage()" style="cursor:pointer;">
           <span>不显示角色名</span>
         </label>
       </div>
       <div id="exportImagePreview" style="flex:1; overflow-x:hidden; overflow-y:auto; border:1px solid #ddd; border-radius:8px; background:#f5f5f5; padding:8px; display:flex; justify-content:center; align-items:flex-start; min-height:0;">
-        <div id="exportImageWrapper" style="position:relative; transition:all 0.2s;">
-            <div id="exportImageContent" style="position:absolute; top:0; left:0; background:white; box-shadow:0 2px 10px rgba(0,0,0,0.1); width:430px; overflow:hidden; transform-origin:top left;"></div>
-        </div>
+        <img id="exportImageResult" hidden alt="" style="width:100%;max-width:430px;height:auto;flex:none;-webkit-touch-callout:default;-webkit-user-select:auto;">
       </div>
-      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:15px; flex-shrink:0;">
-        <button onclick="document.getElementById('exportResultModal').style.display='none'" style="padding:8px 16px; border:none; background:#f0f0f0; border-radius:6px; cursor:pointer;">关闭</button>
-        <button id="copyImageBtn" style="padding:8px 20px; border:none; background:linear-gradient(135deg, #4cd964, #2ac1bc); color:white; border-radius:6px; cursor:pointer; font-weight:bold;">复制图片</button>
-        <button id="downloadImageBtn" style="padding:8px 20px; border:none; background:linear-gradient(135deg, #5b7cfa, #748ffc); color:white; border-radius:6px; cursor:pointer; font-weight:bold;">下载图片</button>
+      <div id="exportImageActions">
+        <button onclick="closeExportResult()">关闭</button>
+        <button id="retryImageBtn" hidden onclick="regenerateExportImage()">重试</button>
+        <button id="copyImageBtn" hidden>复制图片</button>
+        <button id="downloadImageBtn" hidden>下载图片</button>
+        <button id="shareImageBtn" hidden>分享图片</button>
       </div>
     </div>
+    <section id="batchPanel" hidden aria-labelledby="tabBatchBtn">
+      <div id="batchInfo">
+        <strong id="batchTitle"></strong>
+        <span id="batchCount" aria-live="polite"></span>
+        <button id="batchBack" hidden>编辑</button>
+        <label><input type="checkbox" id="batchHide">不显示角色名</label>
+      </div>
+      <div id="batchList" class="chat-container"></div>
+      <div id="batchPreview" hidden><img id="batchPicture" alt=""></div>
+      <div id="batchStatus" role="status" hidden></div>
+      <div class="batchFoot">
+        <div id="batchStrip"></div>
+        <div id="batchEdit" class="batchRow">
+          <button id="batchPrev">上一张</button><button id="batchNext">下一张</button><button class="batchPrimary" id="batchFinish">完成制作</button>
+        </div>
+        <div id="batchSave" class="batchRow" hidden>
+          <button id="batchCopy">复制当前</button>
+          <div class="batchSplit" id="batchShareGroup">
+            <button id="batchShare">分享全部</button>
+            <button class="batchArrow" aria-expanded="false" aria-controls="batchShareOptions" aria-label="选择分享范围"></button>
+            <div class="batchOptions" id="batchShareOptions" hidden>
+              <button data-scope="all">分享全部</button>
+              <button data-scope="current">分享当前</button>
+            </div>
+          </div>
+          <div class="batchSplit" id="batchDownloadGroup">
+            <button id="batchDownload">下载全部</button>
+            <button class="batchArrow" aria-expanded="false" aria-controls="batchDownloadOptions" aria-label="选择下载范围"></button>
+            <div class="batchOptions" id="batchDownloadOptions" hidden>
+              <button data-scope="all">下载全部</button>
+              <button data-scope="current">下载当前</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -6079,10 +6130,10 @@
     // --- 【新增】全局日期重排函数 (彻底解决日期重复/Invalid问题) ---
     function refreshDateSeparators() {
       // 1. 先把旧的分隔符统统删掉，防止重复
-      document.querySelectorAll('.date-separator').forEach(el => el.remove());
+      chatContainer.querySelectorAll('.date-separator').forEach(el => el.remove());
 
-      // 2. 获取页面上所有的消息组 (按自然顺序)
-      const groups = document.querySelectorAll('.message-group');
+      // 只处理原聊天中的消息，跳过导出副本。
+      const groups = chatContainer.querySelectorAll('.message-group');
       let lastDateKey = null;
 
       groups.forEach(group => {
@@ -7403,7 +7454,7 @@
 
     // Shared by the regular composer and image captions.
     async function requestSendTranslation(text, {protectedTokens = [], signal} = {}) {
-      const context = Array.from(document.querySelectorAll('.message-group')).slice(-5)
+      const context = Array.from(chatContainer.querySelectorAll('.message-group')).slice(-5)
         .map(group => stripRubyTags((group.dataset.resolvedFulltext || group.dataset.originalContent || '').trim()))
         .filter(Boolean).join('\n');
       const controller = new AbortController();
@@ -7918,7 +7969,7 @@
 
     // --- 【新增】多选生成 & 范围选择功能 ---
     let isSelectionMode = false;
-    let lastCheckedIndex = null; // 【关键】记录上一次点击的位置
+    let batchExport;
     const selectionBar = document.getElementById('selectionBar');
     const selectCountSpan = document.getElementById('selectCount');
     const exportResultModal = document.getElementById('exportResultModal');
@@ -7930,107 +7981,27 @@
       document.body.classList.toggle('selection-mode', isSelectionMode);
       document.getElementById('toggleSelectBtn').setAttribute('aria-pressed', String(isSelectionMode));
       selectionBar.style.display = isSelectionMode ? 'flex' : 'none';
-      lastCheckedIndex = null; // 重置
+      resetChatSelection();
 
       if (!isSelectionMode) {
         document.querySelectorAll('.message-group.selected').forEach(el => el.classList.remove('selected'));
         updateSelectCount();
-        exportResultModal.style.display = 'none';
+        closeExportResult();
       }
     }
 
     // --- 监听点击 & 长按 (兼容 PC Shift 和 手机长按) ---
 
-    // 封装范围选择的核心逻辑
-    function handleRangeSelect(targetGroup) {
-      if (!targetGroup) return;
-      const allGroups = Array.from(document.querySelectorAll('.message-group'));
-      const currentIndex = allGroups.indexOf(targetGroup);
+    const resetChatSelection = SakiBatch.bindSelection(chatContainer, () => isSelectionMode, 'selected', updateSelectCount);
 
-      if (lastCheckedIndex !== null) {
-        const start = Math.min(lastCheckedIndex, currentIndex);
-        const end = Math.max(lastCheckedIndex, currentIndex);
-        for (let i = start; i <= end; i++) {
-          allGroups[i].classList.add('selected');
-        }
+    function openBatchExport() {
+      if (!batchExport) {
+        batchExport = SakiBatch.create(
+          Array.from(chatContainer.querySelectorAll('.message-group.selected')),
+          generateExportImageContent
+        );
       }
-      lastCheckedIndex = currentIndex;
-      updateSelectCount();
-
-      // 手机震动反馈 (如果有)
-      if (navigator.vibrate) navigator.vibrate(50);
     }
-
-    // 封装单选的核心逻辑
-    function handleSingleSelect(targetGroup) {
-      if (!targetGroup) return;
-      targetGroup.classList.toggle('selected');
-
-      const allGroups = Array.from(document.querySelectorAll('.message-group'));
-      lastCheckedIndex = allGroups.indexOf(targetGroup);
-      updateSelectCount();
-    }
-
-    // PC端 Click 事件
-    chatContainer.addEventListener('click', (e) => {
-      if (!isSelectionMode) return;
-      const group = e.target.closest('.message-group');
-      if (!group) return;
-
-      e.preventDefault(); e.stopPropagation();
-
-      if (e.shiftKey) {
-        handleRangeSelect(group); // Shift + 点击
-      } else {
-        handleSingleSelect(group); // 普通点击
-      }
-    });
-
-    // --- 手机端长按逻辑 ---
-    let touchTimer = null;
-    let touchTarget = null;
-
-    chatContainer.addEventListener('touchstart', (e) => {
-      if (!isSelectionMode) return;
-      const group = e.target.closest('.message-group');
-      if (group) {
-        touchTarget = group;
-        // 500ms 后触发长按
-        touchTimer = setTimeout(() => {
-          handleRangeSelect(group); // 长按 = 范围选择
-          touchTarget = null; // 触发后清空，防止touchend再次触发单选
-        }, 600);
-      }
-    }, {passive: false});
-
-    chatContainer.addEventListener('touchmove', () => {
-      // 如果手指滑动了，取消长按
-      if (touchTimer) clearTimeout(touchTimer);
-      touchTimer = null;
-      touchTarget = null;
-    });
-
-    chatContainer.addEventListener('touchend', (e) => {
-      if (!isSelectionMode) return;
-      // 如果 timer 还在，说明没到长按时间，算作普通点击
-      if (touchTimer) {
-        clearTimeout(touchTimer);
-        touchTimer = null;
-        // 只有当 touchTarget 还有值时才触发单选
-        // (如果不加判断，可能会和系统点击冲突，但这里我们主要靠自己逻辑)
-        if (touchTarget) {
-          e.preventDefault(); // 阻止默认的 click，完全由我们接管
-          handleSingleSelect(touchTarget);
-        }
-      }
-    });
-
-    // 禁用长按弹出系统菜单 (复制/粘贴等)，仅在多选模式下
-    chatContainer.addEventListener('contextmenu', (e) => {
-      if (isSelectionMode && e.target.closest('.message-group')) {
-        e.preventDefault();
-      }
-    });
 
     function updateSelectCount() {
       const count = document.querySelectorAll('.message-group.selected').length;
@@ -8174,42 +8145,22 @@
       // --- 【修改】显示弹窗，而不是直接复制 ---
       exportResultInput.value = window.KunigamiAiDisclosure.appendCopyFooter(resultText);
 
-      // 【新增】同时生成图片版的HTML
-      await generateExportImageContent();
-
+      clearExportImage();
+      switchExportTab('text');
       exportResultModal.style.display = 'flex';
     }
 
     // 【新增】选项卡切换函数
     function switchExportTab(tab) {
-      const textContainer = document.getElementById('exportTextContainer');
-      const imageContainer = document.getElementById('exportImageContainer');
-      const textBtn = document.getElementById('tabTextBtn');
-      const imageBtn = document.getElementById('tabImageBtn');
-
-      if (tab === 'text') {
-        textContainer.style.display = 'flex';
-        imageContainer.style.display = 'none';
-        textBtn.style.color = '#444';
-        textBtn.style.borderBottomColor = '#4cd964';
-        imageBtn.style.color = '#999';
-        imageBtn.style.borderBottomColor = 'transparent';
-      } else {
-        textContainer.style.display = 'none';
-
-        imageContainer.style.visibility = 'hidden';
-        imageContainer.style.display = 'flex';
-
-        textBtn.style.color = '#999';
-        textBtn.style.borderBottomColor = 'transparent';
-        imageBtn.style.color = '#444';
-        imageBtn.style.borderBottomColor = '#4cd964';
-
-        regenerateExportImage();
-        setTimeout(() => {
-           imageContainer.style.visibility = 'visible';
-        }, 120);
+      document.getElementById('exportTextContainer').style.display = tab === 'text' ? 'flex' : 'none';
+      document.getElementById('exportImageContainer').style.display = tab === 'image' ? 'flex' : 'none';
+      document.getElementById('batchPanel').hidden = tab !== 'batch';
+      document.getElementById('batchClose').hidden = tab !== 'batch';
+      for (const [key, id] of Object.entries({text:'tabTextBtn', image:'tabImageBtn', batch:'tabBatchBtn'})) {
+        document.getElementById(id).setAttribute('aria-pressed', String(tab === key));
       }
+      if (tab === 'batch') openBatchExport();
+      if (tab === 'image' && !imageJob) regenerateExportImage();
     }
 
     // 【转发】打开目标选择弹窗
@@ -8338,45 +8289,97 @@
       }
     }
 
-    // 【新增】重新生成导出图片（用于复选框状态变化）
+    const imageResult = document.getElementById('exportImageResult');
+    const imageStatus = document.getElementById('exportImageStatus');
+    const imageCopy = document.getElementById('copyImageBtn');
+    const imageShare = document.getElementById('shareImageBtn');
+    const imageDownload = document.getElementById('downloadImageBtn');
+    const imageRetry = document.getElementById('retryImageBtn');
+    let imageJob = null;
+
+    function clearExportImage() {
+      imageJob?.controller.abort();
+      clearTimeout(imageJob?.timer);
+      imageResult.hidden = true;
+      imageResult.removeAttribute('src');
+      if (imageJob?.url) URL.revokeObjectURL(imageJob.url);
+      imageJob = null;
+      imageRetry.hidden = imageCopy.hidden = imageShare.hidden = imageDownload.hidden = true;
+    }
+
+    function closeExportResult() {
+      batchExport?.dispose();
+      batchExport = null;
+      clearExportImage();
+      exportResultModal.style.display = 'none';
+    }
+
     function regenerateExportImage() {
-      const hideCharName = document.getElementById('hideChatNameCheckbox').checked;
-      generateExportImageContent(hideCharName);
+      clearExportImage();
+      imageStatus.textContent = SakiI18n.t('正在生成图片…');
+      const job = imageJob = { controller: new AbortController() };
+      const signal = job.controller.signal;
+      const hide = document.getElementById('hideChatNameCheckbox').checked;
+      job.timer = setTimeout(async () => {
+        try {
+          job.blob = await generateExportImageContent(hide, signal);
+          if (signal.aborted) return;
+          job.name = 'chat_export_' + Date.now() + '.png';
+          job.url = URL.createObjectURL(job.blob);
+          imageResult.src = job.url;
+          await imageResult.decode();
+          if (signal.aborted) return;
+          imageResult.hidden = false;
+          document.getElementById('exportImagePreview').scrollTop = 0;
+          imageStatus.textContent = SakiI18n.t('可尝试长按或右键保存图片');
+          imageDownload.hidden = false;
+          imageCopy.hidden = !(navigator.clipboard?.write && window.ClipboardItem);
+          if (navigator.share && navigator.canShare && window.File) {
+            try {
+              job.file = new File([job.blob], job.name, { type: 'image/png' });
+              imageShare.hidden = !navigator.canShare({ files: [job.file] });
+            } catch { imageShare.hidden = true; }
+          }
+        } catch (error) {
+          if (signal.aborted) return;
+          clearExportImage();
+          imageStatus.textContent = SakiI18n.t('生成失败，请重试或减少消息数量');
+          imageRetry.hidden = false;
+        }
+      }, 120);
     }
 
-    // 【新增】应用响应式缩放，使图片等比缩小适应预览框宽度，并修改外层容器高度
-    function applyResponsiveScale() {
-      const preview = document.getElementById('exportImagePreview');
-      const wrapper = document.getElementById('exportImageWrapper');
-      const content = document.getElementById('exportImageContent');
-
-      if (!preview || !wrapper || !content) return;
-
-      const containerStyle = window.getComputedStyle(preview);
-      const paddingLeft = parseFloat(containerStyle.paddingLeft);
-      const paddingRight = parseFloat(containerStyle.paddingRight);
-      const availableWidth = preview.clientWidth - (paddingLeft + paddingRight);
-
-      const contentWidth = 430;
-      let scale = availableWidth / contentWidth;
-
-      // Allow it to only shrink or grow correctly for the layout, but bound it decently.
-      scale = Math.min(1, Math.max(0.3, scale));
-
-      // Explicitly center within wrapper with a left adjustment.
-      content.style.transformOrigin = '0 0'; // ensure top-left origin
-      content.style.transform = `scale(${scale})`;
-
-      const originalHeight = content.scrollHeight; // Use scrollHeight for robust content size
-      if (originalHeight > 0) {
-        wrapper.style.width = (contentWidth * scale) + 'px';
-        wrapper.style.height = (originalHeight * scale) + 'px';
+    imageShare.onclick = async () => {
+      const job = imageJob;
+      try {
+        await navigator.share({ files: [job.file] });
+      } catch (error) {
+        if (job === imageJob && error.name !== 'AbortError')
+          imageStatus.textContent = SakiI18n.t('分享失败，请尝试长按或下载');
       }
-    }
+    };
+    imageCopy.onclick = async () => {
+      const job = imageJob;
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': job.blob })]);
+        if (job === imageJob) imageStatus.textContent = SakiI18n.t('复制成功！');
+      } catch {
+        if (job === imageJob) imageStatus.textContent = SakiI18n.t('复制失败，请尝试长按或下载');
+      }
+    };
+    imageDownload.onclick = () => {
+      const link = document.createElement('a');
+      link.href = imageJob.url;
+      link.download = imageJob.name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      imageStatus.textContent = SakiI18n.t('已发起下载');
+    };
 
     // 【新增】生成图片版本的HTML内容
-    async function generateExportImageContent(hideCharName = false) {
-      const selectedEls = Array.from(document.querySelectorAll('.message-group.selected'));
+    async function generateExportImageContent(hideCharName, signal, groups) {
+      const selectedEls = Array.from(groups || document.querySelectorAll('.message-group.selected'));
       if (selectedEls.length === 0) return;
 
       selectedEls.sort((a, b) => {
@@ -8404,17 +8407,6 @@
           btn.style.opacity = '0.5';
         });
 
-        // 确保 header 中的图片支持 CORS 并强刷缓存
-        clonedHeader.querySelectorAll('img').forEach(img => {
-            img.setAttribute('crossorigin', 'anonymous');
-            if (img.src && !img.src.startsWith('data:')) {
-                const url = new URL(img.src, window.location.href);
-                // 使用更强的随机参数，确保每一次导出都是全新的请求，彻底避开旧缓存
-                url.searchParams.set('x-export-v', Date.now() + Math.random());
-                img.src = url.toString();
-            }
-        });
-
         const tempDiv = document.createElement('div');
         tempDiv.appendChild(clonedHeader);
         headerHtml = tempDiv.innerHTML;
@@ -8433,8 +8425,6 @@
       let messagesHtml = exportMessages.outerHTML.slice(0, -6);
 
       let lastDateStr = "";
-      const weekDays = ['日', '月', '火', '水', '木', '金', '土'];
-
       selectedEls.forEach((group) => {
         const ts = group.dataset.timestamp;
         if (!ts) return;
@@ -8468,16 +8458,6 @@
           });
         }
 
-        // 确保消息中的所有图片支持 CORS 并刷新缓存
-        clonedGroup.querySelectorAll('img').forEach(img => {
-            img.setAttribute('crossorigin', 'anonymous');
-            if (img.src && !img.src.startsWith('data:')) {
-                const url = new URL(img.src, window.location.href);
-                url.searchParams.set('x-export-v', Date.now() + Math.random());
-                img.src = url.toString();
-            }
-        });
-
         const tempDiv = document.createElement('div');
         tempDiv.appendChild(clonedGroup);
         messagesHtml += tempDiv.innerHTML;
@@ -8492,7 +8472,7 @@
         const clonedFooter = inputContainerEl.cloneNode(true);
         clonedFooter.querySelectorAll('button').forEach(btn => btn.style.display = 'none');
         const textarea = clonedFooter.querySelector('textarea');
-        if (textarea) { textarea.disabled = true; textarea.value = ""; }
+        if (textarea) { textarea.disabled = true; textarea.value = ""; textarea.textContent = ""; }
         const tempDiv = document.createElement('div');
         tempDiv.appendChild(clonedFooter);
         footerHtml = `<div style="border-top: 1px solid var(--primary-lighter);">${tempDiv.innerHTML}</div>`;
@@ -8513,61 +8493,32 @@
         ${footerHtml}
       </div>`;
 
-      const imageContent = document.getElementById('exportImageContent');
-      imageContent.innerHTML = fullHtml;
-
-      // 等待图片加载完成后计算高度并缩放，【新增】预将其转换为 Base64，彻底绝杀渲染时由于 COS 没有配置 CORS 导致的 Tainted 错误
-      const images = Array.from(imageContent.querySelectorAll('img'));
-      if (images.length > 0) {
-        Promise.all(images.map(img => {
-          return new Promise(resolve => {
-            if (!img.src || img.src.startsWith('data:')) return resolve();
-
-            const tempImg = new Image();
-            tempImg.crossOrigin = 'anonymous'; // 尝试跨域加载
-            tempImg.onload = () => {
-              const canvas = document.createElement('canvas');
-              canvas.width = tempImg.width || 40;
-              canvas.height = tempImg.height || 40;
-              const ctx = canvas.getContext('2d');
-              ctx.drawImage(tempImg, 0, 0);
-              try {
-                img.src = canvas.toDataURL('image/png'); // 提取安全数据
-                img.removeAttribute('crossorigin');      // 移除跨域属性
-              } catch(e) {
-                // 如果仍然由于远端禁用跨域返回污染，将其降级为同源默认头像
-                img.src = '/static/default_avatar.png';
-                img.removeAttribute('crossorigin');
-              }
-              resolve();
-            };
-            tempImg.onerror = () => {
-              // 失败降级
-              img.src = '/static/default_avatar.png';
-              img.removeAttribute('crossorigin');
-              resolve();
-            };
-            // 设置一个随机数强刷避免缓存污染
-            const fetchUrl = new URL(img.src, window.location.href);
-            fetchUrl.searchParams.set('t2', Date.now() + Math.random());
-            tempImg.src = fetchUrl.toString();
-          });
-        })).then(() => {
-          setTimeout(applyResponsiveScale, 150);
-        });
-      } else {
-        setTimeout(applyResponsiveScale, 100);
+      signal.throwIfAborted();
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-10000px;top:0;width:430px;pointer-events:none';
+      host.inert = true;
+      host.innerHTML = fullHtml;
+      const images = Array.from(host.querySelectorAll('img'));
+      for (const img of images) {
+        img.loading = 'eager';
+        img.crossOrigin = 'anonymous';
+      }
+      document.body.appendChild(host);
+      try {
+        await Promise.all(images.map(async img => {
+          try { await img.decode(); }
+          catch {
+            if (!img.classList.contains('avatar-img')) throw new Error('Missing image');
+            img.src = '/static/default_avatar.png';
+            await img.decode();
+          }
+        }));
+        await document.fonts?.ready;
+        return await SakiChatPng(host.firstElementChild, signal);
+      } finally {
+        host.remove();
       }
     }
-
-    // 监听窗口尺寸变化，更新预览缩放
-    window.addEventListener('resize', () => {
-      const modal = document.getElementById('exportResultModal');
-      // 只有在弹窗打开的状态下才重新计算缩放
-      if (modal && modal.style.display !== 'none') {
-        applyResponsiveScale();
-      }
-    });
 
     async function snapshotMemory() {
       if(!confirm(SakiI18n.t("要整理一下今天的记忆吗？\n(这会消耗一些 Token 并更新后台记忆文件)"))) return;
@@ -9701,7 +9652,7 @@
   function showCachedTranslations() {
     // 对照旧版：不做 needsReadingTranslation() 门控，只要本地有缓存就恢复显示，
     // 避免配置接口偶发失败时把已显示的翻译全部清除、缓存也不再恢复。
-    const groups = document.querySelectorAll('.message-group');
+    const groups = chatContainer.querySelectorAll('.message-group');
     groups.forEach(group => {
       const msgId = parseInt(group.dataset.id, 10);
       const cacheKey = _getChatTransCacheKey(msgId, group);
@@ -9794,7 +9745,7 @@
       if (isGroupMode) payload.group_id = currentId;
       else payload.char_id = currentId;
     } else {
-      const allGroups = Array.from(document.querySelectorAll('.message-group'));
+      const allGroups = Array.from(chatContainer.querySelectorAll('.message-group'));
       const currentIndex = allGroups.indexOf(group);
       const start = Math.max(0, currentIndex - 5);
       const contextGroups = currentIndex > 0 ? allGroups.slice(start, currentIndex) : [];
@@ -9929,124 +9880,6 @@
         document.getElementById('exportResultInput').select();
         document.execCommand('copy');
         alert(SakiI18n.t("已尝试复制，如果失败请手动复制文本框内容。"));
-      }
-    });
-  }
-
-  // 复制图片按钮事件
-  if (document.getElementById('copyImageBtn')) {
-    document.getElementById('copyImageBtn').addEventListener('click', async () => {
-      const imageContent = document.getElementById('exportImageContent');
-      try {
-        if (typeof html2canvas === 'undefined') {
-          alert(SakiI18n.t('图片生成库加载中，请稍候再试'));
-          return;
-        }
-
-        const cloneContent = imageContent.cloneNode(true);
-        cloneContent.style.transform = 'none';
-        cloneContent.style.position = 'absolute';
-        cloneContent.style.top = '-9999px';
-        cloneContent.style.left = '-9999px';
-        document.body.appendChild(cloneContent);
-
-        const canvas = await html2canvas(cloneContent, {
-          scale: 2,
-          logging: false,
-          backgroundColor: null,
-          allowTaint: false,
-          useCORS: true,
-          proxy: null,
-          width: 430,
-          windowWidth: 430,
-          scrollX: 0,
-          scrollY: 0,
-          onclone: (doc) => {
-              doc.querySelectorAll('img').forEach(img => {
-                  img.setAttribute('crossorigin', 'anonymous');
-              });
-          }
-        });
-
-        document.body.removeChild(cloneContent);
-
-        canvas.toBlob(function(blob) {
-          if (!blob) {
-            alert(SakiI18n.t('生成图片失败，请尝试下载后手动使用。'));
-            return;
-          }
-          navigator.clipboard.write([
-            new ClipboardItem({
-              'image/png': blob
-            })
-          ]).then(() => {
-            const originalText = document.getElementById('copyImageBtn').textContent;
-            document.getElementById('copyImageBtn').textContent = SakiI18n.t("复制成功！");
-            setTimeout(() => {
-              document.getElementById('copyImageBtn').textContent = originalText;
-            }, 1500);
-          }).catch(err => {
-            console.error(err);
-            alert(SakiI18n.t('复制失败，请尝试下载后手动使用。'));
-          });
-        });
-      } catch (err) {
-        alert(SakiI18n.t('生成图片失败：') + err.message);
-      }
-    });
-  }
-
-  // 下载图片按钮事件
-  if (document.getElementById('downloadImageBtn')) {
-    document.getElementById('downloadImageBtn').addEventListener('click', async () => {
-      const imageContent = document.getElementById('exportImageContent');
-      try {
-        if (typeof html2canvas === 'undefined') {
-          alert(SakiI18n.t('图片生成库加载中，请稍候再试'));
-          return;
-        }
-
-        const cloneContent = imageContent.cloneNode(true);
-        cloneContent.style.transform = 'none';
-        cloneContent.style.position = 'absolute';
-        cloneContent.style.top = '-9999px';
-        cloneContent.style.left = '-9999px';
-        document.body.appendChild(cloneContent);
-
-        const canvas = await html2canvas(cloneContent, {
-          scale: 2,
-          logging: false,
-          backgroundColor: null,
-          allowTaint: false,
-          useCORS: true,
-          proxy: null,
-          width: 430,
-          windowWidth: 430,
-          scrollX: 0,
-          scrollY: 0,
-          onclone: (doc) => {
-              doc.querySelectorAll('img').forEach(img => {
-                  img.setAttribute('crossorigin', 'anonymous');
-              });
-          }
-        });
-
-        document.body.removeChild(cloneContent);
-
-        const link = document.createElement('a');
-        link.href = canvas.toDataURL('image/png');
-        link.download = `chat_export_${new Date().getTime()}.png`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-
-        const originalText = document.getElementById('downloadImageBtn').textContent;
-        document.getElementById('downloadImageBtn').textContent = SakiI18n.t("下载成功！");
-        setTimeout(() => {
-          document.getElementById('downloadImageBtn').textContent = originalText;
-        }, 1500);
-      } catch (err) {
-        alert(SakiI18n.t('下载图片失败：') + err.message);
       }
     });
   }

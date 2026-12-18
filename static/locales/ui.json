@@ -1,4 +1,124 @@
 {
+  "复制当前": {
+    "zh-CN": "复制当前",
+    "en": "Copy current",
+    "ja": "この画像をコピー"
+  },
+  "分享当前": {
+    "zh-CN": "分享当前",
+    "en": "Share current",
+    "ja": "この画像を共有"
+  },
+  "选择分享范围": {
+    "zh-CN": "选择分享范围",
+    "en": "Choose images to share",
+    "ja": "共有する画像を選択"
+  },
+  "选择下载范围": {
+    "zh-CN": "选择下载范围",
+    "en": "Choose images to download",
+    "ja": "保存する画像を選択"
+  },
+  "多图版": {
+    "zh-CN": "多图版",
+    "en": "Multiple images",
+    "ja": "複数画像"
+  },
+  "上一张": {
+    "zh-CN": "上一张",
+    "en": "Previous",
+    "ja": "前の画像"
+  },
+  "下一张": {
+    "zh-CN": "下一张",
+    "en": "Next",
+    "ja": "次の画像"
+  },
+  "完成制作": {
+    "zh-CN": "完成制作",
+    "en": "Preview",
+    "ja": "作成完了"
+  },
+  "下载当前": {
+    "zh-CN": "下载当前",
+    "en": "Save this image",
+    "ja": "この画像を保存"
+  },
+  "下载全部": {
+    "zh-CN": "下载全部",
+    "en": "Download ZIP",
+    "ja": "一括保存"
+  },
+  "分享全部": {
+    "zh-CN": "分享全部",
+    "en": "Share all",
+    "ja": "まとめて共有"
+  },
+  "第 {n} 张": {
+    "zh-CN": "第 {n} 张",
+    "en": "Image {n}",
+    "ja": "{n} 枚目"
+  },
+  "已选消息": {
+    "zh-CN": "已选消息",
+    "en": "Selected",
+    "ja": "選択中"
+  },
+  "左右滑动切换图片": {
+    "zh-CN": "左右滑动切换图片",
+    "en": "Swipe to browse",
+    "ja": "左右にスワイプ"
+  },
+  "追加图片": {
+    "zh-CN": "追加图片",
+    "en": "Add image",
+    "ja": "画像を追加"
+  },
+  "删除本张": {
+    "zh-CN": "删除本张",
+    "en": "Delete image",
+    "ja": "この画像を削除"
+  },
+  "打包失败，请逐张下载": {
+    "zh-CN": "打包失败，请逐张下载",
+    "en": "ZIP failed. Download each image separately.",
+    "ja": "圧縮できませんでした。1枚ずつ保存してください。"
+  },
+  "分享图片": {
+    "zh-CN": "分享图片",
+    "en": "Share image",
+    "ja": "画像を共有"
+  },
+  "正在生成图片…": {
+    "zh-CN": "正在生成图片…",
+    "en": "Creating image…",
+    "ja": "画像を作成中…"
+  },
+  "可尝试长按或右键保存图片": {
+    "zh-CN": "可尝试长按或右键保存图片",
+    "en": "Try holding or right-clicking the image to save it.",
+    "ja": "長押しまたは右クリックで保存できる場合があります"
+  },
+  "生成失败，请重试或减少消息数量": {
+    "zh-CN": "生成失败，请重试或减少消息数量",
+    "en": "Try again or select fewer messages.",
+    "ja": "再試行するか、選択する件数を減らしてください"
+  },
+  "分享失败，请尝试长按或下载": {
+    "zh-CN": "分享失败，请尝试长按或下载",
+    "en": "Sharing failed. Try holding the image or downloading it.",
+    "ja": "共有できませんでした。長押しまたはダウンロードをお試しください"
+  },
+  "复制失败，请尝试长按或下载": {
+    "zh-CN": "复制失败，请尝试长按或下载",
+    "en": "Copy failed. Try holding the image or downloading it.",
+    "ja": "コピーできませんでした。長押しまたはダウンロードをお試しください"
+  },
+  "已发起下载": {
+    "zh-CN": "已发起下载",
+    "en": "Download requested",
+    "ja": "ダウンロードをリクエストしました"
+  },
   "语音识别词表": {
     "zh-CN": "语音识别词表",
     "en": "Speech recognition vocabulary",

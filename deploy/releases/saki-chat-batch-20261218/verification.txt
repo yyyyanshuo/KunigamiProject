@@ -1,0 +1,5 @@
+zh-CN guide OK
+ja guide OK
+en guide OK
+static/chat-batch.js public SHA256 OK
+static/chat-batch.css public SHA256 OK

@@ -1,0 +1,5 @@
+zh-CN guide OK
+ja guide OK
+en guide OK
+static/chat-png.js public SHA256 OK
+static/vendor/html2canvas-1.4.1.min.js public SHA256 OK

@@ -1,0 +1,55 @@
+.exportHeading,.exportTabs {display:flex;align-items:center;flex:none;margin-bottom:10px}
+.exportHeading {justify-content:space-between}
+.exportTabs {gap:4px;border-bottom:1px solid #eee}
+.exportTabs button {flex:1;padding:9px 2px;font-size:13px;border:0;background:none;cursor:pointer;font-weight:600;color:#777;border-bottom:3px solid transparent}
+.exportTabs button[aria-pressed=true] {color:#333;border-bottom-color:var(--primary-dark)}
+#batchPanel[hidden], #batchPanel [hidden], #batchClose[hidden] {display:none!important}
+#batchPanel {
+  display:flex; flex-direction:column; flex:1; min-height:0;
+  background:white; color:#30303a; font-size:14px; overflow:visible;
+  --ink:color-mix(in srgb,var(--primary-dark) 62%,#241525);
+  --tint:color-mix(in srgb,var(--primary-color) 16%,white);
+}
+#batchInfo,.batchRow,#batchStrip {display:flex;align-items:center}
+#batchClose,#batchBack,.batchFoot button {touch-action:manipulation;font:inherit;cursor:pointer;background:none;color:var(--ink,#666);border:none;padding:8px;border-radius:10px}
+#batchClose,#batchBack {padding:3px;font-size:13px}
+#batchBack {color:var(--ink);font-weight:600}
+#batchInfo {margin-bottom:9px;gap:8px;color:#62626b;font-size:12px;flex-wrap:wrap}
+#batchTitle {font-size:14px;color:#333}
+#batchInfo label {display:flex;align-items:center;gap:5px;margin-left:auto}
+#batchList,#batchPreview {border:1px solid #ddd;border-radius:8px}
+#batchHide {accent-color:var(--ink);margin:0}
+#batchList,#batchPreview {overscroll-behavior:contain;background:var(--bg-color);scroll-behavior:auto}
+#batchList {user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:4px 10px}
+#batchList .message-group {margin:9px 0;padding:5px 3px;cursor:pointer}
+#batchList .message-group * {pointer-events:none;animation:none!important}
+#batchPreview {flex:1;min-height:0;overflow:auto;touch-action:pan-y pinch-zoom;padding:12px}
+#batchPicture {display:block;width:100%;max-width:430px;margin:auto;box-shadow:0 1px 6px #20204014;-webkit-touch-callout:default}
+#batchStatus {padding:10px;text-align:center;color:var(--ink);font-size:13px}
+.batchFoot {padding-top:10px}
+#batchStrip {gap:6px;overflow:auto;padding:2px 2px 10px;scrollbar-width:none}
+#batchStrip button {flex:none;background:#f4f4f7;color:#555;min-width:36px;border-radius:10px;position:relative}
+#batchStrip button[aria-current=true] {background:var(--tint);color:var(--ink);outline:2px solid var(--primary-dark);font-weight:bold}
+#batchStrip .batchDelete {margin-left:auto;color:#a54250;background:none;font-size:13px}
+#batchStrip img {width:24px;height:32px;object-fit:cover;object-position:top;border-radius:4px;vertical-align:middle;margin-right:6px}
+.batchRow {gap:8px}
+.batchRow button {flex:1;background:#f3f3f6;color:#393944;min-height:40px;font-weight:600}
+.batchRow .batchPrimary {background:var(--ink);color:white;flex:1.25}
+.batchRow button:disabled {opacity:.42;cursor:default}
+#batchSave {gap:6px;font-size:13px}
+#batchCopy,.batchSplit {flex:1;min-width:0}
+#batchCopy {flex:.82;padding:5px 2px}
+.batchSplit {position:relative;display:flex;align-self:stretch;background:#f3f3f6;border-radius:10px}
+.batchSplit > button {background:none;min-width:0;padding:5px 2px;overflow-wrap:anywhere}
+#batchShareGroup {background:var(--ink)}
+#batchShareGroup > button {color:white}
+.batchSplit .batchArrow {flex:none;width:29px;position:relative;padding:0}
+.batchArrow::before {content:"";position:absolute;left:0;top:25%;height:50%;border-left:1px solid currentColor;opacity:.25}
+.batchArrow::after {content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
+.batchArrow[aria-expanded=true]::after {transform:translateY(2px) rotate(225deg)}
+.batchOptions {position:absolute;top:calc(100% + 6px);margin-bottom:env(safe-area-inset-bottom,0px);right:0;background:white;border:1px solid #e9e6e9;padding:4px;box-shadow:0 4px 18px #26122423;border-radius:13px;z-index:2;min-width:126px;width:max-content}
+.batchOptions.above {top:auto;bottom:calc(100% + 6px);margin-bottom:0}
+.batchOptions button {display:block;min-height:36px;width:100%;text-align:left;padding:8px 12px;background:white}
+.batchOptions button[aria-pressed=true] {color:var(--ink);background:var(--tint)}
+.batchOptions button[aria-pressed=true]::after {content:"✓";float:right;margin-left:12px}
+@media(max-width:365px){#batchSave{font-size:12px;gap:4px}.batchSplit .batchArrow{width:25px}}

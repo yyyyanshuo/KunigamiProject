@@ -1,0 +1,38 @@
+{
+  "templates/chat.html": {
+    "before": "88d0bfc7e6902607951c183362920617cb2a79aa86f8968bf384cdde3f237fba",
+    "after": "4028a684e44d24e38782acf44641564ea4a3b7f851d7fefdd43506858d943198"
+  },
+  "static/locales/ui.json": {
+    "before": "26e44167503b5732aa7ec3df06e6b76d1ad098a2689d79829a182513d4c7a830",
+    "after": "d20d3c32e24476cdc096d37706ed168168f37b6db7cd4094ca2ff947c08c52f3"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "d8e56e1923cf47764a1bda4aa3bacb4c639690049f0e5e507b9a5dec0a66226f",
+    "after": "2edab2f4ca70f7b9da9dafb62a8a9735d68bea47fb4d902d9d0873098e65a1c8"
+  },
+  "templates/guide/ja.html": {
+    "before": "53f5be2fa32ee81c412c625ad895b6b265defacbc330818bbe246de83611f936",
+    "after": "9aeacf4779b674c0dedc9ec3680c5d3cb522936103af2c732b3b762f09d5d5c1"
+  },
+  "templates/guide/en.html": {
+    "before": "ba9f472bce843b30189fd0232695a584f9d7184531f68a7c781ae2b6f375d5ae",
+    "after": "c1379e7d015ed6cd91312fa05f63ac4a752ff12abbb40c092116be9ae9319df4"
+  },
+  "CHANGELOG.md": {
+    "before": "ba5dcfb5e8188f9b70798406d8d683b7d0c03cb31dec814521c3c2d4dda62f62",
+    "after": "4c9b4c3bdfb76b8545061e2101f63abaa99b77b11d3f8bcfe5bf9b566968c786"
+  },
+  "static/chat-batch.js": {
+    "before": null,
+    "after": "a983abd41aa228262905f1a6bc1d928315bda757fe50b2868d229f4e9194098a"
+  },
+  "static/chat-batch.css": {
+    "before": null,
+    "after": "700581960e606fc3de8212602dfde396c97a7a78c54cf1f98a10c1147028ac50"
+  },
+  "docs/changes/CHG-20261218-002-chat-batch.md": {
+    "before": null,
+    "after": "fdd1be6eb72e10e49e4773ddd3b267be7023453aadaa1b4cd970e285b12240ca"
+  }
+}

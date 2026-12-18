@@ -1,0 +1,42 @@
+{
+  "templates/chat.html": {
+    "before": "a5a93d2c32c9f53c042c6c87693718ea69bcce8a0ce4713a0355252e708d6ad4",
+    "after": "32a80c74ed1c8374c35bba07485645ffef4eecdf021af5798c92644ec3de7a15"
+  },
+  "static/locales/ui.json": {
+    "before": "9eee5218507cfc09e77ec7af90d1f052d8262bc324c5a452a3b9e38c6ff96e94",
+    "after": "26e44167503b5732aa7ec3df06e6b76d1ad098a2689d79829a182513d4c7a830"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "80174c9ce7e512558d0504a40b6157706193b1582cdb31790b30b18f0b5969cb",
+    "after": "541a4b6d7081c2df4c3960ebd847b48972b735e1e6331aba82b84eab49032d56"
+  },
+  "templates/guide/ja.html": {
+    "before": "f6f9720605fe335e645783f9006bcabc9676d19bba10ede69b2f1b15be530f80",
+    "after": "38c6e49a279b3b9b64c4a491e6fa4c04ef1a817193f5d37144632f146f33cbff"
+  },
+  "templates/guide/en.html": {
+    "before": "e564438580805e777be3d712707891dd8b68f93c76471201b1b415755566eb70",
+    "after": "1334f5f6869ded441bc43e53e59e19f5bc053c8c024b7c04ee68346865473eb8"
+  },
+  "CHANGELOG.md": {
+    "before": "a1916a738b1a27fc7177b36ac6d3493d8a50be8bd9f03d011b1ce736479c7d42",
+    "after": "3fa33ea2e70923ac00eeb6338662c74911431dc8e2bb36d6ab6bea18d3e81647"
+  },
+  "static/chat-png.js": {
+    "before": null,
+    "after": "939b00bc6ab3a0c78ccbb48702cfcd4d9666b622dd1b8595e8deb03bac716ce9"
+  },
+  "static/vendor/html2canvas-1.4.1.min.js": {
+    "before": null,
+    "after": "e87e550794322e574a1fda0c1549a3c70dae5a93d9113417a429016838eab8cb"
+  },
+  "static/vendor/html2canvas.LICENSE.txt": {
+    "before": null,
+    "after": "86200ce4e92d9a22c41c8647a55f7a5fddff304ff89b4d36ecc699ed8c123d2c"
+  },
+  "docs/changes/CHG-20261217-001-chat-png.md": {
+    "before": null,
+    "after": "9f85062df48a6bc4646fa896dc1641d4089a317c3c322746a173881a7676a57e"
+  }
+}
