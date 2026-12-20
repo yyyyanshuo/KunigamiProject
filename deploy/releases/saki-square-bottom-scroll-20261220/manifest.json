@@ -1,0 +1,14 @@
+{
+  "templates/square/index.html": {
+    "before": "cfe74fa8fb28d6fde4a109ff4b1c7db7fe2a8f88487ee2d7f6508e346943ea04",
+    "after": "187a6378ce3f598f2d58c2ac5b8239862d63142fafb64f7533a789f05eaecec6"
+  },
+  "CHANGELOG.md": {
+    "before": "3c2af894292adcff8acc58e5bc703663dc42453a2d20858515d85397535eb787",
+    "after": "68378e1d218a09fb45bad8c28fe23e09a8d1ab8134d2f776b2e160ff0832e110"
+  },
+  "docs/changes/CHG-20261220-001-square-bottom-scroll.md": {
+    "before": null,
+    "after": "f015074a326b328ffd9611edc79930529bd7162f99aa1fef35f4a60a75d2d141"
+  }
+}

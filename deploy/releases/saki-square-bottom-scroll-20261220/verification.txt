@@ -1,0 +1,5 @@
+GET /login OK (200)
+GET /square redirected to /login (302, requires login)
+zh-CN guide #square OK (200)
+ja guide #square OK (200)
+en guide #square OK (200)

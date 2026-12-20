@@ -1,5 +1,7 @@
 # 更新日志 (Changelog)
 
+- 2026-12-20 · [修复角色广场滑到底部时角色卡片被底栏和悬浮按钮遮挡的问题](docs/changes/CHG-20261220-001-square-bottom-scroll.md)
+
 - 2026-12-18 · [单人和群组通话优先使用 Eleven v4 Turbo，合成失败时回退 v3](docs/changes/CHG-20261218-004-call-v4.md)
 
 - 2026-12-18 · [修复聊天多选时轻微移动打断长按、气泡文字抢选的问题](docs/changes/CHG-20261218-003-chat-selection-touch.md)
