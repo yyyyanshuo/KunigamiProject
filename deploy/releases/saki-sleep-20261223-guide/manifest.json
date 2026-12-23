@@ -1,0 +1,14 @@
+{
+  "templates/guide/en.html": {
+    "before": "525fab04199c650bb1553df1ddfacbc0a4a8bbb583c46c4bfd360fe13aff5ab1",
+    "after": "9f050a58636aa3000468a62252063c0b44173a03fecd995ce3bd2b4d907974fe"
+  },
+  "templates/guide/ja.html": {
+    "before": "a242d8a92c3f0b962356bd29bd335b5c2facbdac36373861aed11e42c5375e6d",
+    "after": "25c71da6fc6b17c2660c43c796e1e3b14c4d99b78b475cecc06d7518d3c509c7"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "cbc19b8d4b69dd87d1ace499bf5f3fcc6ba642896f4024c1502de4a66f680b99",
+    "after": "20f54a5a550b39c5d284dd7e9fdea331df2d1469377571c4750dfda587dc677f"
+  }
+}

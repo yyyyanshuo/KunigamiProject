@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run SakiGlobal's scheduled jobs in one independent production process."""
 import argparse
+from datetime import datetime
 import fcntl
 import os
 from pathlib import Path
@@ -16,13 +17,16 @@ def build_scheduler(maintenance, jobs):
     # and activity times are resolved by memory_jobs, independently of UI language.
     scheduler = BackgroundScheduler(
         timezone='Asia/Shanghai',
-        executors={'default': ThreadPoolExecutor(max_workers=2)},
+        executors={'default': ThreadPoolExecutor(max_workers=2), 'sleep': ThreadPoolExecutor(max_workers=1)},
         job_defaults={'coalesce': True, 'max_instances': 1, 'misfire_grace_time': 300},
     )
     scheduler.add_job(maintenance, 'cron', id='daily_maintenance', minute=0)
     scheduler.add_job(jobs.run_yearly_age_increment, 'cron', id='yearly_age',
                       month=1, day=1, hour=0, minute=5)
-    scheduler.add_job(jobs.check_and_update_sleep_status, 'cron', id='sleep_status', minute='*')
+    scheduler.add_job(jobs.check_and_update_sleep_status, 'cron', id='sleep_status', minute='*',
+                      executor='sleep')
+    scheduler.add_job(jobs.run_pending_bedtime_diary_jobs, 'cron', id='bedtime_diary',
+                      minute='*', second=10)
     scheduler.add_job(jobs.run_active_messaging_check, 'cron', id='active_messages', minute='*/10')
     scheduler.add_job(jobs.run_active_moments_check, 'cron', id='active_moments', minute='*/30')
     scheduler.add_job(jobs.run_pending_call_memory_jobs, 'cron', id='call_memory', minute='*/5')
@@ -42,7 +46,7 @@ def main():
     import memory_jobs
     if args.check:
         build_scheduler(lambda: None, memory_jobs)
-        print('PASS：7 项后台任务加载成功；未启动调度、未执行任务。', flush=True)
+        print('PASS：8 项后台任务加载成功；未启动调度、未执行任务。', flush=True)
         return
     os.umask(0o077)
     with (Path(DATA_ROOT) / '.scheduler.lock').open('a') as lock:
@@ -54,6 +58,7 @@ def main():
         for number in (signal.SIGTERM, signal.SIGINT):
             signal.signal(number, lambda *_: stopping.set())
         scheduler = build_scheduler(maintenance_callback(DATA_ROOT, memory_now), memory_jobs)
+        scheduler.get_job('sleep_status').modify(next_run_time=datetime.now(scheduler.timezone))
         scheduler.start()
         # One-off, right after start: not one of the recurring jobs counted above.
         scheduler.add_job(memory_jobs.run_annual_report_preview, 'date', id='annual_report_preview')

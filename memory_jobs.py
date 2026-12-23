@@ -22,7 +22,7 @@ from core.time_utils import (
     ensure_character_time_defaults,
     get_zone,
     sleep_event_datetime,
-    sleep_event_key,
+    parse_hhmm,
     sleep_source_timezone,
     utc_now,
 )
@@ -332,11 +332,6 @@ def run_yearly_age_increment():
     total_updated = sum(counts)
     print(f"✅ 年度年龄递增结束，共更新 {total_updated} 人")
 
-# --- 【新增】自动睡眠/唤醒检查，按 user_id 拆分 ---
-# 容错策略：
-# - 将原来的“精确等于 HH:MM”改为“在目标时间点附近的容错窗口内触发”
-# - 每个角色每天最多自动入睡一次、自动起床一次（用 *_last_applied_date 记录）
-DEEP_SLEEP_TIME_TOLERANCE_MINUTES = 2
 # 从未在群里发过言的成员按已沉默 30 天处理，而不是永久跳过。
 GROUP_NEVER_SPOKEN_MINUTES = 24 * 60 * 30
 BEDTIME_DIARY_MAX_USER_WORKERS = 2
@@ -378,16 +373,13 @@ def _parse_timestamp(ts: str | None) -> datetime.datetime | None:
 
 
 def _should_run_bedtime_diary(info: dict, target_date_str: str, now_dt: datetime.datetime) -> bool:
-    """Retry a diary job that was explicitly queued by scheduled sleep.
-
-    Merely finding a character in deep sleep is intentionally insufficient:
-    user-triggered deep sleep must never create a diary job.
-    """
+    """Only explicit sleep transitions can enqueue a diary."""
     if info.get("bedtime_diary_enabled", True) is False:
         return False
     if not info.get("deep_sleep", False):
         return False
-    if info.get("deep_sleep_source") != "schedule":
+    if (info.get("deep_sleep_source") != "schedule"
+            and info.get("bedtime_diary_pending_reason") not in ("manual_sleep", "auto_sleep")):
         return False
 
     diary_date = info.get("bedtime_diary_date")
@@ -430,33 +422,57 @@ def _has_short_memory_events_for_date(char_id: str, target_date_str: str, user_i
     return False
 
 
-def _parse_hhmm_to_seconds(hhmm: str) -> int | None:
-    """将 'HH:MM' 转成从当天 00:00 起算的秒数，格式错误返回 None。"""
-    try:
-        parts = hhmm.split(":")
-        if len(parts) != 2:
-            return None
-        hour = int(parts[0])
-        minute = int(parts[1])
-        if not (0 <= hour < 24 and 0 <= minute < 60):
-            return None
-        return hour * 3600 + minute * 60
-    except Exception:
-        return None
+def sleep_interval(info, settings, now):
+    """Return expected state and the current or upcoming local sleep start date."""
+    start = parse_hhmm(info.get("ds_start"))
+    end = parse_hhmm(info.get("ds_end"))
+    if start is None or end is None or start == end:
+        return None, None
+    local = now.astimezone(get_zone(sleep_source_timezone(info, settings)))
+    day = local.date()
+    # Resolve DST gaps and repeated hours with the same rules as the preview.
+    def event(date, kind):
+        return sleep_event_datetime(info, settings, date, kind).astimezone(datetime.timezone.utc)
+
+    if now < event(day, "sleep"):
+        day -= timedelta(days=1)
+    wake = event(day + timedelta(days=int(start > end)), "wake")
+    if now < wake:
+        return True, day
+    return False, day + timedelta(days=1)
 
 
-def _within_tolerance(now_seconds: int, target_seconds: int, tolerance_seconds: int) -> bool:
-    """判断当前时间（秒）是否在目标时间点的容错范围内。"""
-    return abs(now_seconds - target_seconds) <= tolerance_seconds
+def queue_sleep_diary(info, cycle, now, reason):
+    if info.get("bedtime_diary_enabled", True) is False:
+        return
+    today = now.astimezone(BEIJING_TZ).date().isoformat()
+    key = cycle.isoformat() if cycle else today
+    if info.get("bedtime_diary_cycle") == key:
+        return
+    if _mark_bedtime_diary_pending(info, today, reason):
+        info["bedtime_diary_cycle"] = key
 
 
-def _process_single_user_sleep_status(user_id, now_time: str = None):
-    """处理单个用户的自动睡眠/唤醒检查（供线程池调用）
+def reconcile_sleep(info, settings, now, diary_enabled):
+    expected, cycle = sleep_interval(info, settings, now)
+    if expected is None:
+        return False
+    current = bool(info.get("deep_sleep"))
+    if info.get("sleep_manual_override"):
+        if expected != current:
+            return False
+        info["sleep_manual_override"] = False
+        return True
+    if expected == current:
+        return False
+    info["deep_sleep"] = expected
+    info["deep_sleep_source"] = "schedule"
+    if expected and diary_enabled:
+        queue_sleep_diary(info, cycle, now, "auto_sleep")
+    return True
 
-    设计要点：
-    - 不按“区间内就强制睡/醒”，只在时间点附近的一小段时间内尝试一次
-    - 每个角色每天对 start/end 各自动触发一次，避免多次覆盖用户手动设置
-    """
+
+def _process_single_user_sleep_status(user_id):
     from app import (
         set_background_user, clear_background_user, _get_characters_config_file,
         is_bedtime_diary_global_enabled, _load_user_settings,
@@ -473,10 +489,6 @@ def _process_single_user_sleep_status(user_id, now_time: str = None):
 
             updated = False
             current_utc = utc_now()
-            current_beijing = current_utc.astimezone(BEIJING_TZ)
-            today_str = current_beijing.strftime("%Y-%m-%d")
-            now_time = current_beijing.strftime("%H:%M")
-            tolerance = timedelta(minutes=DEEP_SLEEP_TIME_TOLERANCE_MINUTES)
             user_settings = _load_user_settings()
 
             for char_id, info in all_config.items():
@@ -485,77 +497,12 @@ def _process_single_user_sleep_status(user_id, now_time: str = None):
                 if ensure_character_time_defaults(info, existing_character=True):
                     updated = True
 
-                source_tz = sleep_source_timezone(info, user_settings)
-                local_today = current_utc.astimezone(get_zone(source_tz)).date()
-                due_events = []
-                for local_date in (local_today - timedelta(days=1), local_today):
-                    for event_type in ("sleep", "wake"):
-                        event_dt = sleep_event_datetime(
-                            info,
-                            user_settings,
-                            local_date,
-                            event_type,
-                        )
-                        if event_dt is None:
-                            continue
-                        if abs(current_utc - event_dt.astimezone(datetime.timezone.utc)) <= tolerance:
-                            due_events.append((event_dt, local_date, event_type))
-
-                for event_dt, local_date, event_type in sorted(
-                    due_events, key=lambda item: item[0]
-                ):
-                    event_key = sleep_event_key(
-                        info,
-                        user_settings,
-                        local_date,
-                        event_type,
-                    )
-                    if info.get("sleep_last_event_key") == event_key:
-                        continue
-
-                    old_status = bool(info.get("deep_sleep", False))
-                    new_status = event_type == "sleep"
-                    info["deep_sleep"] = new_status
-                    info["deep_sleep_source"] = "schedule"
-                    info["sleep_manual_override"] = False
-                    info["sleep_last_event_key"] = event_key
-                    legacy_date_field = (
-                        "ds_start_last_applied_date"
-                        if event_type == "sleep"
-                        else "ds_end_last_applied_date"
-                    )
-                    info[legacy_date_field] = local_date.isoformat()
+                previous = bool(info.get("deep_sleep"))
+                if reconcile_sleep(info, user_settings, current_utc, bedtime_diary_global_enabled):
                     updated = True
-
-                    beijing_event = event_dt.astimezone(BEIJING_TZ).strftime(
-                        "%Y-%m-%d %H:%M"
-                    )
-                    if event_type == "sleep":
-                        print(
-                            f"💤 [自动睡眠] 用户 {user_id} {char_id} 到点睡觉了 "
-                            f"(来源:{source_tz} {local_date} {info.get('ds_start')}, "
-                            f"北京:{beijing_event}, 当前:{now_time})"
-                        )
-                        if (
-                            not old_status
-                            and bedtime_diary_global_enabled
-                            and info.get("bedtime_diary_enabled", True) is not False
-                            and _mark_bedtime_diary_pending(
-                                info,
-                                today_str,
-                                "auto_sleep",
-                            )
-                        ):
-                            print(
-                                f"🌙 [Diary] 用户 {user_id} {char_id} "
-                                "已加入睡前日记待生成队列"
-                            )
-                    else:
-                        print(
-                            f"☀️ [自动唤醒] 用户 {user_id} {char_id} 到点起床了 "
-                            f"(来源:{source_tz} {local_date} {info.get('ds_end')}, "
-                            f"北京:{beijing_event}, 当前:{now_time})"
-                        )
+                    if previous != info["deep_sleep"]:
+                        action = "自动睡眠" if info["deep_sleep"] else "自动唤醒"
+                        print(f"[{action}] 用户 {user_id} {char_id}")
 
             if updated:
                 safe_save_json(cfg_file, all_config)
@@ -586,11 +533,17 @@ def _process_single_user_bedtime_diaries(user_id, target_date_str: str):
 
         now_dt = datetime.datetime.now()
         pending_char_ids = []
+        yesterday = (datetime.date.fromisoformat(target_date_str) - timedelta(days=1)).isoformat()
         for char_id, info in all_config.items():
-            if _should_run_bedtime_diary(info, target_date_str, now_dt):
-                pending_char_ids.append(char_id)
+            day = info.get("bedtime_diary_date")
+            if day != target_date_str:
+                # A queued transition can cross midnight while waiting for a worker.
+                if day != yesterday or not info.get("bedtime_diary_cycle"):
+                    continue
+            if _should_run_bedtime_diary(info, day, now_dt):
+                pending_char_ids.append((char_id, day))
 
-        for char_id in pending_char_ids[:BEDTIME_DIARY_MAX_PER_USER_PER_CHECK]:
+        for char_id, target_date_str in pending_char_ids[:BEDTIME_DIARY_MAX_PER_USER_PER_CHECK]:
             with character_state_lock(cfg_file):
                 latest_config = load_json_object(cfg_file, missing_ok=False)
                 info = latest_config.get(char_id)
@@ -613,7 +566,7 @@ def _process_single_user_bedtime_diaries(user_id, target_date_str: str):
                 try:
                     short_result = update_short_memory_for_date(
                         char_id,
-                        memory_now(user_id).strftime("%Y-%m-%d"),
+                        target_date_str,
                         user_id=user_id,
                     )
                     if not short_result.ok:
@@ -690,20 +643,12 @@ def check_and_update_sleep_status():
     """每分钟运行一次。按 user 并行检查每个用户角色的入睡/起床时间。"""
     from app import list_all_user_ids
 
-    now_time = datetime.datetime.now().strftime("%H:%M")
     user_ids = list_all_user_ids()
-
     if not user_ids:
         return
 
-    def _worker(uid):
-        _process_single_user_sleep_status(uid, now_time)
-
-    max_workers = min(8, len(user_ids), 4)
-    with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        list(executor.map(_worker, user_ids))
-
-    run_pending_bedtime_diary_jobs()
+    with ThreadPoolExecutor(max_workers=min(4, len(user_ids))) as executor:
+        list(executor.map(_process_single_user_sleep_status, user_ids))
 
 
 def _call_end_as_beijing_naive(call):

@@ -20,7 +20,11 @@ class ManualSleepTimezoneTests(unittest.TestCase):
         tree = ast.parse((ROOT / 'blueprints/chat.py').read_text(encoding='utf-8-sig'))
         function = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == '_update_char_meta_locked')
         namespace = dict(vars(time_utils))
+        from core.utils import name_fits, CHARACTER_NAME_LIMIT
+        from core.json_storage import StorageWriteError
         namespace.update(
+            name_fits=name_fits, CHARACTER_NAME_LIMIT=CHARACTER_NAME_LIMIT,
+            StorageWriteError=StorageWriteError,
             json=json, request=SimpleNamespace(json=payload), jsonify=lambda data: data,
             _load_user_settings=lambda: {'timezone': 'America/New_York'},
             atomic_write_json=lambda path, data: Path(path).write_text(json.dumps(data), encoding='utf-8'),
@@ -64,6 +68,22 @@ class ManualSleepTimezoneTests(unittest.TestCase):
                 event = time_utils.sleep_event_datetime(saved, {'timezone': 'America/New_York'}, date(2026, 9, 10), 'sleep')
                 self.assertEqual(event.tzinfo.key, zone)
                 self.assertEqual(event.strftime('%H:%M'), saved['ds_start'])
+
+    def test_manual_sleep_with_edited_hours(self):
+        from unittest.mock import patch
+        from datetime import datetime
+        from memory_jobs import _should_run_bedtime_diary
+        with patch('app.is_bedtime_diary_global_enabled', return_value=True), patch.object(
+            time_utils, 'utc_now', return_value=datetime.fromisoformat('2026-12-23T06:00:00+00:00')
+        ):
+            _, saved = self.save(self.original(), {'ds_start': '22:00', 'deep_sleep': True})
+            self.assertTrue(saved['sleep_manual_override'])
+            self.assertTrue(_should_run_bedtime_diary(saved, '2026-12-23', datetime.now()))
+            saved['bedtime_diary_status'] = 'success'
+            _, awake = self.save(saved, {'deep_sleep': False})
+            self.assertFalse(awake['sleep_manual_override'])
+            _, again = self.save(awake, {'deep_sleep': True})
+            self.assertEqual(again['bedtime_diary_status'], 'success')
 
     def test_invalid_times_do_not_write_config(self):
         for payload in [{'ds_start': '25:00'}, {'ds_end': '23:00'}]:

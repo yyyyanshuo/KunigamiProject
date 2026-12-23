@@ -289,7 +289,7 @@
     <dt>Chat mode</dt><dd>Online mode supports special messages and generally avoids describing actions or surroundings. Offline mode focuses on actions and surroundings without online special messages. Offline characters can respond during deep sleep but do not send proactive messages.</dd>
     <dt>Light sleep</dt><dd>Prevents proactive messages. Enabled by default for new characters.</dd>
     <dt>Character time zone</dt><dd>Shapes the character’s awareness of time. Deep sleep follows the configured time basis, which may be the character’s local time or the user’s time. Check the sleep schedule as well.</dd>
-    <dt>Deep sleep</dt><dd>Prevents replies in online mode and proactive Moments posts.</dd>
+    <dt>Deep sleep</dt><dd>Prevents replies in online mode and proactive Moments posts. Saki checks the schedule at startup and every minute in the configured time zone. Sleep starts at bedtime and ends at wake time, including overnight. A delayed check applies the current interval. Changes never happen early. A manual choice stays in effect until a check finds it matches the schedule. If all matching checks are missed, the choice stays protected. Setting sleep hours again clears this protection. Only a change from awake to asleep, manual or automatic, triggers a bedtime summary, at most once per sleep cycle.</dd>
     <dt>Bedtime summary</dt><dd>When enabled, entering deep sleep triggers a daily summary and an inner monologue. The master switch on Contacts must also be on; enabling it for the character alone is insufficient.</dd>
   </dl>
 </section>

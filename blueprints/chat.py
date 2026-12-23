@@ -2647,12 +2647,6 @@ def _update_char_meta_locked(char_id, CONFIG_FILE):
         if data.get("light_sleep") is not None:
             all_config[char_id]["light_sleep"] = bool(data["light_sleep"])
 
-        # 深睡眠 (Bool)
-        if data.get("deep_sleep") is not None:
-            info["deep_sleep"] = bool(data["deep_sleep"])
-            info["deep_sleep_source"] = "manual_user"
-            info["sleep_manual_override"] = True
-
         # 深睡眠自动时间段 (Start, End)
         sleep_fields_changed = (
             data.get("ds_start") is not None or data.get("ds_end") is not None
@@ -2676,6 +2670,20 @@ def _update_char_meta_locked(char_id, CONFIG_FILE):
         # 睡前总结 (Bool)
         if data.get("bedtime_diary_enabled") is not None:
             all_config[char_id]["bedtime_diary_enabled"] = bool(data["bedtime_diary_enabled"])
+
+        if data.get("deep_sleep") is not None:
+            from memory_jobs import queue_sleep_diary, sleep_interval
+            from app import is_bedtime_diary_global_enabled
+
+            sleeping = bool(data["deep_sleep"])
+            entering = sleeping and not info.get("deep_sleep", False)
+            now = utc_now()
+            expected, cycle = sleep_interval(info, _load_user_settings(), now)
+            info["deep_sleep"] = sleeping
+            info["deep_sleep_source"] = "manual_user"
+            info["sleep_manual_override"] = expected is not None and sleeping != expected
+            if entering and is_bedtime_diary_global_enabled():
+                queue_sleep_diary(info, cycle, now, "manual_sleep")
 
         # 拍一拍后缀，默认允许为空
         if data.get("tickle_suffix") is not None:

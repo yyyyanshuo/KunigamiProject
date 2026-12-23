@@ -11,7 +11,7 @@ from test_saki_local import child
 from test_security_boundaries import SecurityBoundaryTests
 
 CORE = (
-    "test_routes.py", "test_production_scheduler.py", "test_public_https.py",
+    "test_routes.py", "test_production_scheduler.py", "test_manual_sleep_timezone.py", "test_public_https.py",
     "test_account_deletion_recovery.py", "test_account_delete.py",
     "test_credential_commit.py", "test_saki_model_settings.py",
     "test_memory_generation_conflicts.py", "test_manual_memory_save.py",
