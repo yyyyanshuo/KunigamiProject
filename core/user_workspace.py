@@ -11,6 +11,9 @@ def initialize_user_workspace(users_root, user_id: int) -> None:
         raise ValueError("user_id must be a positive integer")
 
     user_root = Path(users_root) / str(user_id)
+    initial_models = model_defaults()
+    if not (user_root / "configs").exists():
+        initial_models["active_route"] = "deepseek"
     for directory in ("characters", "groups", "configs", "logs"):
         (user_root / directory).mkdir(parents=True, exist_ok=True)
 
@@ -20,7 +23,7 @@ def initialize_user_workspace(users_root, user_id: int) -> None:
         "groups.json": {},
         "user_settings.json": {},
         "read_status.json": {},
-        "api_settings.json": model_defaults(),
+        "api_settings.json": initial_models,
     }
     files = {
         name: json.dumps(value, ensure_ascii=False, indent=2) + "\n"

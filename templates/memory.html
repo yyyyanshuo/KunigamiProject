@@ -3703,6 +3703,7 @@
                 clearRelationDraftCache();
                 module.classList.remove('editing');
                 renderView(key, GLOBAL_DATA.relation);
+                window.obSaved?.();
                 showToast(SakiI18n.t('我的视角和他人视角已全部保存'));
             } catch (e) {
                 persistRelationDraft();
@@ -3735,6 +3736,7 @@
                     // 重新渲染视图
                     renderView(key, newData);
                 }
+                if(key==='base')window.obSaved?.();
                 // 退出编辑模式
                 module.classList.remove('editing');
                 btn.textContent = SakiI18n.t('保存 / Save');
@@ -4881,5 +4883,6 @@
     </div>
   <!-- AI巡航悬浮球 -->
   <script src="/static/ai-cruise.js"></script>
+{% include 'onboarding_bridge.html' %}
 </body>
 </html>

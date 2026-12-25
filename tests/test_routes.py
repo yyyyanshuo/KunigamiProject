@@ -282,9 +282,14 @@ class TestRouteRegistration:
         for route in BLUEPRINT_ROUTES["calls"]:
             assert self._rule_exists(route), f"Call route missing: {route}"
 
+    def test_onboarding_routes(self):
+        for path in ('/onboarding','/onboarding/deepseek','/api/onboarding/status',
+                     '/api/onboarding/<action>','/api/admin/onboarding'):
+            assert self._rule_exists(path), path
+
     def test_total_route_count(self):
         count = sum(1 for _ in self.app.url_map.iter_rules())
-        assert count == 265, f"Expected 265 routes, got {count}"
+        assert count == 270, f"Expected 270 routes, got {count}"
 
 
 class TestRouteEndpoints:

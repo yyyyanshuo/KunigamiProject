@@ -38,7 +38,7 @@ def test_creation_password_login_workspace_and_session(accounts_client, caplog):
         assert row[0] != password and check_password_hash(row[0], password)
         assert row[1] == 1
     configs = Path(core.config.USERS_ROOT) / str(result["user_id"]) / "configs"
-    assert json.loads((configs / "api_settings.json").read_text()) == defaults()
+    assert json.loads((configs / "api_settings.json").read_text()) == {**defaults(), "active_route": "deepseek"}
     assert (configs / "global_user_persona.md").read_text() == ""
     assert json.loads((configs / "user_settings.json").read_text()) == {}
     assert get_user_legal_status(result["user_id"], db_path=core.config.USERS_DB)["current"] is False

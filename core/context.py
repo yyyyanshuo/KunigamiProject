@@ -88,6 +88,8 @@ def init_users_db():
         pass
     from core.legal import init_legal_consents_table
     init_legal_consents_table(conn)
+    from core.onboarding_store import initialize
+    initialize(conn)
     cur.execute(
         """
         CREATE TABLE IF NOT EXISTS circuit_breaker (

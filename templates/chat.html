@@ -715,8 +715,6 @@
     }
     .action-btn:hover { background-color: rgba(0,0,0,0.05); color: var(--primary-color); }
     .action-btn svg { width: 14px; height: 14px; fill: currentColor; }
-    .action-btn.copied > img { display: none; }
-    .action-btn.copied::after { content: '✓'; font-size: 14px; font-weight: bold; }
 
     .message-group.generation-error .bubble {
       color: #9a5b00;
@@ -4067,7 +4065,9 @@
   }
 
   function messageClipboardText(text) {
-    return stripRubyTags(text);
+    const plain = stripRubyTags(text);
+    if (KunigamiImageTags.findAll(plain).length < 2) return plain;
+    return splitForwardedChatlogSegments(stripImageTagsFromText(plain)).filter(Boolean).join(' / ');
   }
 
   function isSystemPromptMessage(text) {
@@ -6514,6 +6514,7 @@
           retryError.payload = data;
           throw retryError;
         }
+        if(data.replies?.length)window.obReply?.();
         if (data.circuit_breaker) {
           showCbModal(data.circuit_breaker);
           throw new Error('当前线路暂时不可用，请稍后重试。');
@@ -6582,6 +6583,7 @@
 
     async function sendMessage() {
         if (btn.disabled) return;
+        if(input.value.trim() && window.obBeforeSend && !window.obBeforeSend())return;
         const draftBeforeSend = input.value;
         let originalText = draftBeforeSend.trim();
         if (!originalText) return;
@@ -6798,6 +6800,7 @@
             generationError.payload = data;
             throw generationError;
           }
+          if(data.replies?.length)window.obReply?.();
 
           if (data.transfer_update && data.transfer_update.content) {
             replaceRenderedMessageGroup({
@@ -9903,5 +9906,6 @@
 
   <!-- AI巡航悬浮球 -->
   <script src="/static/ai-cruise.js"></script>
+{% include 'onboarding_bridge.html' %}
 </body>
 </html>

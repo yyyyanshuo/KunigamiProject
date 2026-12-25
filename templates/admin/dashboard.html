@@ -200,6 +200,14 @@
             </div>
             <div class="support-hint">仅用于问题排查，有效期 15 分钟。不会修改用户密码；进入后页面顶部会持续显示模拟状态，可随时退出。</div>
         </div>
+        <div class="table-card">
+            <div class="chart-title">{{ ui_t('新手入门') }}</div>
+            <div class="support-row">
+                <input id="tutorial-user" class="support-input" type="number" min="1" placeholder="未交付的空白账号 ID">
+                <button class="support-btn" type="button" onclick="offerTutorial(this)">开启新手引导</button>
+            </div>
+            <div class="support-hint">仅补开尚未交付的空白账号。新建账号自动开启，无需重复操作。</div>
+        </div>
         <!-- 第一排 KPI -->
         <div class="kpi-row">
             <div class="kpi-card">
@@ -494,6 +502,19 @@ function unfreezeUser(userId) {
             }
         })
         .catch(err => alert(SakiI18n.t('请求失败：{error}', {error:String(err)})));
+}
+async function offerTutorial(button) {
+    const id = Number(document.getElementById('tutorial-user').value);
+    if (!Number.isSafeInteger(id) || id <= 0) return alert(SakiI18n.t('请输入有效的用户 ID'));
+    if (!confirm('已确认账号 ' + id + ' 尚未交付，开启首次登录引导？')) return;
+    button.disabled = true;
+    try {
+        const res = await fetch('/api/admin/onboarding', {method:'POST',
+            headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},
+            body:JSON.stringify({user_id:id,unissued:true})});
+        alert(res.ok ? '已开启新手引导' : '无法开启，请检查账号是否为空白且尚未开启。');
+    } catch { alert(SakiI18n.t('请求失败')); }
+    finally { button.disabled = false; }
 }
 async function impersonateUser() {
     const input = document.getElementById('impersonate-user-id');

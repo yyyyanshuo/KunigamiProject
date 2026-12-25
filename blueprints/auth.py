@@ -432,6 +432,9 @@ def forgot_password_reset():
         with closing(sqlite3.connect(USERS_DB)) as db, db:
             changed = db.execute('''UPDATE users SET password_hash=?,auth_version=COALESCE(auth_version,1)+1
                 WHERE id=? AND email=? AND COALESCE(auth_version,1)=?''', (digest, uid, email, version)).rowcount
+            if changed:
+                from core.onboarding_store import password_changed
+                password_changed(db, uid)
         if not changed:
             return _reset_response('验证码错误或已失效', field='code')
         return _reset_response('密码重置成功，请重新登录', 200)
@@ -470,6 +473,8 @@ def change_password():
             "UPDATE users SET password_hash = ?, auth_version = COALESCE(auth_version, 1) + 1 WHERE id = ?",
             (generate_password_hash(new_password), int(current_uid)),
         )
+        from core.onboarding_store import password_changed
+        password_changed(conn, current_uid)
         conn.commit()
     finally:
         conn.close()

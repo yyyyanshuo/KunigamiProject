@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="{{ ui_language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  {% include 'ui_language_head.html' %}
+  <title>{{ ui_t('新手入门') }} · {{ saki_brand }}</title>
+  <script src="/static/theme-loader.js"></script>
+  <link rel="stylesheet" href="/static/onboarding/style.css">
+</head>
+<body class="ob-page">
+  <main id="ob" class="ob" data-page="{{ 'deepseek' if deepseek else 'steps' }}" aria-live="polite"></main>
+  <script src="/static/onboarding/guide.js" defer></script>
+</body>
+</html>

@@ -333,7 +333,7 @@
                 const authorCharsContainer = document.getElementById('author-chars-container');
                 if (data.other_characters && data.other_characters.length > 0) {
                     authorCharsContainer.innerHTML = data.other_characters.map(oc => `
-                        <div class="author-char-item" onclick="location.href='/square/character/${oc.id}'">
+                        <div class="author-char-item" onclick="location.href='/square/character/${oc.id}${window.obSquare||''}'">
                             <img src="${oc.avatar}" onerror="this.src='/static/default_avatar.png'">
                             <div>${oc.name}</div>
                         </div>
@@ -370,7 +370,7 @@
         }
 
         function startTrialChat() {
-            location.href = `/square/character/${encodeURIComponent(charId)}/trial`;
+            location.href = `/square/character/${encodeURIComponent(charId)}/trial${window.obSquare||""}`;
         }
 
         function addToLocal() {
@@ -402,7 +402,7 @@
                 if (data.status === 'success' || data.status === 'already_added') {
                     const imported = Number(data.imported_message_count || 0);
                     alert(data.status === 'already_added' ? SakiI18n.t("该角色已经在本地联系人中") : SakiI18n.ui`添加成功${imported ? SakiI18n.ui`，已导入${imported}条试聊消息` : ''}！`);
-                    location.href = `/chat/${encodeURIComponent(data.local_id)}`;
+                    if(window.obCreated){await window.obCreated(data.local_id);return;} location.href=`/chat/${encodeURIComponent(data.local_id)}`;
                 } else {
                     alert(SakiI18n.t("添加失败: ") + data.error);
                 }
@@ -494,5 +494,6 @@
     </script>
   <!-- AI巡航悬浮球 -->
   <script src="/static/ai-cruise.js"></script>
+{% include 'onboarding_bridge.html' %}
 </body>
 </html>

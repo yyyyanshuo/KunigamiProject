@@ -2,11 +2,12 @@
 
 个人主页的「线路与模型设置」统一管理模型 API Key 和九项功能模型。
 
-- Gemini、ChatGPT、Claude、Grok 使用各自官方 API；自填写支持 OpenAI Chat Completions、OpenAI Responses、Claude Messages、Gemini 四种协议。
+- DeepSeek、Gemini、ChatGPT、Claude、Grok 使用各自官方 API；自填写支持 OpenAI Chat Completions、OpenAI Responses、Claude Messages、Gemini 四种协议。
 - 页面只显示当前线路的一个 Key 输入框。切换保留草稿，保存配置时一并保存 Key；取消不写入。Key 不回显明文。
 - 九项功能均使用当前线路。生图留空表示关闭；Claude 默认关闭生图。不会自动改用另一线路，也不会把生图失败替换为搜图。
 - 官方模型可以从推荐列表选择，也可以自填模型 ID。具体模型的访问权限由用户的 API 账户决定。
-- 模型默认值统一在 `core/model_settings.py`。新用户默认 Gemini，旧用户的模型 ID、空生图值及 Key 保持不变；旧 relay 在读取时兼容为 custom，保存时写入版本 2。
+- 模型默认值统一在 `core/model_settings.py`。新建工作区由 `core/user_workspace.py` 默认选中 DeepSeek，旧配置缺失时仍回退 Gemini，旧用户的模型 ID、空生图值及 Key 保持不变；旧 relay 在读取时兼容为 custom，保存时写入版本 2。
+- DeepSeek 使用独立 deepseek 凭证和官方 OpenAI Chat Completions 接口。为保证短回复预算用于正文，普通和流式请求均关闭思考。默认人设生成用 `deepseek-v4-pro`，其他文字任务和识图用 `deepseek-flash`，识图固定 Flash，生图关闭。参见[官方模型表](https://api-docs.deepseek.com/quick_start/pricing/)和[思考模式](https://api-docs.deepseek.com/guides/thinking_mode)。
 - 原 relay 的 Key 仍由 openrouter 凭证槽保存，避免迁移密钥。ChatGPT / Claude / Grok 分别使用 openai / anthropic / xai 槽。
 - Key 只写入各用户加密的 `configs/credentials.json`，不会写入 `api_settings.json`。同一次保存失败会回滚模型配置和 Key。
 - 本地离线模式继续禁止真实网络请求。单元测试模拟响应、浏览器回归使用合成账号；通过这些验证不等于真实供应商已连通。

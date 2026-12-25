@@ -15,8 +15,8 @@
     <div id="api-edit-mode" hidden>
       <fieldset class="model-fieldset"><legend>{{ ui_t('选择线路') }}</legend>
         <div class="model-routes">
-          {% for route, label in [('gemini','Gemini'),('openai','ChatGPT'),('anthropic','Claude'),('xai','Grok'),('custom','自填写')] %}
-          <label class="model-route"><input type="radio" name="route" value="{{ route }}" id="radio-{{ route }}" onchange="selectRoute(this.value)"><span>{{ ui_t(label) }}{% if route == 'gemini' %}<small>{{ ui_t('默认') }}</small>{% endif %}</span></label>
+          {% for route, label in [('deepseek','DeepSeek'),('gemini','Gemini'),('openai','ChatGPT'),('anthropic','Claude'),('xai','Grok'),('custom','自填写')] %}
+          <label class="model-route"><input type="radio" name="route" value="{{ route }}" id="radio-{{ route }}" onchange="selectRoute(this.value)"><span>{{ ui_t(label) }}{% if route == 'deepseek' %}<small>{{ ui_t('默认') }}</small>{% endif %}</span></label>
           {% endfor %}
         </div>
       </fieldset>
@@ -44,4 +44,4 @@
     </div>
   </div></div>
 </div>
-<script defer src="/static/model-settings.js"></script>
+<script defer src="/static/model-settings.js?v=onboarding1"></script>

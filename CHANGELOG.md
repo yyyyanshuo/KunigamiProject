@@ -4,9 +4,17 @@
 
 - [用户和角色头像优先表单上传，仅在未收到图片时自动直传一次](docs/changes/CHG-20261225-008-avatar-fallback.md)
 
+## 2026-12-25 - saki-onboarding-20261225-1533-r2
+
+- [新用户六步入门、DeepSeek 图文引导与第一次聊天前的身份和关系检查](docs/changes/CHG-20261225-006-onboarding.md)
+
 ## 2026-12-25 - saki-avatar-binary-20261225
 
 - [个人头像改为直接上传图片内容，兼容旧版表单](docs/changes/CHG-20261225-007-avatar-binary.md)
+
+## 2026-12-25 - saki-deepseek-20261225-1223
+
+- [新账号默认使用 DeepSeek 官方线路并预填推荐模型，保留已有账号配置](docs/changes/CHG-20261225-005-deepseek-default.md)
 
 - 2026-12-25 · [同步线上凯撒 Live2D 悬浮入口和请求处理](docs/changes/CHG-20261225-004-kaiser-sync.md)
 

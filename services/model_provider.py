@@ -66,7 +66,7 @@ def _gemini_parts(content):
     return parts
 
 
-def build_request(protocol, base, key, model, messages, max_tokens=4096, temperature=1, stream=False):
+def build_request(protocol, base, key, model, messages, max_tokens=4096, temperature=1, stream=False, *, route=None):
     headers = {'Content-Type': 'application/json'}
     systems = '\n\n'.join(str(m['content']) for m in messages if m['role'] in ('system', 'developer'))
     normal = [m for m in messages if m['role'] not in ('system', 'developer')]
@@ -95,6 +95,9 @@ def build_request(protocol, base, key, model, messages, max_tokens=4096, tempera
     else:
         headers['Authorization'] = 'Bearer ' + key
         payload = {'model': model, 'messages': messages, 'max_tokens': max_tokens, 'temperature': temperature}
+        if route == 'deepseek':
+            # Keep short reply budgets available for visible output.
+            payload['thinking'] = {'type': 'disabled'}
         endpoint = '/chat/completions'
     if stream and protocol != 'gemini':
         payload['stream'] = True
@@ -164,7 +167,7 @@ def call_provider(messages, char_id='unknown', model_name='', user_id=None, max_
             return ai_error_text('', code='circuit_breaker', provider=route, status_code=503)
         if not model_name:
             raise ValueError('Missing model')
-        url, headers, payload = build_request(protocol, base, key, model_name, messages, max_tokens, temperature)
+        url, headers, payload = build_request(protocol, base, key, model_name, messages, max_tokens, temperature, route=route)
         with _model_response(route, url, headers, payload) as response:
             if diagnostics is not None:
                 diagnostics['upstream_status'] = response.status_code
@@ -203,7 +206,7 @@ def stream_provider(messages, model_name, user_id=None, max_tokens=8192):
         yield '【本地模拟回复 MOCK】未调用真实模型。'
         return
     route, protocol, base, key = connection(user_id)
-    url, headers, payload = build_request(protocol, base, key, model_name, messages, max_tokens, stream=True)
+    url, headers, payload = build_request(protocol, base, key, model_name, messages, max_tokens, stream=True, route=route)
     uid = user_id or get_current_user_id()
     clear_circuit_breaker_info()
     breaker = check_circuit_breaker(uid, route) if uid else None

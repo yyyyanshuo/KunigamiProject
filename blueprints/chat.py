@@ -985,6 +985,8 @@ def chat(char_id):
 
         conn.commit()
         conn.close()
+        from services.onboarding import after_reply
+        after_reply(user_id, char_id, cleaned_reply_text)
 
         incoming_call, incoming_call_error = _create_character_call_if_requested(
             user_id, char_id, character_call_requested
@@ -1332,6 +1334,8 @@ def _generate_saved_reply(char_id, user_id, db_path, user_msg_id, user_msg_raw, 
             conn.close()
             raise
         conn.close()
+        from services.onboarding import after_reply
+        after_reply(user_id, char_id, cleaned_reply)
         if assistant_transfer_update:
             transfer_update = assistant_transfer_update
 

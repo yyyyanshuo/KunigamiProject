@@ -21,7 +21,7 @@ from core.config import USERS_ROOT
 from services.character_state import character_state_lock
 
 
-SUPPORTED_PROVIDERS = frozenset({"gemini", "openrouter", "openai", "anthropic", "xai", "elevenlabs"})
+SUPPORTED_PROVIDERS = frozenset({"gemini", "openrouter", "openai", "anthropic", "xai", "deepseek", "elevenlabs"})
 LEGACY_FIELDS = {
     "gemini": "gemini_api_key",
     "openrouter": "openrouter_api_key",
@@ -29,6 +29,7 @@ LEGACY_FIELDS = {
     "openai": "openai_api_key",
     "anthropic": "anthropic_api_key",
     "xai": "xai_api_key",
+    "deepseek": "deepseek_api_key",
 }
 
 

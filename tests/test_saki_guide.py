@@ -47,9 +47,9 @@ for language, brand, title in [('ja', '咲き', '使い方ガイド'),
     page = Page(source)
     assert 'character-state' in page.ids
     assert {'en': 'once per sleep cycle', 'ja': '睡眠周期ごとに', 'zh-CN': '同一睡眠周期'}[language] in source
-    for anchor in ('chat-transfers', 'vision-prompt-presets', 'moments'):
+    for anchor in ('onboarding', 'models', 'chat-transfers', 'vision-prompt-presets', 'moments'):
         assert anchor in page.ids, (language, anchor)
-    for model in ('gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-nano-banana-2.1', 'gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-4-neon'):
+    for model in ('deepseek-flash', 'deepseek-v4-pro', 'gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-nano-banana-2.1', 'gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-4-neon'):
         assert model in source, (language, model)
     assert 'gemini-4-argon' not in source, language
     assert '<title>' + title + ' | ' + brand + '</title>' in source

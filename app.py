@@ -245,6 +245,8 @@ app.register_blueprint(auth_bp)
 app.register_blueprint(moments_bp)
 app.register_blueprint(group_bp)
 app.register_blueprint(views_bp)
+from blueprints.onboarding import bp as onboarding_bp
+app.register_blueprint(onboarding_bp)
 app.register_blueprint(chat_bp)
 app.register_blueprint(forum_bp)
 app.register_blueprint(calls_bp)
@@ -2699,7 +2701,7 @@ def user_profile_settings():
     if request.method == "GET":
         try:
             credential_status = get_credential_statuses(
-                uid, ("gemini", "openrouter", "openai", "anthropic", "xai", "elevenlabs")
+                uid, ("gemini", "openrouter", "openai", "anthropic", "xai", "deepseek", "elevenlabs")
             )
         except CredentialError:
             app.logger.exception("Unable to read credential status for user %s", uid)
@@ -2809,7 +2811,7 @@ def user_credentials(provider):
     if not _is_same_origin_json_request():
         return jsonify({"status": "error", "message": "请求来源校验失败"}), 403
     provider = str(provider or "").strip().lower()
-    if provider not in {"gemini", "openrouter", "openai", "anthropic", "xai", "elevenlabs"}:
+    if provider not in {"gemini", "openrouter", "openai", "anthropic", "xai", "deepseek", "elevenlabs"}:
         return jsonify({"status": "error", "message": "不支持的凭证类型"}), 404
 
     try:

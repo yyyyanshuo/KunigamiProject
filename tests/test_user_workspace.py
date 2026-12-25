@@ -35,7 +35,7 @@ def test_initializers_ignore_shared_files_and_generate_defaults(tmp_path, monkey
     }
     for name in ("characters.json", "groups.json", "user_settings.json", "read_status.json"):
         assert json.loads((configs / name).read_text()) == {}
-    assert json.loads((configs / "api_settings.json").read_text()) == defaults()
+    assert json.loads((configs / "api_settings.json").read_text()) == {**defaults(), "active_route": "deepseek"}
     assert (configs / "global_user_persona.md").read_text() == ""
     for name in ("characters", "groups", "logs"):
         assert (user_root / name).is_dir()

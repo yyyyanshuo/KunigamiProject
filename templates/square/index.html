@@ -212,7 +212,7 @@
             chars.forEach(c => {
                 const card = document.createElement('div');
                 card.className = 'char-card';
-                card.onclick = () => location.href = `/square/character/${c.id}`;
+                card.onclick = () => location.href = `/square/character/${c.id}${window.obSquare||''}`;
                 card.innerHTML = `
                     <img src="${c.avatar}" class="char-avatar" onerror="this.src='/static/default_avatar.png'">
                     <div class="char-name">${c.name}</div>
@@ -261,5 +261,6 @@
     </script>
   <!-- AI巡航悬浮球 -->
   <script src="/static/ai-cruise.js"></script>
+{% include 'onboarding_bridge.html' %}
 </body>
 </html>

@@ -22,6 +22,8 @@
 {% macro content() %}
 <section class="doc-section" id="account">
   <h2>1. Get an account, log in, and reset your password</h2>
+  <h3 id="onboarding"><a href="/onboarding">Getting started</a></h3>
+  <p>New accounts can start, defer or skip the guide in Contacts. Existing accounts see no automatic prompt. Open or restart it from Profile without losing settings or chats. Change your initial password and sign back in, accept the terms, set your name and global persona, and save your provider key. Add and select a character, fill in their persona and describe yourself in their relationship graph from their perspective. Send them a message and receive a successful reply to finish. Close the welcome dialog to continue later, or select Skip guide to stop reminders. Switch persona or relationship examples at the top of the card. Select Copy example, then paste, edit and save in the corresponding settings.</p>
   <h3 id="legacy-migration">Moving from the old site</h3>
   <p>Ask an administrator to verify ownership of both accounts. Leave the new account unused until the move finishes. In 旧站账号迁移 on the mobile dashboard, enter the email and confirm. You can close the page while the server checks, backs up and moves personal data and private media. Forum and public gallery content are excluded. Existing data pauses the move. Cancel to keep it or retype the email to back up and replace all new-site personal data, including chats, characters and keys, without merging. Cancel while queued or awaiting a decision. A brief outage occurs during the switch. Return to check the result and sign in with the existing new-site password.</p>
   <h3>Request an account</h3>
@@ -68,9 +70,10 @@
 
 <section class="doc-section" id="models">
   <h2>4. Configure providers and models</h2>
+  <p><strong>DeepSeek</strong> · New accounts start with DeepSeek. Existing settings stay unchanged. Enter your DeepSeek API key and save. No URL or model ID is needed. We recommend <code>deepseek-flash</code> for chat, translation, vision, text replies during calls, Moments, memory and forums, and <code>deepseek-v4-pro</code> for persona generation. You can change text models. Vision uses Flash only. Image generation is unavailable.</p>
   <p>Open <strong>Profile → Routes and models → Configure</strong>, then follow these steps.</p>
   <ol>
-    <li><strong>Choose a provider:</strong> Gemini, ChatGPT, Claude, Grok, or Custom. For Custom, also enter a connection name, an HTTPS API address, and the API format supported by your provider.</li>
+    <li><strong>Choose a provider:</strong> DeepSeek, Gemini, ChatGPT, Claude, Grok, or Custom. For Custom, also enter a connection name, an HTTPS API address, and the API format supported by your provider.</li>
     <li><strong>Enter the API key:</strong> use the key for that provider. Keys from different services are not interchangeable. Custom connections need a key issued for that endpoint. Saved keys are not shown in full.</li>
     <li><strong>Assign models:</strong> choose models separately for chat, translation, image understanding, personas, calls, Moments, memory, image generation, and forums. If a model is missing from the list, add its exact ID as supported by the provider.</li>
     <li>Set a daily image generation limit if needed, then select <strong>Save configuration</strong>. Key and model changes take effect after saving.</li>
@@ -428,7 +431,7 @@
     <thead><tr><th>Call path</th><th>HTTP codes counted</th></tr></thead>
     <tbody>
       <tr><td>Ordinary direct Gemini model calls</td><td><code>400</code>, <code>403</code></td></tr>
-      <tr><td>ChatGPT, Claude, Grok, Custom, and streamed forum generation (including Gemini)</td><td><code>400</code>, <code>401</code>, <code>402</code>, <code>403</code></td></tr>
+      <tr><td>DeepSeek, ChatGPT, Claude, Grok, Custom, and streamed forum generation (including Gemini)</td><td><code>400</code>, <code>401</code>, <code>402</code>, <code>403</code></td></tr>
       <tr><td>Legacy relay calls still in use</td><td><code>401</code>, <code>402</code>, <code>403</code>, <code>525</code>. These differ from the current Custom connection.</td></tr>
     </tbody>
   </table></div>

@@ -280,7 +280,7 @@
       try {
         const response=await fetchWithAuthGuard('/api/square/add_to_local',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:charId,import_trial_history:$('importHistoryCheckbox').checked})});
         const data=await response.json(); if(!response.ok||data.error) throw new Error(data.error||'添加失败');
-        const imported=data.imported_message_count||0; alert(data.status==='already_added'?SakiI18n.t('该角色已经在本地联系人中'):SakiI18n.ui`添加成功${imported?SakiI18n.ui`，已导入${imported}条试聊消息`:''}`); location.href=`/chat/${encodeURIComponent(data.local_id)}`;
+        const imported=data.imported_message_count||0; alert(data.status==='already_added'?SakiI18n.t('该角色已经在本地联系人中'):SakiI18n.ui`添加成功${imported?SakiI18n.ui`，已导入${imported}条试聊消息`:''}`); if(window.obCreated){await window.obCreated(data.local_id);return;} location.href=`/chat/${encodeURIComponent(data.local_id)}`;
       } catch(error) { alert(error.message); } finally { $('confirmAddBtn').disabled=false; $('confirmAddBtn').textContent=SakiI18n.t('添加到本地'); }
     }
 
@@ -317,5 +317,6 @@
     window.addEventListener('resize',()=>{if($('imagePane').classList.contains('active'))scaleExportPreview();});
     loadTrial().catch(error=>{console.error(error);alert(SakiI18n.t('试聊页面加载失败'));location.href=detailUrl();});
   </script>
+{% include 'onboarding_bridge.html' %}
 </body>
 </html>

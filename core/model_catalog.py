@@ -7,6 +7,10 @@ Only general text/vision and supported image-generation endpoints are listed."""
 # removed gemini-4-argon on 2026-12-15 and added gemini-4-neon (Pro) on 2026-12-16.
 # Pro/Flash grouping for Gemini 4 is a product classification.
 MODEL_CATALOG = {
+    "deepseek": {
+        "deepseek-flash": {"group": "Flash · 均衡", "description": "DeepSeek Flash", "capabilities": ["text", "vision"]},
+        "deepseek-v4-pro": {"group": "Pro · 能力优先", "description": "DeepSeek V4 Pro", "capabilities": ["text"]},
+    },
     "gemini": {
         "gemini-3.8-flash": {"group": "Flash · 均衡", "description": "gemini-3.8-flash", "capabilities": ["text", "vision"]},
         "gemini-3.1-flash-lite": {"group": "Flash-Lite · 速度优先", "description": "gemini-3.1-flash-lite", "capabilities": ["text", "vision"]},
@@ -207,6 +211,10 @@ MODEL_CATALOG = {
 }
 
 PROVIDER_ADVICE = {
+    "deepseek": {
+        "text": "日常对话和识图推荐 Flash，人设生成推荐 Pro。只有 Flash 支持识图，暂不支持生图。",
+        "url": "https://api-docs.deepseek.com/quick_start/pricing/",
+    },
     "openai": {
         "text": "Astra 偏能力，Sol 偏较强推理，Luna 偏效率；Mini、Nano 可作轻量备选。生图使用 Image 系列。",
         "url": "https://developers.openai.com/api/docs/models/all"

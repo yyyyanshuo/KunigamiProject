@@ -118,6 +118,7 @@ class Response:
     ('openai','openai_responses',{'status':'completed','output':[{'type':'message','content':[{'type':'output_text','text':'reply'}]}]}),
     ('anthropic','anthropic',{'stop_reason':'end_turn','content':[{'type':'text','text':'reply'}]}),
     ('xai','openai_responses',{'status':'completed','output':[{'type':'message','content':[{'type':'output_text','text':'reply'}]}]}),
+    ('deepseek','openai_chat',{'choices':[{'message':{'content':'reply'},'finish_reason':'stop'}]}),
     ('custom','openai_chat',{'choices':[{'message':{'content':'reply'},'finish_reason':'stop'}]}),
 ])
 def test_calls_use_selected_credentials_and_no_real_network(isolated,monkeypatch,route,protocol,data):
@@ -132,6 +133,9 @@ def test_calls_use_selected_credentials_and_no_real_network(isolated,monkeypatch
     def post(url,**kw):
         calls.append(url)
         assert kw['headers'].get('Authorization',kw['headers'].get('x-api-key')).endswith('synthetic-'+route)
+        if route == 'deepseek':
+            assert url == 'https://api.deepseek.com/chat/completions'
+            assert kw['json']['thinking'] == {'type': 'disabled'}
         if route != 'custom':
             assert kw['allow_redirects'] is False
         return Response(data)
@@ -204,14 +208,36 @@ def test_circuit_breaker_blocks_provider_request(monkeypatch):
 
 def test_official_hosts_cannot_be_replaced_by_config(isolated):
     cfg = settings.defaults()
-    for route in ('gemini', 'openai', 'anthropic', 'xai'):
+    for route in ('deepseek', 'gemini', 'openai', 'anthropic', 'xai'):
         cfg['routes'][route]['base_url'] = 'https://unexpected.example'
         cfg['routes'][route]['credential'] = 'openrouter'
     settings.save_config(cfg, 1)
     stored = settings.load_config(1)
-    for route in ('gemini', 'openai', 'anthropic', 'xai'):
+    for route in ('deepseek', 'gemini', 'openai', 'anthropic', 'xai'):
         assert stored['routes'][route]['base_url'] == settings.PROVIDERS[route]['base_url']
         assert stored['routes'][route]['credential'] == route
+
+
+def test_deepseek_defaults_and_legacy_reload(isolated):
+    assert settings.load_config(1)['active_route'] == 'gemini'
+    legacy = {'active_route': 'gemini', 'routes': {'gemini': {'models': {'chat': 'my-model'}}}}
+    path = settings.config_path(1)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(legacy))
+    public = settings.public_config(1)
+    assert json.loads(path.read_text()) == legacy
+    assert public['active_route'] == 'gemini'
+    models = public['routes']['deepseek']['models']
+    assert models == {**dict.fromkeys(settings.TASKS, 'deepseek-flash'),
+                      'gen_persona': 'deepseek-v4-pro', 'image': ''}
+    public['active_route'] = 'deepseek'
+    models.update(chat='deepseek-v4-pro', vision='deepseek-v4-pro', image='unsupported')
+    settings.save_config(public, 1)
+    saved = settings.load_config(1)['routes']
+    assert saved['deepseek']['models']['vision'] == 'deepseek-flash'
+    assert saved['deepseek']['models']['image'] == ''
+    assert saved['deepseek']['models']['chat'] == 'deepseek-v4-pro'
+    assert saved['gemini']['models']['chat'] == 'my-model'
 
 
 def test_bad_route_type_fails_validation_without_writing(isolated):
@@ -220,7 +246,7 @@ def test_bad_route_type_fails_validation_without_writing(isolated):
     assert not settings.config_path(1).exists()
 
 
-@pytest.mark.parametrize('field', ['openai_api_key', 'anthropic_api_key', 'xai_api_key'])
+@pytest.mark.parametrize('field', ['openai_api_key', 'anthropic_api_key', 'xai_api_key', 'deepseek_api_key'])
 def test_new_keys_cannot_be_written_through_profile(monkeypatch, field):
     import app as app_module
     monkeypatch.setattr(app_module, 'get_current_user_id', lambda: 1)

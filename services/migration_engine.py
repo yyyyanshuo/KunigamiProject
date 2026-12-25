@@ -72,9 +72,9 @@ DEFAULT_DIRS = ('characters', 'groups', 'configs', 'logs')
 DEFAULT_FILES = ('characters.json', 'groups.json', 'user_settings.json', 'read_status.json',
                  'api_settings.json', 'global_user_persona.md')
 EMPTY_JSON = {'characters.json': {}, 'groups.json': {}, 'user_settings.json': {}, 'read_status.json': {}}
-PROVIDERS = {'gemini', 'openrouter', 'openai', 'anthropic', 'xai', 'elevenlabs'}
+PROVIDERS = {'gemini', 'openrouter', 'openai', 'anthropic', 'xai', 'deepseek', 'elevenlabs'}
 PLAINTEXT_KEY_FIELDS = ('gemini_api_key', 'openrouter_api_key', 'elevenlabs_api_key',
-                        'openai_api_key', 'anthropic_api_key', 'xai_api_key')
+                        'openai_api_key', 'anthropic_api_key', 'xai_api_key', 'deepseek_api_key')
 MEDIA_SUFFIXES = {  # core/private_media.py
     '.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.bmp', '.ico', '.svg',
     '.mp3', '.wav', '.ogg', '.oga', '.opus', '.webm', '.m4a', '.mp4', '.aac', '.flac',
@@ -948,7 +948,7 @@ def route_summary(ctx, stage):
     routes = api.get('routes') if isinstance(api.get('routes'), dict) else {}
     relay = routes.get('relay') if isinstance(routes.get('relay'), dict) else {}
     custom = routes.get('custom') if isinstance(routes.get('custom'), dict) else {}
-    known = ('gemini', 'openai', 'anthropic', 'xai', 'custom', 'relay')
+    known = ('gemini', 'openai', 'anthropic', 'xai', 'deepseek', 'custom', 'relay')
     provider = relay.get('relay_provider')
     return (f'当前线路={route if route in known else "其他"}；'
             f'relay_provider={provider if provider in ("old", "new", "custom") else ("无" if provider is None else "其他")}；'

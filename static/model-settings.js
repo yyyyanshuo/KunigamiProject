@@ -2,7 +2,7 @@
   'use strict';
   const t=(key,values)=>SakiI18n.t(key,values), $=id=>document.getElementById(id);
   const tasks={chat:'聊天',translation:'翻译',vision:'识图',gen_persona:'人设',call:'语音通话',moments:'朋友圈',summary:'记忆',image:'生图',forum:'论坛'};
-  const names={gemini:'Gemini',openai:'ChatGPT',anthropic:'Claude',xai:'Grok',custom:'自填写'};
+  const names={deepseek:'DeepSeek',gemini:'Gemini',openai:'ChatGPT',anthropic:'Claude',xai:'Grok',custom:'自填写'};
   let config=null,draft=null,route=null,saving=false,credentials={},keyChanges={};
   const credentialFor=r=>r==='custom'?'openrouter':r;
   const message=text=>{$('model-settings-message').textContent=text;};
@@ -64,8 +64,10 @@
       const select=document.createElement('select');select.id='model-'+task;select.className='model-select';
       const imageOptions=next==='custom'?Array.from(new Set(Object.values(draft.image_options).flat())):(draft.image_options[next]||[]);
       let options=task==='image'?imageOptions:(draft.model_options[next]||[]).filter(m=>task==='image'||!imageOptions.includes(m));
-      options=Array.from(new Set(options));
-      if(task==='image')select.add(new Option(t(next==='anthropic'?'暂不支持生图':'不使用生图'),''));
+      const flashOnly=next==='deepseek'&&task==='vision';
+      const noImage=['anthropic','deepseek'].includes(next);
+      options=flashOnly?[draft.recommendations[next].vision]:Array.from(new Set(options));
+      if(task==='image')select.add(new Option(t(noImage?'暂不支持生图':'不使用生图'),''));
       const recommended=draft.recommendations[next][task];
       const groups={};
       if(next==='gemini'&&task!=='image'){
@@ -86,7 +88,8 @@
       for(const group of Object.values(groups))if(group.children.length)select.append(group);
       const custom=document.createElement('input');custom.id='custom-model-'+task;custom.className='model-select';custom.placeholder=t('输入模型 ID');custom.setAttribute('aria-label',t(label)+' · '+t('自填写'));custom.maxLength=200;
       const value=draft.routes[next].models[task];
-      if(next==='anthropic'&&task==='image'){select.disabled=true;custom.hidden=true;select.value='';}
+      if(flashOnly){select.disabled=true;custom.hidden=true;select.value=recommended;}
+      else if(noImage&&task==='image'){select.disabled=true;custom.hidden=true;select.value='';}
       else {
         select.add(new Option(t('自填写'),'__custom__'));
         select.value=options.includes(value)||(task==='image'&&!value)?value:'__custom__';
@@ -127,7 +130,7 @@
     try{
       const result=await jsonFetch('/api/system_config',{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({...draft,credential_updates:Object.fromEntries(Object.entries(keyChanges).filter(([,v])=>v!==undefined).map(([r,v])=>[credentialFor(r),v]))})});
       config=result.config;credentials=result.credentials||credentials;renderOverview();
-      saving=false;global.toggleApiEdit(false);message(t('API 配置已更新！'));
+      saving=false;global.toggleApiEdit(false);global.obSaved?.();message(t('API 配置已更新！'));
     }catch(error){message(error.message);}finally{saving=false;controls.forEach((e,i)=>e.disabled=disabled[i]);}
   };
   async function load(){

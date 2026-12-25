@@ -8444,6 +8444,11 @@
     "en": "Fable and Opus prioritize capability, Sonnet balances capability and speed, and Haiku prioritizes speed. Claude understands images but does not generate them.",
     "ja": "FableとOpusは能力、Sonnetは能力と速度のバランス、Haikuは速度を重視。Claudeは画像を理解できますが、画像生成には対応していません。"
   },
+  "日常对话和识图推荐 Flash，人设生成推荐 Pro。只有 Flash 支持识图，暂不支持生图。": {"zh-CN": "日常对话和识图推荐 Flash，人设生成推荐 Pro。只有 Flash 支持识图，暂不支持生图。", "en": "Use Flash for everyday chats and images, Pro for persona creation. Only Flash accepts images. Image generation is unavailable.", "ja": "日常会話と画像認識にはFlash、人物設定の生成にはProがおすすめです。画像認識はFlashのみ対応し、画像生成には非対応です。"},
+  "新手入门": {"zh-CN":"新手入门","ja":"はじめての方へ","en":"Getting started"},
+  "DeepSeek": {"zh-CN": "DeepSeek", "en": "DeepSeek", "ja": "DeepSeek"},
+  "DeepSeek Flash": {"zh-CN": "DeepSeek Flash", "en": "DeepSeek Flash", "ja": "DeepSeek Flash"},
+  "DeepSeek V4 Pro": {"zh-CN": "DeepSeek V4 Pro", "en": "DeepSeek V4 Pro", "ja": "DeepSeek V4 Pro"},
   "Grok 4.7 偏能力，4.3 偏速度和成本；4.6、4.5 是在役备选，不能仅凭版本号比较速度。": {
     "zh-CN": "Grok 4.7 偏能力，4.3 偏速度和成本；4.6、4.5 是在役备选，不能仅凭版本号比较速度。",
     "en": "Grok 4.7 prioritizes capability; 4.3 favors speed and cost. Versions 4.6 and 4.5 remain alternatives; version numbers alone do not indicate speed.",

@@ -10,6 +10,7 @@ from core.model_catalog import MODEL_CATALOG, PROVIDER_ADVICE
 
 TASKS = ('chat', 'translation', 'vision', 'gen_persona', 'call', 'moments', 'summary', 'image', 'forum')
 PROVIDERS = {
+    'deepseek': {'name': 'DeepSeek', 'protocol': 'openai_chat', 'base_url': 'https://api.deepseek.com', 'credential': 'deepseek'},
     'gemini': {'name': 'Gemini', 'protocol': 'gemini', 'base_url': 'https://generativelanguage.googleapis.com', 'credential': 'gemini'},
     'openai': {'name': 'ChatGPT', 'protocol': 'openai_responses', 'base_url': 'https://api.openai.com/v1', 'credential': 'openai'},
     'anthropic': {'name': 'Claude', 'protocol': 'anthropic', 'base_url': 'https://api.anthropic.com/v1', 'credential': 'anthropic'},
@@ -23,6 +24,7 @@ GEMINI_MODELS = dict(zip(TASKS, (
     'gemini-3-flash-preview', 'gemini-nano-banana-2.1', 'gemini-3.8-flash',
 )))
 DEFAULT_MODELS = {
+    'deepseek': {**dict.fromkeys(TASKS, 'deepseek-flash'), 'gen_persona': 'deepseek-v4-pro', 'image': ''},
     'gemini': GEMINI_MODELS,
     'openai': {**dict.fromkeys(TASKS, 'gpt-6-luna'), 'chat': 'gpt-6-sol', 'vision': 'gpt-6-astra', 'gen_persona': 'gpt-6-astra', 'image': 'gpt-image-2.5-sunburst'},
     'anthropic': {**dict.fromkeys(TASKS, 'claude-sonnet-5'), 'translation': 'claude-haiku-4-5-20251001', 'gen_persona': 'claude-opus-5-5', 'image': ''},
@@ -30,6 +32,7 @@ DEFAULT_MODELS = {
     'custom': {**GEMINI_MODELS, 'image': ''},
 }
 IMAGE_OPTIONS = {
+    'deepseek': [],
     'gemini': ['gemini-nano-banana-2.1', 'gemini-3-pro-image', 'gemini-3.1-flash-image'],
     'openai': ['gpt-image-2.5-sunburst', 'gpt-image-2.5-flare'],
     'anthropic': [], 'xai': ['grok-imagine-image-2.0'],
@@ -87,7 +90,9 @@ def normalize_config(raw):
             for task in TASKS:
                 if task in models and isinstance(models[task], str):
                     dest['models'][task] = models[task].strip()
-        if key == 'anthropic':
+        if key == 'deepseek':
+            dest['models']['vision'] = DEFAULT_MODELS[key]['vision']
+        if key in ('anthropic', 'deepseek'):
             dest['models']['image'] = ''
         old_options = options.get(old_key, [])
         if isinstance(old_options, list):

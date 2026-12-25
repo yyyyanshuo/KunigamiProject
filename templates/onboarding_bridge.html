@@ -1,0 +1,5 @@
+{% set ob_mode = onboarding_mode() %}
+{% if ob_mode in ('pending','active','deferred') %}
+<link rel="stylesheet" href="/static/onboarding/style.css">
+<script defer src="/static/onboarding/guide.js" data-mode="{{ ob_mode }}"></script>
+{% endif %}

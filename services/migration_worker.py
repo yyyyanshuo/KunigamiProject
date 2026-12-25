@@ -144,6 +144,11 @@ def process(job):
         if engine.verify_action(ctx, name) or any(
                 engine.show(u, 'ActiveState').get('ActiveState') != 'active' for u in engine.NEW_SERVICES):
             raise Blocked('迁移后验收异常')
+        if not engine.TEST:
+            import sqlite3
+            with closing(sqlite3.connect(engine.NEW_ROOT / 'configs/users.db')) as users, users:
+                if users.execute("SELECT 1 FROM sqlite_master WHERE name='onboarding_progress'").fetchone():
+                    users.execute("DELETE FROM onboarding_progress WHERE user_id=?", (new[0],))
         report = manifest['report']
         update('done', f"迁移通过，角色 {report['角色索引']}，群聊 {report['群聊索引']}，"
                f"云文件 {len(manifest['objects'])}。请用新站密码重新登录。")

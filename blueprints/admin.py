@@ -112,6 +112,50 @@ def migration_status():
     return jsonify(jobs=jobs), 200, {"Cache-Control": "no-store"}
 
 
+@admin_bp.post("/api/admin/onboarding")
+@admin_required
+def offer_tutorial():
+    """Explicitly enroll one unissued blank account, never reset existing progress."""
+    import json
+    from core.onboarding_store import connection
+    data = request.get_json(silent=True)
+    if request.headers.get("X-Requested-With") != "XMLHttpRequest":
+        return jsonify(changed=False), 403
+    uid = data.get('user_id') if isinstance(data, dict) else None
+    if type(uid) is not int or not 0 < uid < 2**63 or is_admin(uid) or data.get('unissued') is not True:
+        return jsonify(changed=False), 400
+    with connection() as db:
+        db.execute('BEGIN IMMEDIATE')
+        candidate = db.execute("""SELECT 1 FROM users WHERE id=? AND auth_version=1
+            AND COALESCE(is_frozen,0)=0 AND NOT EXISTS
+            (SELECT 1 FROM legal_consents WHERE user_id=users.id) AND NOT EXISTS
+            (SELECT 1 FROM onboarding_progress WHERE user_id=users.id)""",(uid,)).fetchone()
+        if not candidate:
+            return jsonify(changed=False), 409
+        root = Path(core.config.USERS_ROOT) / str(uid)
+        try:
+            if not root.is_dir() or root.is_symlink():
+                return jsonify(changed=False), 409
+            for p in root.rglob('*'):
+                if p.is_symlink():
+                    return jsonify(changed=False), 409
+                if p.is_dir():
+                    continue
+                if p.parent == root / 'configs':
+                    if p.name in ('characters.json','groups.json','user_settings.json','read_status.json'):
+                        if json.loads(p.read_text(encoding='utf-8-sig')) == {}:
+                            continue
+                    if p.name == 'global_user_persona.md' and not p.stat().st_size:
+                        continue
+                    if p.name == 'api_settings.json' or p.name.endswith('.lock'):
+                        continue
+                return jsonify(changed=False), 409
+        except (OSError, ValueError):
+            return jsonify(changed=False), 409
+        db.execute('INSERT INTO onboarding_progress(user_id) VALUES(?)', (uid,))
+    return jsonify(changed=True)
+
+
 @admin_bp.route("/api/admin/users", methods=["POST"])
 @admin_required
 def api_admin_create_user():
@@ -155,6 +199,9 @@ def api_admin_create_user():
             (email, password_hash, display_name, datetime.now().isoformat()),
         )
         user_id = cursor.lastrowid
+        from core.onboarding_store import initialize
+        initialize(conn)
+        conn.execute("INSERT INTO onboarding_progress(user_id) VALUES(?)", (user_id,))
         new_workspace = Path(core.config.USERS_ROOT) / str(user_id)
         # Never reuse an orphaned workspace that could contain someone else's data.
         new_workspace.mkdir(parents=True, exist_ok=False)

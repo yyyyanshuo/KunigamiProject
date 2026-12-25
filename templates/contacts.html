@@ -1257,6 +1257,7 @@
             if (res.ok) {
                 alert(SakiI18n.t("创建成功！"));
                 closeAddModal();
+                if(window.obCreated){ await window.obCreated(id); return; }
                 loadContacts(); // 刷新列表
             } else {
                 alert(SakiI18n.t("创建失败: ") + result.error);
@@ -1269,5 +1270,6 @@
 
   <!-- AI巡航悬浮球 -->
   <script src="/static/ai-cruise.js"></script>
+{% include 'onboarding_bridge.html' %}
 </body>
 </html>

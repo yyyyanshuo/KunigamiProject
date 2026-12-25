@@ -142,6 +142,9 @@ def get_user_age(user_id=None):
         return None
 
 
+from core.user_relationship import user_relationship
+
+
 def _get_username_for_user(user_id=None):
     if user_id:
         settings_path = os.path.join(USERS_ROOT, str(user_id), "configs", "user_settings.json")
@@ -1243,10 +1246,7 @@ def build_system_prompt_v2(
                         display_name = target_name
                 else:
                     current_user_id = user_id or get_current_user_id()
-                    if current_user_id:
-                        target_rel = rel_data.get(str(current_user_id))
-                    if not target_rel:
-                        target_rel = rel_data.get(current_user_name)
+                    _, target_rel = user_relationship(rel_data, current_user_id, current_user_name)
 
             if target_rel:
                 rel_str = (f"対话相手：{display_name}\n"
@@ -1830,10 +1830,7 @@ def build_system_prompt(char_id, include_global_format=True, recent_messages=Non
                         display_name = target_name
                 else:
                     current_user_id = user_id or get_current_user_id()
-                    if current_user_id:
-                        target_rel = rel_data.get(str(current_user_id))
-                    if not target_rel:
-                        target_rel = rel_data.get(current_user_name)
+                    _, target_rel = user_relationship(rel_data, current_user_id, current_user_name)
 
             if target_rel:
                 rel_str = (f"対話相手：{display_name}\n"
