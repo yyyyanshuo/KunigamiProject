@@ -1,0 +1,26 @@
+{
+  "templates/profile.html": {
+    "before": "19330da464a6a8df567bbf04143fe281abcce8e73ac13d9dbbef6a6a75bed574",
+    "after": "003844897b8891d99dcba80a2f30f73f98101bce7cb8611a10309da8959a2faa"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "707e11efa9887798e12bb2d163572543f50a779055e4854fa5fc3943d5bfdeec",
+    "after": "068b0955c0d7e5aa75beb377519384bbf224c033edd83a3b378cd4754b62a3d9"
+  },
+  "templates/guide/ja.html": {
+    "before": "4805675fb148dd8dc6d80869b54800f6564d5a2897b6480d621942b712941dd0",
+    "after": "678a619b62557f91240945a7e55c634b32af177d38803f05a1d8d6a6ca573af2"
+  },
+  "templates/guide/en.html": {
+    "before": "1613640c123a434c1d89fc0c4d4828fa4984765e295f10e12a30ab801e46153a",
+    "after": "2f57fff3c7bbe7e6288c8bc27a114393a688606746c0f965773ea3570e4bd17f"
+  },
+  "CHANGELOG.md": {
+    "before": "b077959d204e35af718db18b50448dc91e97954876314059f491006479e93307",
+    "after": "4242e0e69b1e16927245b68d27e8d981148e8c747386c73601326c7668bccf2a"
+  },
+  "docs/changes/CHG-20261225-009-profile-guides.md": {
+    "before": null,
+    "after": "669aaf7ba85951603ddb40269bf8668be76694bae2079d65e33611d8c899f71b"
+  }
+}

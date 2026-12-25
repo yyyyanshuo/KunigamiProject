@@ -7,6 +7,7 @@
     "doc": "docs"
   },
   "scripts": {
+    "dev": "node scripts/dev-preview.cjs",
     "test": "python3 scripts/check_core.py && npm --prefix agent-test test"
   },
   "repository": {

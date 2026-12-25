@@ -103,7 +103,7 @@ def main():
         print('Config:', ROOT / '.env')
         print('Data:', DATA_ROOT)
         print('Logs:', Path(DATA_ROOT) / 'logs')
-        print('URL: http://127.0.0.1:' + os.getenv('SAKI_PORT', '5001'))
+        print('URL: http://' + os.getenv('SAKI_HOST', '127.0.0.1') + ':' + os.getenv('SAKI_PORT', '5001'))
         print('Models: MOCK; outbound network: blocked; schedulers: disabled')
         print('Session/encryption keys:', 'configured' if all(os.getenv(k) for k in ('FLASK_SECRET_KEY', 'CREDENTIAL_ENCRYPTION_KEYS')) else 'missing')
         return
@@ -116,7 +116,7 @@ def main():
         seed()
     else:
         print('Saki 本地离线测试：模拟回复，不调用真实服务。')
-        app.run(host='127.0.0.1', port=int(os.getenv('SAKI_PORT', '5001')), debug=False, use_reloader=False)
+        app.run(host=os.getenv('SAKI_HOST', '127.0.0.1'), port=int(os.getenv('SAKI_PORT', '5001')), debug=False, use_reloader=False)
 
 
 if __name__ == '__main__':
