@@ -510,6 +510,7 @@
     <input type="file" id="user-avatar-input" accept="image/*" style="display: none;" onchange="uploadUserAvatar(this)">
   </div>
 
+  <small id="avatar-upload-status" role="status"></small>
   <!-- 用户名区域 -->
   <div class="username-wrapper">
     <span class="username-inner">
@@ -1466,43 +1467,35 @@
   // --- 【新增】上传用户头像 ---
   async function uploadUserAvatar(input) {
     const file = input.files[0];
-    if (!file) return;
+    const save = document.querySelector('#container-user .btn-save');
+    if (!file || input.disabled || save.disabled) return;
 
-    // 1. 本地预览 (让用户立刻看到变化)
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      document.getElementById('user-avatar-img').src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-
-    // 2. 上传到服务器
-    const formData = new FormData();
-    formData.append('file', file);
-
-    const imgEl = document.getElementById('user-avatar-img');
-    // 变半透明提示正在上传
-    imgEl.style.opacity = '0.5';
-
+    const img = document.getElementById('user-avatar-img');
+    const label = save.textContent;
+    input.disabled = true;
+    save.disabled = true;
+    save.textContent = SakiI18n.t('上传中...');
+    document.getElementById('avatar-upload-status').textContent = save.textContent;
+    img.style.opacity = '0.5';
     try {
-      const res = await fetchWithAuthGuard('/api/upload_user_avatar', {
-        method: 'POST',
-        body: formData
-      });
+      const body = new FormData();
+      body.append('file', file, 'avatar');
+      const res = await fetchWithAuthGuard('/api/upload_user_avatar', {method: 'POST', body});
       const result = await res.json();
-
-      if (result.status === 'success') {
-        // 成功后，更新 src (带时间戳)，确保下次刷新也是新的
-        imgEl.src = result.url;
-        // alert('头像更新成功！'); // 可选：不喜欢弹窗可以去掉
-      } else {
-        alert(SakiI18n.t('上传失败: ') + result.error);
+      if (!res.ok || result.status !== 'success' || !result.url) {
+        alert(SakiI18n.t('上传失败: ') + (result.error || SakiI18n.t('网络错误')));
+        return;
       }
+      img.src = result.url;
     } catch (e) {
-      alert(SakiI18n.t('网络或异常错误: ') + e.message); console.error(e);
+      alert(SakiI18n.t('网络错误'));
     } finally {
-      imgEl.style.opacity = '1';
-      // 清空 input，防止选同一张图不触发 onchange
+      img.style.opacity = '1';
       input.value = '';
+      input.disabled = false;
+      save.textContent = label;
+      document.getElementById('avatar-upload-status').textContent = '';
+      save.disabled = false;
     }
   }
 
@@ -1542,6 +1535,9 @@
     // 映射后端 Key
     const apiKey = 'user_persona';
 
+    if (btn.disabled) return;
+    const avatarInput = document.getElementById('user-avatar-input');
+    avatarInput.disabled = true;
     const originalText = btn.textContent;
     btn.textContent = SakiI18n.t('保存中...');
     btn.disabled = true;
@@ -1569,6 +1565,7 @@
     } finally {
       btn.textContent = originalText;
       btn.disabled = false;
+      avatarInput.disabled = false;
     }
   }
 

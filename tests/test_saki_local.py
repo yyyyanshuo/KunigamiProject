@@ -68,6 +68,20 @@ r = c.post('/api/upload_user_avatar', data={'file':(image, 'test.png')})
 assert r.status_code == 200, r.json
 assert c.get(r.json['url']).status_code == 200
 assert app.test_client().get(r.json['url']).status_code == 302
+url = r.json['url']
+original = c.get(url).data
+for data in ({}, {'file': (io.BytesIO(b''), '')}, {'file': (io.BytesIO(b'invalid'), 'a.jpg')}):
+    failed = c.post('/api/upload_user_avatar', data=data)
+    assert failed.status_code == 400 and failed.json['error'], failed.json
+    assert c.get(url).data == original
+for filename in ('', 'avatar'):
+    photo = io.BytesIO()
+    Image.new('RGB', (9, 7), 'red').save(photo, format='JPEG')
+    photo.seek(0)
+    r = c.post('/api/upload_user_avatar', data={'file': (photo, filename)})
+    assert r.status_code == 200, r.json
+    with Image.open(io.BytesIO(c.get(r.json['url']).data)) as saved:
+        assert saved.format == 'PNG' and saved.size == (9, 7)
 print('PASS auth, pages, character, MOCK, history, upload')
 '''.replace('ROOT_MARKER', f'isolated_root_{i}').replace('test@saki.invalid', f'root_{i}@saki.invalid'), SAKI_TEST_EMAIL=f'root_{i}@saki.invalid')
                 self.ok(result)

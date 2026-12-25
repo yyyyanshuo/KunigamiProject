@@ -1,4 +1,14 @@
 {
+  "未收到头像图片，请重新选择后上传。": {
+    "zh-CN": "未收到头像图片，请重新选择后上传。",
+    "en": "No avatar received. Select the image again and retry.",
+    "ja": "画像を受信できませんでした。もう一度画像を選んでください。"
+  },
+  "无法读取头像，请换用 PNG 或 JPEG 图片。": {
+    "zh-CN": "无法读取头像，请换用 PNG 或 JPEG 图片。",
+    "en": "Cannot read this avatar. Try a PNG or JPEG image.",
+    "ja": "画像を読み込めません。PNG または JPEG 画像をお試しください。"
+  },
   "复制当前": {
     "zh-CN": "复制当前",
     "en": "Copy current",

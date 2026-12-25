@@ -37,6 +37,7 @@ import io
 from urllib.parse import quote as url_quote, urlparse
 from werkzeug.security import generate_password_hash, check_password_hash
 import pykakasi
+import tempfile
 from PIL import Image, ImageOps
 from agent_utils import process_agent_actions # <--- 新增动作标签处理导入
 
@@ -3082,71 +3083,36 @@ def upload_user_avatar():
     user_id = get_current_user_id()
     if not user_id:
         return jsonify({"error": "Not logged in"}), 401
-    if 'file' not in request.files:
-        return jsonify({"error": "No file part"}), 400
-    file = request.files['file']
-    if file.filename == '':
-        return jsonify({"error": "No selected file"}), 400
+    file = request.files.get("file")
+    if file is None:
+        return jsonify(error="未收到头像图片，请重新选择后上传。"), 400
 
-    if file:
-        try:
-            # 保存到当前用户目录：users/<user_id>/avatar.png
-            user_dir = os.path.join(USERS_ROOT, str(user_id))
-            os.makedirs(user_dir, exist_ok=True)
+    # Some mobile pickers send filename="" even for a non-empty image.
+    try:
+        with Image.open(file.stream) as source:
+            mode = "RGBA" if source.mode in ("RGBA", "LA", "P") else "RGB"
+            avatar = ImageOps.exif_transpose(source).convert(mode)
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return jsonify(error="无法读取头像，请换用 PNG 或 JPEG 图片。"), 400
 
-            # 删除旧的头像文件（所有格式）
-            for old_avatar in ("avatar.png", "avatar.jpg", "avatar.jpeg", "avatar.webp", "avatar.gif"):
-                old_path = os.path.join(user_dir, old_avatar)
-                if os.path.exists(old_path):
-                    try:
-                        os.remove(old_path)
-                    except Exception as e:
-                        print(f"[UserAvatar] 删除旧头像失败: {e}")
-
-            # 读取上传的图片，转换为PNG格式并保存
-            save_path = os.path.join(user_dir, "avatar.png")
-
-            # 使用PIL打开图片，统一转换为PNG（确保格式一致）
-            try:
-                img = Image.open(file.stream)
-                # 如果是RGBA模式（带透明度），保留透明度；否则转换为RGB
-                if img.mode in ('RGBA', 'LA', 'P'):
-                    img_converted = img.convert('RGBA')
-                else:
-                    img_converted = img.convert('RGB')
-                # 保存为PNG
-                img_converted.save(save_path, 'PNG')
-            except Exception as e:
-                print(f"[UserAvatar] PIL转换失败，直接保存: {e}")
-                # 如果PIL转换失败，直接保存原始文件
-                file.seek(0)
-                file.save(save_path)
-
-            # 上传到 COS
-            timestamp = int(time.time())
-            cos_path = f"users/{user_id}/avatar.png"
+    cos_path = f"users/{user_id}/avatar.png"
+    try:
+        with tempfile.TemporaryDirectory(prefix="saki-avatar-") as directory:
+            save_path = os.path.join(directory, "avatar.png")
+            avatar.save(save_path, "PNG")
             cos_url = upload_to_cos(save_path, cos_path)
+    except Exception:
+        app.logger.exception("Avatar upload failed")
+        cos_url = None
+    if not cos_url:
+        return jsonify(error="Failed to upload to COS"), 500
 
-            # 删除本地临时文件
-            if os.path.exists(save_path):
-                os.remove(save_path)
-
-            if not cos_url:
-                return jsonify({"error": "Failed to upload to COS"}), 500
-
-            new_url = f"{cos_url}?t={timestamp}"
-
-            # 顺便把头像 URL 写回当前用户的 user_settings.json，供其它地方复用
-            try:
-                _save_user_settings({"avatar_url": new_url})
-            except:
-                pass
-
-            return jsonify({"status": "success", "url": new_url})
-
-        except Exception as e:
-            print(f"User Avatar Upload Error: {e}")
-            return jsonify({"error": str(e)}), 500
+    new_url = f"{cos_url}?t={time.time_ns()}"
+    try:
+        _save_user_settings({"avatar_url": new_url})
+    except Exception:
+        app.logger.warning("Could not cache uploaded avatar URL")
+    return jsonify(status="success", url=new_url)
 
 
 @app.route("/user_avatar")

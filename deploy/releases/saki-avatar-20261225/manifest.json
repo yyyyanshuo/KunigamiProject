@@ -1,0 +1,42 @@
+{
+  "app.py": {
+    "before": "cc8354209a914bd822f91d307a1d34fc3097700cf1c3c7ca21dad8d35e225080",
+    "after": "91da7f9da4eca5161614509d45a1f3ee64e1d62f902fbd5f772d7ca5f5b7f5ed"
+  },
+  "templates/profile.html": {
+    "before": "c543f58fa7a713d0c4e12edf80687c0063e4243066ee180fccd5f73da686a3f9",
+    "after": "b6d76aa1493af1c2d48ef15c34aacb65d12b21db353fbcfdc59d32f10572840f"
+  },
+  "templates/memory.html": {
+    "before": "7fccbc457706be3e5e2c1a4d83179bd5896c7a0ee52de69bd35561483bb996b9",
+    "after": "3fae8a7decb5729c1c117d4334a67c940c8000ade48cab32bdb387ab9ba53fea"
+  },
+  "static/locales/ui.json": {
+    "before": "d20d3c32e24476cdc096d37706ed168168f37b6db7cd4094ca2ff947c08c52f3",
+    "after": "349fac32a2f2d1eec30d699d2cc05ffed1d1dde6e382a72b0bd64387a89cd510"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "f7439afd30d29843a12c6b207f9e5dc5c49937effc9cf65987e82fd993dbd573",
+    "after": "d4af7d3f35411a8cb8c9184324af03872c83a0d3487caacf7fbbc4fb341d4093"
+  },
+  "templates/guide/en.html": {
+    "before": "15ee90390f29795e4848e4ee0d9056a0724e14cca39bf6c21d3726fae7e034d0",
+    "after": "7021e08233e84605aa1dc5e3b3a1c9b9af44b7e471dee58fc2d39d9f47cabf8a"
+  },
+  "templates/guide/ja.html": {
+    "before": "2c2a3218d8e4b3281da594e8d35a524324930cd7779f355c2c0430ead767324e",
+    "after": "0e63347b5171303be147af040400e1e5806a5a4bd797dc47711d725bea92204f"
+  },
+  "CHANGELOG.md": {
+    "before": "5cf5cf9d7e23cd2ac9b0225c357d18601b14c1a41e069d8f00d2dedecc2e5df5",
+    "after": "9374b348956156adc66db0f5a96963f6d342c4a30232456eaea6d96e1fa8c2bb"
+  },
+  "docs/changes/CHG-20261225-002-user-avatar.md": {
+    "before": null,
+    "after": "2bca4107e2113b82694f896deaa2d69f1d45b00a86c42d40350a813fb414b355"
+  },
+  "docs/changes/CHG-20261225-003-avatar-save.md": {
+    "before": null,
+    "after": "206806853f7ad8caab4550bb8a9b9e3b2d0edeba566f31c5e6aac451a18f7efc"
+  }
+}

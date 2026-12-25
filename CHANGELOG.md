@@ -1,5 +1,10 @@
 # 更新日志 (Changelog)
 
+## 2026-12-25 - saki-avatar-20261225
+
+- [角色和用户头像上传期间暂停保存资料，成功后自动更新头像](docs/changes/CHG-20261225-003-avatar-save.md)
+- [个人主页支持上传没有文件名的头像图片，失败时保留原头像并提示重试方式](docs/changes/CHG-20261225-002-user-avatar.md)
+
 - 2026-12-23 · [按当前作息区间校正深睡眠，手动状态与作息一致后解锁，按睡眠周期去重日记](docs/changes/CHG-20261223-001-sleep-interval.md)
 
 - 2026-12-20 · [修复角色广场滑到底部时角色卡片被底栏和悬浮按钮遮挡的问题](docs/changes/CHG-20261220-001-square-bottom-scroll.md)

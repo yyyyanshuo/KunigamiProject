@@ -1697,6 +1697,9 @@
         const isPinned = document.getElementById('meta-pinned').checked;
 
         const btn = document.querySelector('#module-meta .btn-save');
+        if (btn.disabled) return;
+        const avatarInput = document.getElementById('avatar-upload-input');
+        avatarInput.disabled = true;
         const originalText = btn.textContent;
 
         btn.textContent = SakiI18n.t('保存中...');
@@ -1738,46 +1741,41 @@
         } finally {
             btn.textContent = originalText;
             btn.disabled = false;
+            avatarInput.disabled = false;
         }
     }
 
-    // --- 【保持】上传头像逻辑 (微调) ---
-    async function uploadAvatar(inputElement) {
-        const file = inputElement.files[0];
-        if (!file) return;
+    // 头像单独提交，收到结果前不允许保存资料或重复选图。
+    async function uploadAvatar(input) {
+        const file = input.files[0];
+        const save = document.querySelector('#module-meta .btn-save');
+        if (!file || input.disabled || save.disabled) return;
 
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            document.getElementById('edit-avatar-preview').src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-
-        const formData = new FormData();
-        formData.append('file', file);
-
+        const img = document.getElementById('edit-avatar-preview');
+        const label = save.textContent;
+        input.disabled = true;
+        save.disabled = true;
+        save.textContent = SakiI18n.t('上传中...');
+        img.style.opacity = '0.5';
         try {
-            const imgEl = document.getElementById('edit-avatar-preview');
-            imgEl.style.opacity = '0.5';
-
-            const res = await fetch(`/api/${charId}/upload_avatar`, {
-                method: 'POST',
-                body: formData
-            });
+            const body = new FormData();
+            body.append('file', file, 'avatar');
+            const res = await fetch(`/api/${charId}/upload_avatar`, {method: 'POST', body});
             const result = await res.json();
-
-            if (result.status === 'success') {
-                // 上传成功后，立刻更新【查看模式】的头像，这样点保存退出后看到的是新的
-                document.getElementById('view-avatar').src = result.url;
-                imgEl.src = result.url;
-                imgEl.style.opacity = '1';
-                // alert('头像已上传'); // 可以去掉弹窗，体验更流畅
-            } else {
-                alert(SakiI18n.t('上传失败: ') + result.error);
-                imgEl.style.opacity = '1';
+            if (!res.ok || result.status !== 'success' || !result.url) {
+                alert(SakiI18n.t('上传失败: ') + (result.error || SakiI18n.t('网络错误')));
+                return;
             }
+            img.src = result.url;
+            document.getElementById('view-avatar').src = result.url;
         } catch (e) {
             alert(SakiI18n.t('网络错误'));
-            document.getElementById('edit-avatar-preview').style.opacity = '1';
+        } finally {
+            img.style.opacity = '1';
+            input.value = '';
+            input.disabled = false;
+            save.textContent = label;
+            save.disabled = false;
         }
     }
 
