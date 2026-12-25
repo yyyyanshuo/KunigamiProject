@@ -1,5 +1,9 @@
 # 更新日志 (Changelog)
 
+## 2026-12-25 - saki-avatar-binary-20261225
+
+- [个人头像改为直接上传图片内容，兼容旧版表单](docs/changes/CHG-20261225-007-avatar-binary.md)
+
 - 2026-12-25 · [同步线上凯撒 Live2D 悬浮入口和请求处理](docs/changes/CHG-20261225-004-kaiser-sync.md)
 
 - 2026-12-25 · [手机管理员输入邮箱发起后台迁移，遇到冲突可备份后替换或取消](docs/changes/CHG-20261225-001-mobile-migration.md)

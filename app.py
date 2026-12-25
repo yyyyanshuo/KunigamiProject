@@ -3083,13 +3083,20 @@ def upload_user_avatar():
     user_id = get_current_user_id()
     if not user_id:
         return jsonify({"error": "Not logged in"}), 401
-    file = request.files.get("file")
-    if file is None:
-        return jsonify(error="未收到头像图片，请重新选择后上传。"), 400
+    if request.mimetype == "application/octet-stream":
+        raw = request.get_data(cache=False)
+        if not raw:
+            return jsonify(error="未收到头像图片，请重新选择后上传。"), 400
+        stream = io.BytesIO(raw)
+    else:
+        # Cached pages still submit multipart, sometimes with an empty filename.
+        file = request.files.get("file")
+        if file is None:
+            return jsonify(error="未收到头像图片，请重新选择后上传。"), 400
+        stream = file.stream
 
-    # Some mobile pickers send filename="" even for a non-empty image.
     try:
-        with Image.open(file.stream) as source:
+        with Image.open(stream) as source:
             mode = "RGBA" if source.mode in ("RGBA", "LA", "P") else "RGB"
             avatar = ImageOps.exif_transpose(source).convert(mode)
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):

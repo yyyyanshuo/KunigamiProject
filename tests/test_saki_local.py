@@ -70,6 +70,11 @@ assert c.get(r.json['url']).status_code == 200
 assert app.test_client().get(r.json['url']).status_code == 302
 url = r.json['url']
 original = c.get(url).data
+binary = 'application/octet-stream'
+assert c.post('/api/upload_user_avatar', data=original, content_type=binary).status_code == 200
+for body in (b'', b'invalid'):
+    assert c.post('/api/upload_user_avatar', data=body, content_type=binary).status_code == 400
+    assert c.get('/user_avatar', follow_redirects=True).data == original
 for data in ({}, {'file': (io.BytesIO(b''), '')}, {'file': (io.BytesIO(b'invalid'), 'a.jpg')}):
     failed = c.post('/api/upload_user_avatar', data=data)
     assert failed.status_code == 400 and failed.json['error'], failed.json

@@ -23,7 +23,7 @@ for (const [page, uploadName, saveName, imageId, inputId] of [
     const input = document.getElementById(inputId);
     input.files = [new Blob(['image'])];
     const pending = [];
-    const request = () => new Promise((resolve, reject) => pending.push({resolve, reject}));
+    const request = (url, opts) => new Promise((resolve, reject) => pending.push({resolve, reject, opts}));
     const [upload, submit] = Function('document', 'fetch', 'fetchWithAuthGuard', 'SakiI18n', 'alert', 'charId',
       handler(uploadName) + '\n' + handler(saveName) + '\nreturn [' + uploadName + ',' + saveName + ']'
     )(document, request, request, {t: s => s}, () => {}, 'demo');
@@ -35,8 +35,13 @@ for (const [page, uploadName, saveName, imageId, inputId] of [
       assert.equal(save.textContent, '上传中...');
       await upload(input);
       await submit('user');
+      await new Promise(resolve => setImmediate(resolve));
       assert.equal(pending.length, 1);
       const req = pending.shift();
+      if (page === 'profile') {
+        assert.equal(req.opts.headers['Content-Type'], 'application/octet-stream');
+        assert.equal(Buffer.from(req.opts.body).toString(), 'image');
+      }
       if (outcome === 'network') req.reject(new Error('offline'));
       else req.resolve({ok: outcome === 'success', json: async () => ({status: outcome, url: 'new'})});
       await done;
@@ -47,6 +52,13 @@ for (const [page, uploadName, saveName, imageId, inputId] of [
       assert.equal(nodes[imageId].src, expected);
       if (page === 'memory') assert.equal(document.getElementById('view-avatar').src, expected);
       else assert.equal(nodes['avatar-upload-status'].textContent, '');
+    }
+    if (page === 'profile') {
+      input.files = [new Blob([])];
+      await upload(input);
+      assert.equal(pending.length, 0);
+      assert.equal(save.disabled, false);
+      input.files = [new Blob(['image'])];
     }
     const saving = submit('user');
     assert.equal(input.disabled, true);

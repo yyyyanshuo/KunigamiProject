@@ -1,0 +1,34 @@
+{
+  "app.py": {
+    "before": "76089de857e2e0ddae58c4e5823baa9f8c66e8ce4a564030dc73de3696def77a",
+    "after": "af8bd602e09c0c705dd572ed006a3281650beec5519603fe75a8cf60beab7375"
+  },
+  "CHANGELOG.md": {
+    "before": "10cde8be4cc4adfaa5657dfb7f5d0c605035e1ccaeaae72c0e3412f02a43afa6",
+    "after": "83dd9934049a4abc8b755a3d9969638c291bec30c18b3e770ca4ef88dffb5239"
+  },
+  "static/sw.js": {
+    "before": "3bc9f649befe4d44218e7fd410a6bc771144dddda29382a4960bce034cf4067d",
+    "after": "410788990d9dda6a2331bd1dc6ac5efbe9aa55782faedc3e351f25e1ec1351ab"
+  },
+  "templates/profile.html": {
+    "before": "b6d76aa1493af1c2d48ef15c34aacb65d12b21db353fbcfdc59d32f10572840f",
+    "after": "d9a123f0da2b7fd1b9975827626285483a856ad41e8f7453f75b35ec632d2d70"
+  },
+  "templates/guide/en.html": {
+    "before": "454236d26536cbe57a299295a8fa8c76f75b8c9bfba9569b50153469905c6847",
+    "after": "792f69c61e42d8fc52de668d1d704b9fca4a65358ecab40a4f4bfe2a2a7e0025"
+  },
+  "templates/guide/ja.html": {
+    "before": "472b92c65ca5b6ac95962bb422446545d18d722fb6bbd330000354fd08c81a3c",
+    "after": "7292197d9be5bd0a45ba6d209643d768de04c303273696916df4f8bf000e6c6b"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "d2da8d4be6ebfd37cf6864b04c4a3ab1ffe4fb77060dbd3e4bc95a0f8d1d2ea2",
+    "after": "3751e9c624c299b67c371a39b931cb6c4293ccd7a871c258fb07fde82d80b5e6"
+  },
+  "docs/changes/CHG-20261225-007-avatar-binary.md": {
+    "before": null,
+    "after": "02e713ddd3024cd7a8c002d47e025b3b282b0ce397a6a38b17c845e685ec03e0"
+  }
+}

@@ -1478,9 +1478,15 @@
     document.getElementById('avatar-upload-status').textContent = save.textContent;
     img.style.opacity = '0.5';
     try {
-      const body = new FormData();
-      body.append('file', file, 'avatar');
-      const res = await fetchWithAuthGuard('/api/upload_user_avatar', {method: 'POST', body});
+      // Read the selected photo before sending it, independent of multipart and the picker.
+      const body = await file.arrayBuffer().catch(() => null);
+      if (!body || !body.byteLength || body.byteLength !== file.size) {
+        alert(SakiI18n.t('无法读取头像，请换用 PNG 或 JPEG 图片。'));
+        return;
+      }
+      const res = await fetchWithAuthGuard('/api/upload_user_avatar', {
+        method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body
+      });
       const result = await res.json();
       if (!res.ok || result.status !== 'success' || !result.url) {
         alert(SakiI18n.t('上传失败: ') + (result.error || SakiI18n.t('网络错误')));
