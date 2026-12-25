@@ -25,7 +25,7 @@ for (const [page, uploadName, saveName, imageId, inputId] of [
     const pending = [];
     const request = (url, opts) => new Promise((resolve, reject) => pending.push({resolve, reject, opts}));
     const [upload, submit] = Function('document', 'fetch', 'fetchWithAuthGuard', 'SakiI18n', 'alert', 'charId',
-      handler(uploadName) + '\n' + handler(saveName) + '\nreturn [' + uploadName + ',' + saveName + ']'
+      fs.readFileSync(path.join(__dirname, '../static/avatar-upload.js'), 'utf8') + '\n' + handler(uploadName) + '\n' + handler(saveName) + '\nreturn [' + uploadName + ',' + saveName + ']'
     )(document, request, request, {t: s => s}, () => {}, 'demo');
 
     for (const outcome of ['network', 'failure', 'success']) {
@@ -38,12 +38,10 @@ for (const [page, uploadName, saveName, imageId, inputId] of [
       await new Promise(resolve => setImmediate(resolve));
       assert.equal(pending.length, 1);
       const req = pending.shift();
-      if (page === 'profile') {
-        assert.equal(req.opts.headers['Content-Type'], 'application/octet-stream');
-        assert.equal(Buffer.from(req.opts.body).toString(), 'image');
-      }
+      assert(req.opts.body instanceof FormData);
+      assert.equal(await req.opts.body.get('file').text(), 'image');
       if (outcome === 'network') req.reject(new Error('offline'));
-      else req.resolve({ok: outcome === 'success', json: async () => ({status: outcome, url: 'new'})});
+      else req.resolve({status: outcome === 'success' ? 200 : 400, ok: outcome === 'success', json: async () => ({status: outcome, url: 'new'})});
       await done;
       assert.equal(save.disabled, false);
       assert.equal(input.disabled, false);
@@ -53,12 +51,23 @@ for (const [page, uploadName, saveName, imageId, inputId] of [
       if (page === 'memory') assert.equal(document.getElementById('view-avatar').src, expected);
       else assert.equal(nodes['avatar-upload-status'].textContent, '');
     }
-    if (page === 'profile') {
-      input.files = [new Blob([])];
+    for (const retryOK of [false, true]) {
+      const done = upload(input);
+      const missing = {status: 400, ok: false, json: async () => ({code: 'avatar_missing'})};
+      pending.shift().resolve(missing);
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(save.disabled, true);
+      await submit('user');
       await upload(input);
+      assert.equal(pending.length, 1);
+      const retry = pending.shift();
+      assert.equal(retry.opts.headers['Content-Type'], 'application/octet-stream');
+      assert.equal(Buffer.from(retry.opts.body).toString(), 'image');
+      retry.resolve(retryOK ? {ok: true, json: async () => ({status: 'success', url: 'retry'})} : missing);
+      await done;
       assert.equal(pending.length, 0);
+      assert.equal(nodes[imageId].src, retryOK ? 'retry' : 'new');
       assert.equal(save.disabled, false);
-      input.files = [new Blob(['image'])];
     }
     const saving = submit('user');
     assert.equal(input.disabled, true);

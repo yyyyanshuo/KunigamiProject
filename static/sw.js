@@ -26,7 +26,8 @@ self.addEventListener('fetch', (e) => {
     const url = new URL(e.request.url);
     // Let the browser send profile photo bytes directly, without a second fetch.
     if (e.request.method === 'POST' && url.origin === self.location.origin &&
-        url.pathname === '/api/upload_user_avatar') return;
+        (url.pathname === '/api/upload_user_avatar' ||
+         /^\/api\/[^/]+\/upload_avatar$/.test(url.pathname))) return;
     if (e.request.method === 'POST' && url.origin === self.location.origin &&
         /^\/api\/calls\/[^/]+\/transcribe$/.test(url.pathname)) return;
     if (url.origin === self.location.origin &&

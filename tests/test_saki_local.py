@@ -79,6 +79,14 @@ for data in ({}, {'file': (io.BytesIO(b''), '')}, {'file': (io.BytesIO(b'invalid
     failed = c.post('/api/upload_user_avatar', data=data)
     assert failed.status_code == 400 and failed.json['error'], failed.json
     assert c.get(url).data == original
+for endpoint in ('/api/upload_user_avatar', '/api/saki_demo/upload_avatar'):
+    missing = c.post(endpoint, data={})
+    assert missing.status_code == 400 and missing.json['code'] == 'avatar_missing'
+    invalid = c.post(endpoint, data={'file': (io.BytesIO(b'bad'), 'avatar')})
+    assert invalid.status_code == 400 and invalid.json['code'] == 'avatar_invalid'
+    for response in (c.post(endpoint, data={'file': (io.BytesIO(original), 'avatar')}),
+                     c.post(endpoint, data=original, content_type=binary)):
+        assert response.status_code == 200 and c.get(response.json['url']).data == original
 for filename in ('', 'avatar'):
     photo = io.BytesIO()
     Image.new('RGB', (9, 7), 'red').save(photo, format='JPEG')

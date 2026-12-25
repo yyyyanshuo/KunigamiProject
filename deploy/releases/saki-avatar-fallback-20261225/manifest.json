@@ -1,0 +1,50 @@
+{
+  "app.py": {
+    "before": "4a8cbd309c0c0b4ce14265ce076101ab486d063e13a065667fde3f9037f3d23e",
+    "after": "f18f9c7465d64c7e84617ce3dafc6576e6c1a0e7dbe8cb26e32b644c1386e8f2"
+  },
+  "blueprints/chat.py": {
+    "before": "72f9642b1b7f6f0bbcac5c5b69348a00fbce301cdf28dfbb4a5bc19680b348a5",
+    "after": "9e909cbc6c9d1cd0ae8d0497b3b820fa5d2aa6dcb37d7ad1171f1814cceb7271"
+  },
+  "templates/profile.html": {
+    "before": "9248bf6b80c5ee126533f3d2a02ae2f3f90f9a85f2a4d85e69d6ad47c367269d",
+    "after": "19330da464a6a8df567bbf04143fe281abcce8e73ac13d9dbbef6a6a75bed574"
+  },
+  "templates/memory.html": {
+    "before": "ef7fa38c0fd579dc37781fc039cb05729010e12d8cab561f1f864ff620a930b2",
+    "after": "5cbf427d9790324d26c7da1f6fbf7393b89ca26d702f24eb74544c66d6d0c6d0"
+  },
+  "static/sw.js": {
+    "before": "410788990d9dda6a2331bd1dc6ac5efbe9aa55782faedc3e351f25e1ec1351ab",
+    "after": "404cf0fea0a8f33c72c399b791f5ea19e231796b33913a6c6e25b540a882473e"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "5d4629fa5f330d1f594a1e2cdcd78153661b66ecffca2ca310c668b14558d750",
+    "after": "707e11efa9887798e12bb2d163572543f50a779055e4854fa5fc3943d5bfdeec"
+  },
+  "templates/guide/en.html": {
+    "before": "83d1a9029655696505a2b325ef69de42d6e4d14b57b5d1ea246028533cb43378",
+    "after": "1613640c123a434c1d89fc0c4d4828fa4984765e295f10e12a30ab801e46153a"
+  },
+  "templates/guide/ja.html": {
+    "before": "90917c4db74d692bbfcb17de69f8199a217e049465e5970501515014b204107a",
+    "after": "4805675fb148dd8dc6d80869b54800f6564d5a2897b6480d621942b712941dd0"
+  },
+  "CHANGELOG.md": {
+    "before": "f58162db2f8cb547f690adb183b94ea79c06fc075de195a3c3bdc754f1092382",
+    "after": "b077959d204e35af718db18b50448dc91e97954876314059f491006479e93307"
+  },
+  "core/avatar_upload.py": {
+    "before": null,
+    "after": "83d94b41abbe09ca78b25539c23a53eeccc09669ce3e65fdbe3653862701bf6d"
+  },
+  "static/avatar-upload.js": {
+    "before": null,
+    "after": "7912385c515e778626c17f50dd132385ab18b8d6cb918b3c734bad4a2f24ee9a"
+  },
+  "docs/changes/CHG-20261225-008-avatar-fallback.md": {
+    "before": null,
+    "after": "855988233eb8891584905fe83b922b4a142a1a30eeca5d93bc812f8e1ce7e350"
+  }
+}

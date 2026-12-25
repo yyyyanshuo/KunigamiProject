@@ -1,5 +1,9 @@
 # 更新日志 (Changelog)
 
+## 2026-12-25 - saki-avatar-fallback-20261225
+
+- [用户和角色头像优先表单上传，仅在未收到图片时自动直传一次](docs/changes/CHG-20261225-008-avatar-fallback.md)
+
 ## 2026-12-25 - saki-avatar-binary-20261225
 
 - [个人头像改为直接上传图片内容，兼容旧版表单](docs/changes/CHG-20261225-007-avatar-binary.md)

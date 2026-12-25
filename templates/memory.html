@@ -14,6 +14,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>记忆核心 | Memory Core</title>
     <script src="/static/auth-guard.js"></script>
+    <script src="/static/avatar-upload.js"></script>
     <script>
         // Start the archive while the browser parses the rest of the page.
         const archiveRequest = fetchWithAuthGuard(
@@ -1758,10 +1759,7 @@
         save.textContent = SakiI18n.t('上传中...');
         img.style.opacity = '0.5';
         try {
-            const body = new FormData();
-            body.append('file', file, 'avatar');
-            const res = await fetch(`/api/${charId}/upload_avatar`, {method: 'POST', body});
-            const result = await res.json();
+            const {res, result} = await sendAvatar(`/api/${charId}/upload_avatar`, file);
             if (!res.ok || result.status !== 'success' || !result.url) {
                 alert(SakiI18n.t('上传失败: ') + (result.error || SakiI18n.t('网络错误')));
                 return;

@@ -2728,79 +2728,40 @@ def _update_char_meta_locked(char_id, CONFIG_FILE):
 
 @chat_bp.route("/api/<char_id>/upload_avatar", methods=["POST"])
 def upload_char_avatar(char_id):
-    if 'file' not in request.files:
-        return jsonify({"error": "No file part"}), 400
-    file = request.files['file']
-    if file.filename == '':
-        return jsonify({"error": "No selected file"}), 400
+    from core.avatar_upload import read_avatar
+    avatar, error = read_avatar()
+    if error is not None:
+        return error
 
-    if file:
-        try:
-            # 1. 使用 get_paths 获取 per-user 角色目录
-            db_path, _ = get_paths(char_id)
-            char_dir = os.path.dirname(db_path)
-            if not os.path.exists(char_dir):
-                os.makedirs(char_dir, exist_ok=True)
-
-            # 删除旧的头像文件（所有格式）
-            for old_avatar in ("avatar.png", "avatar.jpg", "avatar.jpeg", "avatar.webp", "avatar.gif"):
-                old_path = os.path.join(char_dir, old_avatar)
-                if os.path.exists(old_path):
-                    try:
-                        os.remove(old_path)
-                    except Exception as e:
-                        print(f"[CharAvatar] 删除旧头像失败: {e}")
-
-            # 统一保存为 avatar.png
-            file_path = os.path.join(char_dir, "avatar.png")
-
-            # 使用PIL打开图片，转换为PNG格式并保存
-            try:
-                img = Image.open(file.stream)
-                # 如果是RGBA模式（带透明度），保留透明度；否则转换为RGB
-                if img.mode in ('RGBA', 'LA', 'P'):
-                    img_converted = img.convert('RGBA')
-                else:
-                    img_converted = img.convert('RGB')
-                # 保存为PNG
-                img_converted.save(file_path, 'PNG')
-            except Exception as e:
-                print(f"[CharAvatar] PIL转换失败，直接保存: {e}")
-                # 如果PIL转换失败，直接保存原始文件
-                file.seek(0)
-                file.save(file_path)
-
-            # 上传到 COS
-            user_id = get_current_user_id()
-            timestamp = int(time.time())
-            cos_path = f"users/{user_id}/characters/{char_id}/avatar.png"
+    try:
+        user_id = get_current_user_id()
+        cos_path = f"users/{user_id}/characters/{char_id}/avatar.png"
+        with tempfile.TemporaryDirectory(prefix="saki-char-avatar-") as directory:
+            file_path = os.path.join(directory, "avatar.png")
+            avatar.save(file_path, "PNG")
             cos_url = upload_to_cos(file_path, cos_path)
 
-            # 删除本地临时文件
-            if os.path.exists(file_path):
-                os.remove(file_path)
+        if not cos_url:
+            return jsonify({"error": "Failed to upload to COS"}), 500
 
-            if not cos_url:
-                return jsonify({"error": "Failed to upload to COS"}), 500
+        new_url = f"{cos_url}?t={time.time_ns()}"
 
-            new_url = f"{cos_url}?t={timestamp}"
+        # COS upload finishes before the catalog is locked.
+        cfg_file = _get_characters_config_file()
+        with character_state_lock(cfg_file):
+            all_config = load_json_object(cfg_file, missing_ok=False)
+            if char_id not in all_config:
+                return jsonify(error="Character not found"), 404
+            all_config[char_id]["avatar"] = new_url
+            atomic_write_json(cfg_file, all_config)
 
-            # COS upload finishes before the catalog is locked.
-            cfg_file = _get_characters_config_file()
-            with character_state_lock(cfg_file):
-                all_config = load_json_object(cfg_file, missing_ok=False)
-                if char_id not in all_config:
-                    return jsonify(error="Character not found"), 404
-                all_config[char_id]["avatar"] = new_url
-                atomic_write_json(cfg_file, all_config)
+        return jsonify({"status": "success", "url": new_url})
 
-            return jsonify({"status": "success", "url": new_url})
-
-        except StorageWriteError:
-            raise
-        except Exception as e:
-            print(f"Upload Error: {e}")
-            return jsonify({"error": str(e)}), 500
+    except StorageWriteError:
+        raise
+    except Exception as e:
+        print(f"Upload Error: {e}")
+        return jsonify({"error": str(e)}), 500
 
 
 @chat_bp.route("/api/<target_char_id>/copy_schedule", methods=["POST"])

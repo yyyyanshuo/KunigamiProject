@@ -3083,24 +3083,10 @@ def upload_user_avatar():
     user_id = get_current_user_id()
     if not user_id:
         return jsonify({"error": "Not logged in"}), 401
-    if request.mimetype == "application/octet-stream":
-        raw = request.get_data(cache=False)
-        if not raw:
-            return jsonify(error="未收到头像图片，请重新选择后上传。"), 400
-        stream = io.BytesIO(raw)
-    else:
-        # Cached pages still submit multipart, sometimes with an empty filename.
-        file = request.files.get("file")
-        if file is None:
-            return jsonify(error="未收到头像图片，请重新选择后上传。"), 400
-        stream = file.stream
-
-    try:
-        with Image.open(stream) as source:
-            mode = "RGBA" if source.mode in ("RGBA", "LA", "P") else "RGB"
-            avatar = ImageOps.exif_transpose(source).convert(mode)
-    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
-        return jsonify(error="无法读取头像，请换用 PNG 或 JPEG 图片。"), 400
+    from core.avatar_upload import read_avatar
+    avatar, error = read_avatar()
+    if error is not None:
+        return error
 
     cos_path = f"users/{user_id}/avatar.png"
     try:
