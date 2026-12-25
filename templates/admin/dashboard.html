@@ -91,6 +91,104 @@
         </div>
     </section>
 
+    <section class="table-card" aria-labelledby="migration-title">
+        <h2 class="chart-title" id="migration-title">旧站账号迁移</h2>
+        <p class="support-hint">仅迁移个人资料和私有媒体，保留新站密码。论坛、广场和公共内容不迁移。请先核实两站账号属于同一人。目标为空时会自动切换，全站将短暂停服。</p>
+        <form id="migration-form">
+            <label class="account-field">两站使用的邮箱
+                <input id="migration-email" class="support-input" type="email" maxlength="254" required autocomplete="off">
+            </label>
+            <div class="support-row" style="margin:14px 0">
+                <button class="support-btn account-btn" id="migration-submit">检查并迁移</button>
+                <button class="back-btn" type="button" id="migration-refresh">刷新进度</button>
+            </div>
+        </form>
+        <p id="migration-status" role="status" class="account-status"></p>
+        <div id="migration-list" style="overflow-wrap:anywhere;font-size:14px;line-height:1.6"></div>
+    </section>
+    <script>
+    (() => {
+        const byId = id => document.getElementById('migration-' + id);
+        const labels = {queued:'排队中', checking:'检查中', staging:'备份中', installing:'切换中',
+            verifying:'验收中', done:'已完成', identity:'核实归属', conflict:'等待选择',
+            blocked:'需要处理', review:'暂停复核', cancelled:'已取消'};
+        let busy = false, timer;
+        function render(job) {
+            const item = document.createElement('article');
+            item.style.cssText = 'border-top:1px solid #e6e9ef;padding:14px 0';
+            const heading = document.createElement('strong');
+            heading.textContent = labels[job.state] + ' · ' + job.email;
+            const info = document.createElement('div');
+            info.style.color = '#596478';
+            info.textContent = '#' + job.id + ' · ' + new Date(job.updated*1000).toLocaleString() +
+                (job.old_id ? ' · 旧站 ' + job.old_id + ' → 新站 ' + job.new_id : '');
+            const message = document.createElement('p');
+            message.textContent = job.message + (job.batch ? ' 批次 ' + job.batch : '');
+            const actions = document.createElement('div');
+            actions.className = 'support-row';
+            function button(label, action, danger=false) {
+                const b = document.createElement('button');
+                b.className = danger ? 'support-btn' : 'back-btn';
+                b.textContent = label;
+                b.onclick = () => {
+                    const body = {id:job.id, revision:job.revision, action};
+                    if (action === 'replace' || action === 'confirm') {
+                        const detail = danger ? '备份并替换新站全部个人资料，包括聊天、角色、密钥和设置。保留账号、密码和云文件，不合并。' : '';
+                        body.email = prompt(detail + '已核实两站为同一人？输入目标邮箱确认迁移并允许短暂停服。');
+                        if (body.email === null) return;
+                        body.email = body.email.trim().toLowerCase();
+                    } else if (action === 'retry' && !confirm('重新检查，通过后将自动迁移并短暂停服。继续？')) return;
+                    update(body);
+                };
+                actions.append(b);
+            }
+            if (job.state === 'conflict') button('备份并替换新站个人资料', 'replace', true);
+            if (job.state === 'identity') button('已核实，继续迁移', 'confirm');
+            if (['conflict','identity','blocked'].includes(job.state)) button('重新检查', 'retry');
+            if (['conflict','identity','blocked','queued'].includes(job.state)) button('保留新站，取消任务', 'cancel');
+            item.append(heading, info, message, actions);
+            return item;
+        }
+        async function update(body) {
+            if (busy) return;
+            busy = true;
+            clearTimeout(timer);
+            byId('submit').disabled = byId('refresh').disabled = true;
+            try {
+                const response = await fetch('/api/admin/migration', body ? {
+                    method:'POST', headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},
+                    body:JSON.stringify(body)
+                } : {cache:'no-store'});
+                const {jobs,error} = await response.json();
+                if (!response.ok) {
+                    byId('status').textContent = error || '请重新登录管理员账号';
+                    if (response.status === 409) timer = setTimeout(() => update(), 3500);
+                    return;
+                }
+                if (body?.action === 'start') byId('form').reset();
+                byId('list').replaceChildren(...jobs.map(render));
+                const pending = jobs.some(j => ['queued','checking','staging','installing','verifying'].includes(j.state));
+                byId('status').textContent = !jobs.length ? '暂无迁移记录' :
+                    jobs.some(j => j.state === 'review') ? '队列已暂停，需核对异常批次。' :
+                    pending ? '已保存任务，可关闭页面，稍后回来查看。' : '未结束任务及最近 20 条记录';
+                if (pending) timer = setTimeout(() => update(), 5000);
+            } catch {
+                byId('status').textContent = '暂时无法确认进度，正在重新连接。请勿重复提交。';
+                timer = setTimeout(() => update(), 8000);
+            } finally {
+                byId('submit').disabled = byId('refresh').disabled = busy = false;
+            }
+        }
+        byId('form').onsubmit = e => {
+            e.preventDefault();
+            const email = byId('email').value.trim();
+            if (confirm(email + '\n已核实两站账号归属并同意短暂停服？遇到新站已有资料时将暂停。'))
+                update({action:'start', email, ownership:true});
+        };
+        byId('refresh').onclick = () => update();
+        update();
+    })();
+    </script>
     <div id="loading" class="loading">正在努力统计数据中，请稍候...</div>
 
     <div id="dashboard-content" style="display: none;">

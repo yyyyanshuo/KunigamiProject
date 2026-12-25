@@ -175,3 +175,84 @@
   <!-- 管理员模拟登录状态 -->
   <script src="/static/ai-cruise.js"></script>
 <script defer src="/static/voice-call-incoming.js"></script>
+
+<!-- 凯撒 Live2D 悬浮入口（新标签页打开 /kaiser/） -->
+<style>
+  .kaiser-float-entry {
+    position: fixed;
+    right: 14px;
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    z-index: 998;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #101935, #1e3b7a);
+    border: 1px solid rgba(92, 225, 255, 0.52);
+    box-shadow: 0 8px 22px rgba(10, 18, 42, 0.38);
+    backdrop-filter: blur(8px);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+  }
+  .kaiser-float-entry.kaiser-hidden { display: none; }
+  .kaiser-float-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    color: #eef5ff;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .kaiser-float-badge {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #5ce1ff;
+    box-shadow: 0 0 8px #5ce1ff;
+  }
+  .kaiser-float-close {
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: #cbd5f0;
+    font-size: 13px;
+    line-height: 22px;
+    text-align: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .kaiser-float-close:hover {
+    background: rgba(255, 255, 255, 0.24);
+    color: #fff;
+  }
+</style>
+<div class="kaiser-float-entry" id="kaiser-float-entry">
+  <a href="/kaiser/" class="kaiser-float-link" title="进入凯撒 Live2D 互动空间">
+    <span class="kaiser-float-badge"></span>
+    <span>🌹 凯撒 Live2D</span>
+  </a>
+  <button type="button" class="kaiser-float-close" id="kaiser-float-close" aria-label="收起凯撒入口" title="本次会话收起">×</button>
+</div>
+<script>
+  (function(){
+    var wrap = document.getElementById('kaiser-float-entry');
+    var closeBtn = document.getElementById('kaiser-float-close');
+    if (!wrap || !closeBtn) return;
+    try {
+      if (sessionStorage.getItem('kaiser_float_hidden') === '1') {
+        wrap.classList.add('kaiser-hidden');
+      }
+      closeBtn.addEventListener('click', function(){
+        wrap.classList.add('kaiser-hidden');
+        try { sessionStorage.setItem('kaiser_float_hidden', '1'); } catch (e) {}
+      });
+    } catch (e) {}
+  })();
+</script>

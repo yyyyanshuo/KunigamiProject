@@ -1,5 +1,9 @@
 # 更新日志 (Changelog)
 
+- 2026-12-25 · [同步线上凯撒 Live2D 悬浮入口和请求处理](docs/changes/CHG-20261225-004-kaiser-sync.md)
+
+- 2026-12-25 · [手机管理员输入邮箱发起后台迁移，遇到冲突可备份后替换或取消](docs/changes/CHG-20261225-001-mobile-migration.md)
+
 ## 2026-12-25 - saki-avatar-20261225
 
 - [角色和用户头像上传期间暂停保存资料，成功后自动更新头像](docs/changes/CHG-20261225-003-avatar-save.md)

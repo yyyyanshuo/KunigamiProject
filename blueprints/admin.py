@@ -14,6 +14,8 @@ from core.session_security import establish_authenticated_session, get_auth_vers
 from core.admin_permissions import admin_required, is_admin
 from core.localization import tr
 from core.user_workspace import initialize_user_workspace
+from core.migration_gate import dashboard
+from core.runtime import DATA_ROOT
 
 admin_bp = Blueprint("admin", __name__)
 
@@ -91,6 +93,23 @@ def expire_admin_impersonation():
 @admin_required
 def admin_dashboard():
     return render_template("admin/dashboard.html")
+
+
+@admin_bp.route("/api/admin/migration", methods=["GET", "POST"])
+@admin_required
+def migration_status():
+    data = None
+    if request.method == "POST":
+        if request.headers.get("X-Requested-With") != "XMLHttpRequest":
+            return jsonify(error="Forbidden"), 403
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify(error="请求无效"), 400
+    try:
+        jobs = dashboard(Path(DATA_ROOT), data, int(session["user_id"]))
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 409
+    return jsonify(jobs=jobs), 200, {"Cache-Control": "no-store"}
 
 
 @admin_bp.route("/api/admin/users", methods=["POST"])

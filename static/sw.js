@@ -26,6 +26,8 @@ self.addEventListener('fetch', (e) => {
     const url = new URL(e.request.url);
     if (e.request.method === 'POST' && url.origin === self.location.origin &&
         /^\/api\/calls\/[^/]+\/transcribe$/.test(url.pathname)) return;
+    if (url.origin === self.location.origin &&
+        (url.pathname === '/kaiser' || url.pathname.startsWith('/kaiser/'))) return;
     // 网络请求失败时处理
     e.respondWith(
         fetch(e.request)

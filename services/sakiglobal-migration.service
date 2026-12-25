@@ -1,0 +1,20 @@
+[Unit]
+Description=Saki account migration queue
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=www-data
+WorkingDirectory=/var/www/sakiglobal
+Environment=SAKI_LOCAL_TEST=false SAKI_DATA_ROOT=/var/lib/sakiglobal
+ExecStart=/var/www/sakiglobal/venv/bin/python -I -B services/migration_worker.py
+Restart=on-failure
+RestartSec=10
+UMask=0077
+TimeoutStopSec=900
+KillMode=mixed
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,46 @@
+{
+  "blueprints/admin.py": {
+    "before": "74410ace1a811013ec7392cbc8008cb934c197eeb4f16a46e7385b764a21868f",
+    "after": "f3e042147a961d492560242072816d4d5564a16b87c8a4bebc55a0258eaeab46"
+  },
+  "templates/admin/dashboard.html": {
+    "before": "e3ba3578c363c7bd0e3da72b605b6f404c44815a55baf419e6d1a84801d5b193",
+    "after": "02b3fc4dfa120c8f360ab53d62303d5cbf8b5193779c67a080d40625737397a5"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "20f54a5a550b39c5d284dd7e9fdea331df2d1469377571c4750dfda587dc677f",
+    "after": "f7439afd30d29843a12c6b207f9e5dc5c49937effc9cf65987e82fd993dbd573"
+  },
+  "templates/guide/en.html": {
+    "before": "9f050a58636aa3000468a62252063c0b44173a03fecd995ce3bd2b4d907974fe",
+    "after": "15ee90390f29795e4848e4ee0d9056a0724e14cca39bf6c21d3726fae7e034d0"
+  },
+  "templates/guide/ja.html": {
+    "before": "25c71da6fc6b17c2660c43c796e1e3b14c4d99b78b475cecc06d7518d3c509c7",
+    "after": "2c2a3218d8e4b3281da594e8d35a524324930cd7779f355c2c0430ead767324e"
+  },
+  "CHANGELOG.md": {
+    "before": "0934d26b125a5684b849b34309e9a90afc63654c915721c425698743d7b33150",
+    "after": "5cf5cf9d7e23cd2ac9b0225c357d18601b14c1a41e069d8f00d2dedecc2e5df5"
+  },
+  "docs/changes/CHG-20261225-001-mobile-migration.md": {
+    "before": null,
+    "after": "c5ec01bd959a60e450db9382cc66a4d8144cfde65f964db6ec82ab3399ac399c"
+  },
+  "core/migration_gate.py": {
+    "before": null,
+    "after": "693b6dae6c05d7cd8af1a94517adabc2c89f530fc9a3da64619da97ade5c9774"
+  },
+  "services/migration_worker.py": {
+    "before": null,
+    "after": "f437657c80a3b4c3dba2a5d2f32a8f5af8df908450305478821a78c86c179104"
+  },
+  "services/migration_engine.py": {
+    "before": null,
+    "after": "111c44451ab395de8af095a52881981ad1ca1fcb4a674f4d2874e753b310e222"
+  },
+  "services/sakiglobal-migration.service": {
+    "before": null,
+    "after": "acede2e5636277159a56cf3807593da239fa691e3d17c3e25deb4c1f735bf08c"
+  }
+}

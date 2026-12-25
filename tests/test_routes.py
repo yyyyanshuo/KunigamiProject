@@ -13,6 +13,7 @@ BLUEPRINT_ROUTES = {
         "/admin/dashboard",
         "/api/admin/stats",
         "/api/admin/users",
+        "/api/admin/migration",
         "/api/admin/refresh_stickers",
         "/api/admin/impersonate",
         "/api/admin/impersonation/status",
@@ -283,7 +284,7 @@ class TestRouteRegistration:
 
     def test_total_route_count(self):
         count = sum(1 for _ in self.app.url_map.iter_rules())
-        assert count == 263, f"Expected 263 routes, got {count}"
+        assert count == 265, f"Expected 265 routes, got {count}"
 
 
 class TestRouteEndpoints:
