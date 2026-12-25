@@ -284,7 +284,8 @@ def call_openrouter(
 
     if not base_url or not relay_key:
         return ai_error_text("relay 未配置：在界面填写用户 Key 和自定义线路，或配置 OPENROUTER_KEY 与所选 OPENROUTER_BASE_URL / OPENROUTER_BASE_URL_OLD。", code="service_not_configured", status_code=503)
-    url = f"{base_url}/chat/completions"
+    from core.model_settings import resolve_endpoint_url
+    url = resolve_endpoint_url('openai_chat', base_url, action='chat')
 
     headers = {
         "Authorization": f"Bearer {relay_key}",
@@ -464,7 +465,8 @@ def call_gemini(
         return ai_error_text("公共功能尚未配置 SAKI_SERVICE_GEMINI_API_KEY，请在本项目 .env 填写服务专用 Gemini Key。", code="service_not_configured", status_code=503)
     if not api_key or not base_url:
         return ai_error_text("Gemini 未配置：在界面填写用户 Key，或配置 GEMINI_API_KEY；如设置 GEMINI_BASE_URL 则不能留空。", code="service_not_configured", status_code=503)
-    url = f"{base_url}/v1beta/models/{model_name}:generateContent"
+    from core.model_settings import resolve_endpoint_url
+    url = resolve_endpoint_url('gemini', base_url, action='chat', model=model_name, route=None if service_key else 'gemini')
 
     gemini_contents = []
     system_parts = []

@@ -3,10 +3,19 @@ import copy
 import ipaddress
 import json
 import os
+import re
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit, urlunsplit
 from core.runtime import DATA_ROOT
 from core.model_catalog import MODEL_CATALOG, PROVIDER_ADVICE
+
+_OFFICIAL_ROUTES = ('deepseek', 'gemini', 'openai', 'anthropic', 'xai')
+_GEMINI_VERSIONS = ('v1beta', 'v1', 'v1alpha')
+_PROTOCOL_TERMINALS = {
+    'openai_chat': '/chat/completions',
+    'openai_responses': '/responses',
+    'anthropic': '/messages',
+}
 
 TASKS = ('chat', 'translation', 'vision', 'gen_persona', 'call', 'moments', 'summary', 'image', 'forum')
 PROVIDERS = {
@@ -57,6 +66,21 @@ def config_path(user_id=None):
     return root / 'configs' / 'api_settings.json'
 
 
+def _clean_base_url_path(value):
+    """Trim whitespace, collapse duplicate slashes in path, and strip trailing slashes."""
+    text = str(value or '').strip()
+    if not text:
+        return ''
+    try:
+        parsed = urlsplit(text)
+    except ValueError:
+        return text.rstrip('/')
+    path = re.sub(r'/+', '/', parsed.path).rstrip('/')
+    if not parsed.scheme and not parsed.netloc:
+        return path
+    return urlunsplit((parsed.scheme, parsed.netloc, path, parsed.query, parsed.fragment))
+
+
 def normalize_config(raw):
     """Migrate in memory, preserving model IDs and explicit empty image values."""
     result = defaults()
@@ -81,10 +105,10 @@ def normalize_config(raw):
         if key == 'custom':
             dest['name'] = str(old.get('name') or PROVIDERS[key]['name'])[:80]
             dest['protocol'] = old.get('protocol') if old.get('protocol') in PROTOCOLS else 'openai_chat'
-            dest['base_url'] = str(old.get('base_url') or '').rstrip('/')
+            dest['base_url'] = _clean_base_url_path(old.get('base_url'))
             if old_key == 'relay':
                 provider = old.get('relay_provider', 'old')
-                dest['base_url'] = (old.get('relay_custom_url', '') if provider == 'custom' else os.getenv('OPENROUTER_BASE_URL_OLD' if provider == 'old' else 'OPENROUTER_BASE_URL', '')).rstrip('/')
+                dest['base_url'] = _clean_base_url_path(old.get('relay_custom_url', '') if provider == 'custom' else os.getenv('OPENROUTER_BASE_URL_OLD' if provider == 'old' else 'OPENROUTER_BASE_URL', ''))
         models = old.get('models', {})
         if isinstance(models, dict):
             for task in TASKS:
@@ -127,11 +151,24 @@ def load_config(user_id=None):
 
 
 def validate_base_url(value):
-    parsed = urlsplit(value)
-    if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+    if not isinstance(value, str):
         raise ValueError('请填写有效的 HTTPS API 地址')
-    host = parsed.hostname.lower()
-    if host == 'localhost' or host.endswith(('.localhost', '.local', '.internal')):
+    if '\\' in value or any(ord(c) < 32 or ord(c) == 127 for c in value):
+        raise ValueError('请填写有效的 HTTPS API 地址')
+    cleaned = value.strip()
+    if not cleaned:
+        raise ValueError('请填写有效的 HTTPS API 地址')
+    try:
+        parsed = urlsplit(cleaned)
+        port = parsed.port
+    except ValueError:
+        raise ValueError('请填写有效的 HTTPS API 地址') from None
+    if (parsed.scheme != 'https' or not parsed.hostname
+            or parsed.username is not None or parsed.password is not None
+            or '%' in parsed.netloc or parsed.query or parsed.fragment or port == 0):
+        raise ValueError('请填写有效的 HTTPS API 地址')
+    host = parsed.hostname.lower().rstrip('.')
+    if not host or host == 'localhost' or host.endswith(('.localhost', '.local', '.internal')):
         raise ValueError('请填写有效的 HTTPS API 地址')
     try:
         address = ipaddress.ip_address(host)
@@ -139,11 +176,62 @@ def validate_base_url(value):
         address = None
     if address and not address.is_global:
         raise ValueError('请填写有效的 HTTPS API 地址')
-    try:
-        parsed.port
-    except ValueError:
-        raise ValueError('请填写有效的 HTTPS API 地址') from None
-    return value.rstrip('/')
+    path = re.sub(r'/+', '/', parsed.path).rstrip('/')
+    return urlunsplit((parsed.scheme, parsed.netloc, path, '', ''))
+
+
+def resolve_endpoint_url(protocol, base_url, action='chat', *, model='', stream=False, route=None):
+    """Resolve the final upstream URL for chat, image generation, or model listing."""
+    raw = str(base_url or '').strip()
+    parsed = urlsplit(raw)
+    path = re.sub(r'/+', '/', parsed.path).rstrip('/')
+
+    def join_url(final_path, query=''):
+        base_out = urlunsplit((parsed.scheme, parsed.netloc, final_path, '', ''))
+        return f'{base_out}?{query}' if query else base_out
+
+    is_official = route in _OFFICIAL_ROUTES
+    if protocol == 'gemini':
+        segs = [s for s in path.split('/') if s]
+        if len(segs) >= 2 and segs[-1] == 'models' and segs[-2] in _GEMINI_VERSIONS:
+            models_path = path
+        elif segs and segs[-1] in _GEMINI_VERSIONS:
+            models_path = path + '/models'
+        else:
+            models_path = path + '/v1beta/models'
+        if action == 'models':
+            return join_url(models_path)
+        encoded_model = quote(str(model), safe='')
+        if action == 'image' and str(model).startswith('imagen-'):
+            return join_url(f'{models_path}/{encoded_model}:predict')
+        if action == 'chat' and stream:
+            return join_url(f'{models_path}/{encoded_model}:streamGenerateContent', 'alt=sse')
+        return join_url(f'{models_path}/{encoded_model}:generateContent')
+
+    terminal = _PROTOCOL_TERMINALS.get(protocol, '/chat/completions')
+    if action == 'image':
+        if protocol == 'anthropic' or route == 'deepseek':
+            return None
+        suffix = '/images/generations'
+    elif action == 'models':
+        suffix = '/models'
+    else:
+        suffix = terminal
+
+    if is_official:
+        final_path = path + suffix
+    elif path.endswith(terminal):
+        prefix = path[:-len(terminal)]
+        final_path = path if action == 'chat' else (prefix + suffix)
+    elif action == 'models' and path.endswith('/models'):
+        final_path = path
+    elif action == 'image' and path.endswith('/images/generations'):
+        final_path = path
+    elif path == '':
+        final_path = '/v1' + suffix
+    else:
+        final_path = path + suffix
+    return join_url(final_path)
 
 
 def validate_config(raw):

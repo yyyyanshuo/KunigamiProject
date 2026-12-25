@@ -257,11 +257,13 @@ def build_forum_generation_prompt(chat_segments, forum_type, custom_type_descrip
 # ==================== Streaming Helpers ====================
 
 def stream_gemini_chunks(messages, model_name, user_id=None):
+    from urllib.parse import quote
+    from core.model_settings import resolve_endpoint_url
     base_url = os.getenv("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com")
     api_key = get_effective_gemini_key(user_id=user_id)
     if not api_key or not base_url:
         raise ValueError("Gemini 未配置：请在界面设置用户 Key 或填写 GEMINI_API_KEY，并检查 GEMINI_BASE_URL")
-    url = f"{base_url}/v1beta/models/{model_name}:streamGenerateContent?key={api_key}&alt=sse"
+    url = resolve_endpoint_url('gemini', base_url, action='chat', model=model_name, stream=True) + f"&key={quote(api_key, safe='')}"
 
     gemini_contents = []
     system_parts = []
@@ -334,7 +336,8 @@ def stream_openrouter_chunks(messages, model_name, user_id=None, max_tokens=8192
 
     if not base_url or not relay_key:
         raise ValueError("relay 未配置：检查界面 Key、自定义线路或 OPENROUTER_KEY 与所选 OPENROUTER_BASE_URL / OPENROUTER_BASE_URL_OLD")
-    url = f"{base_url}/chat/completions"
+    from core.model_settings import resolve_endpoint_url
+    url = resolve_endpoint_url('openai_chat', base_url, action='chat')
     headers = {
         "Authorization": f"Bearer {relay_key}",
         "Content-Type": "application/json",

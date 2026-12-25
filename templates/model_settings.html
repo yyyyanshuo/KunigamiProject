@@ -22,7 +22,7 @@
       </fieldset>
       <div id="custom-route-settings" hidden class="model-custom-fields">
         <label>{{ ui_t('线路名称') }}<input id="custom-route-name" class="model-select" maxlength="80"></label>
-        <label>{{ ui_t('API 地址') }}<input id="custom-route-url" class="model-select" type="url" placeholder="https://api.example.com/v1" autocomplete="off"></label>
+        <label>{{ ui_t('API 地址') }}<input id="custom-route-url" class="model-select" type="url" placeholder="https://api.example.com/v1" autocomplete="off"><small id="custom-url-hint" class="model-url-hint"></small></label>
         <label>{{ ui_t('接口格式') }}<select id="custom-route-protocol" class="model-select">
           <option value="openai_chat">OpenAI Chat Completions</option><option value="openai_responses">OpenAI Responses</option><option value="anthropic">Claude Messages</option><option value="gemini">Gemini</option>
         </select></label>
@@ -34,6 +34,10 @@
         <small id="route-endpoint-notice"></small>
         <small>{{ ui_t('删除这里的 Key 不会撤销服务商账户中的 Key 或删除第三方数据。') }}</small>
         <small>{{ ui_t('密钥和模型设置将在保存配置后生效。') }}</small>
+        <div class="model-fetch-row">
+          <button type="button" class="btn btn-fetch-models" id="fetch-models-btn" onclick="fetchRouteModels()">{{ ui_t('获取模型列表') }}</button>
+          <small id="fetch-models-status" class="model-fetch-status" role="status" aria-live="polite"></small>
+        </div>
       </div>
       <details class="model-advice" id="provider-model-advice"><summary>{{ ui_t('如何选择模型？') }}</summary>
         <p id="provider-model-advice-text"></p>

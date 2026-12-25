@@ -336,3 +336,195 @@ def test_gemini_refresh_defaults_and_saved_choices(isolated):
     assert saved['routes']['gemini']['models']['summary'] == 'gemini-2.5-flash'
     assert saved['routes']['gemini']['models']['image'] == ''
     assert saved['recommendations']['gemini']['image'] == 'gemini-nano-banana-2.1'
+
+
+def test_validate_base_url_normalization_and_hardened_rejections():
+    from services.migration_engine import valid_base_url
+    assert settings.validate_base_url('  https://example.com/v1/  ') == 'https://example.com/v1'
+    assert settings.validate_base_url('https://example.com//v1///') == 'https://example.com/v1'
+    assert settings.validate_base_url('https://小忆.com/v1/') == 'https://小忆.com/v1'
+    assert valid_base_url('  https://example.com/v1/  ') is True
+    for bad in (
+        '', '   ', 'http://relay.example', 'https://@relay.example/v1',
+        'https://relay.example:0/v1', 'https://foo.LOCALHOST./v1',
+        'https://relay.example\\@evil.example/v1', 'https://relay.example/v1\n',
+        'https://relay.example%2fevil/v1', 'https://relay.example/v1#frag',
+        'https://relay.example/v1?key=1',
+    ):
+        with pytest.raises(ValueError):
+            settings.validate_base_url(bad)
+        assert valid_base_url(bad) is False
+
+
+@pytest.mark.parametrize('protocol,base,action,model,stream,route,expected', [
+    # Official routes stay exact
+    ('openai_chat', 'https://api.deepseek.com', 'chat', 'deepseek-flash', False, 'deepseek', 'https://api.deepseek.com/chat/completions'),
+    ('openai_chat', 'https://api.deepseek.com', 'models', '', False, 'deepseek', 'https://api.deepseek.com/models'),
+    ('openai_chat', 'https://api.deepseek.com', 'image', 'x', False, 'deepseek', None),
+    ('gemini', 'https://generativelanguage.googleapis.com', 'chat', 'gemini-3.8-flash', False, 'gemini', 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent'),
+    ('gemini', 'https://generativelanguage.googleapis.com', 'models', '', False, 'gemini', 'https://generativelanguage.googleapis.com/v1beta/models'),
+    ('openai_responses', 'https://api.openai.com/v1', 'chat', 'gpt-6-sol', False, 'openai', 'https://api.openai.com/v1/responses'),
+    ('openai_responses', 'https://api.openai.com/v1', 'image', 'gpt-image-2.5-sunburst', False, 'openai', 'https://api.openai.com/v1/images/generations'),
+    ('anthropic', 'https://api.anthropic.com/v1', 'chat', 'claude-sonnet-5', False, 'anthropic', 'https://api.anthropic.com/v1/messages'),
+    ('anthropic', 'https://api.anthropic.com/v1', 'image', 'x', False, 'anthropic', None),
+    # Custom bare domains auto-append /v1 (or /v1beta for Gemini)
+    ('openai_chat', 'https://example.com', 'chat', 'm', False, 'custom', 'https://example.com/v1/chat/completions'),
+    ('openai_chat', 'https://example.com/', 'image', 'img', False, 'custom', 'https://example.com/v1/images/generations'),
+    ('openai_chat', 'https://example.com', 'models', '', False, 'custom', 'https://example.com/v1/models'),
+    ('openai_responses', 'https://example.com', 'chat', 'm', False, 'custom', 'https://example.com/v1/responses'),
+    ('anthropic', 'https://example.com', 'chat', 'm', False, 'custom', 'https://example.com/v1/messages'),
+    ('gemini', 'https://example.com', 'chat', 'm', False, 'custom', 'https://example.com/v1beta/models/m:generateContent'),
+    ('gemini', 'https://example.com', 'chat', 'm', True, 'custom', 'https://example.com/v1beta/models/m:streamGenerateContent?alt=sse'),
+    # Existing /v1 and duplicate slashes
+    ('openai_chat', 'https://example.com/v1', 'chat', 'm', False, 'custom', 'https://example.com/v1/chat/completions'),
+    ('openai_chat', 'https://example.com/v1/', 'chat', 'm', False, 'custom', 'https://example.com/v1/chat/completions'),
+    ('openai_chat', 'https://example.com//v1///', 'models', '', False, 'custom', 'https://example.com/v1/models'),
+    # Full terminal endpoints pass through without duplication or forced /v1
+    ('openai_chat', 'https://example.com/v1/chat/completions', 'chat', 'm', False, 'custom', 'https://example.com/v1/chat/completions'),
+    ('openai_chat', 'https://api.perplexity.ai/chat/completions', 'chat', 'm', False, 'custom', 'https://api.perplexity.ai/chat/completions'),
+    ('openai_chat', 'https://api.perplexity.ai/chat/completions', 'image', 'img', False, 'custom', 'https://api.perplexity.ai/images/generations'),
+    ('openai_chat', 'https://api.perplexity.ai/chat/completions', 'models', '', False, 'custom', 'https://api.perplexity.ai/models'),
+    ('openai_responses', 'https://example.com/v1/responses', 'chat', 'm', False, 'custom', 'https://example.com/v1/responses'),
+    ('anthropic', 'https://example.com/v1/messages', 'chat', 'm', False, 'custom', 'https://example.com/v1/messages'),
+    # Custom path prefixes preserved
+    ('openai_chat', 'https://ark.cn-beijing.volces.com/api/v3', 'chat', 'm', False, 'custom', 'https://ark.cn-beijing.volces.com/api/v3/chat/completions'),
+    ('openai_chat', 'https://open.bigmodel.cn/api/paas/v4', 'chat', 'm', False, 'custom', 'https://open.bigmodel.cn/api/paas/v4/chat/completions'),
+    ('openai_chat', 'https://generativelanguage.googleapis.com/v1beta/openai', 'chat', 'm', False, 'custom', 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'),
+    ('openai_chat', 'https://gateway.ai.cloudflare.com/v1/acct/gw/openai', 'chat', 'm', False, 'custom', 'https://gateway.ai.cloudflare.com/v1/acct/gw/openai/chat/completions'),
+    ('openai_chat', 'https://api.deepseek.com/beta', 'chat', 'm', False, 'custom', 'https://api.deepseek.com/beta/chat/completions'),
+    ('openai_chat', 'https://example.com/proxy', 'chat', 'm', False, 'custom', 'https://example.com/proxy/chat/completions'),
+    ('openai_chat', 'https://小忆.com/v1', 'chat', 'm', False, 'custom', 'https://小忆.com/v1/chat/completions'),
+    # Gemini versions and trailing slashes
+    ('gemini', 'https://example.com/v1/', 'chat', 'm', False, 'custom', 'https://example.com/v1/models/m:generateContent'),
+    ('gemini', 'https://example.com/v1beta/', 'chat', 'm', False, 'custom', 'https://example.com/v1beta/models/m:generateContent'),
+    ('gemini', 'https://example.com/v1alpha/', 'chat', 'm', False, 'custom', 'https://example.com/v1alpha/models/m:generateContent'),
+    ('gemini', 'https://example.com/v1beta/models/', 'chat', 'm', False, 'custom', 'https://example.com/v1beta/models/m:generateContent'),
+    ('gemini', 'https://example.com/v1beta/models/', 'models', '', False, 'custom', 'https://example.com/v1beta/models'),
+    ('gemini', 'https://example.com/proxy', 'chat', 'imagen-3', False, 'custom', 'https://example.com/proxy/v1beta/models/imagen-3:generateContent'),
+    ('gemini', 'https://example.com/proxy', 'image', 'imagen-3', False, 'custom', 'https://example.com/proxy/v1beta/models/imagen-3:predict'),
+])
+def test_resolve_endpoint_url_matrix(protocol, base, action, model, stream, route, expected):
+    assert settings.resolve_endpoint_url(protocol, base, action=action, model=model, stream=stream, route=route) == expected
+
+
+def test_bare_custom_image_and_service_gemini_use_unified_resolver(monkeypatch):
+    monkeypatch.setattr(provider, 'LOCAL_TEST', False)
+    monkeypatch.setattr(provider, 'connection', lambda *a: ('custom', 'openai_chat', 'https://example.com', 'synthetic'))
+    seen = []
+    image = base64.b64encode(b'img').decode()
+    def open_resp(method, url, **kw):
+        seen.append((method, url))
+        return Response({'data': [{'b64_json': image}]})
+    monkeypatch.setattr(provider.public_https, 'open_response', open_resp)
+    assert provider.generate_image_bytes('cat', 'img-model') == b'img'
+    assert seen == [('POST', 'https://example.com/v1/images/generations')]
+
+    monkeypatch.setattr(ai_client, 'LOCAL_TEST', False)
+    monkeypatch.setenv('GEMINI_BASE_URL', 'https://gemini-proxy.example/v1beta/')
+    monkeypatch.setenv('SAKI_SERVICE_GEMINI_API_KEY', 'synthetic-service-key')
+    monkeypatch.setattr(ai_client, 'log_full_prompt', lambda *a, **k: None)
+    monkeypatch.setattr(ai_client, 'record_token_usage', lambda *a, **k: None)
+    monkeypatch.setattr(ai_client, 'check_circuit_breaker', lambda *a, **k: None)
+    monkeypatch.setattr(ai_client, 'reset_route_success', lambda *a, **k: None)
+    class SyncResp:
+        status_code = 200
+        text = ''
+        def json(self):
+            return {'candidates': [{'content': {'parts': [{'text': 'ok'}]}, 'finishReason': 'STOP'}]}
+    gemini_urls = []
+    monkeypatch.setattr(ai_client.requests, 'post', lambda url, **kw: gemini_urls.append(url) or SyncResp())
+    assert str(ai_client.call_gemini([], model_name='models/gemini 3', service_key=True)) == 'ok'
+    assert gemini_urls == ['https://gemini-proxy.example/v1beta/models/models%2Fgemini%203:generateContent']
+
+
+def test_list_provider_models_protocols_pagination_and_security(isolated, monkeypatch):
+    import socket
+    monkeypatch.setattr(provider, 'LOCAL_TEST', False)
+    cfg = settings.defaults()
+    cfg['active_route'] = 'custom'
+    cfg['routes']['custom']['base_url'] = 'https://relay.example'
+    cfg['credential_updates'] = {'openrouter': 'saved-key-1234', 'openai': 'openai-key-5678'}
+    settings.save_config(cfg, 1)
+
+    # Draft key overrides saved key in memory only; bare domain auto-adds /v1/models
+    seen = []
+    def fake_open(method, url, **kw):
+        seen.append((method, url, kw['headers']))
+        return Response({'data': [{'id': 'm-a'}, {'id': 'm-b'}, {'id': 'm-a'}]})
+    with monkeypatch.context() as mp:
+        mp.setattr(provider.public_https, 'open_response', fake_open)
+        res = provider.list_provider_models(1, route='custom', protocol='openai_chat', base_url='https://relay.example', api_key='draft-key-9999')
+        assert res == {'models': ['m-a', 'm-b'], 'endpoint': 'https://relay.example/v1/models', 'mock': False}
+        assert seen[0] == ('GET', 'https://relay.example/v1/models', {'Authorization': 'Bearer draft-key-9999'})
+        assert isolated.get(1, 'openrouter') == 'saved-key-1234'
+
+        # Anthropic headers + stored key fallback
+        seen.clear()
+        res = provider.list_provider_models(1, route='custom', protocol='anthropic', base_url='https://claude-relay.example')
+        assert res['endpoint'] == 'https://claude-relay.example/v1/models'
+        assert seen[0][2] == {'x-api-key': 'saved-key-1234', 'anthropic-version': '2023-06-01'}
+
+        # Gemini pagination + stripping models/ prefix
+        pages = iter([
+            Response({'models': [{'name': 'models/gemini-2.0-flash'}], 'nextPageToken': 'tok 2'}),
+            Response({'models': [{'name': 'models/gemini-2.5-pro'}]}),
+        ])
+        seen.clear()
+        mp.setattr(provider.public_https, 'open_response', lambda method, url, **kw: seen.append((url, kw['headers'])) or next(pages))
+        res = provider.list_provider_models(1, route='custom', protocol='gemini', base_url='https://gem.example/v1beta/')
+        assert res == {'models': ['gemini-2.0-flash', 'gemini-2.5-pro'], 'endpoint': 'https://gem.example/v1beta/models', 'mock': False}
+        assert seen[0][0] == 'https://gem.example/v1beta/models'
+        assert seen[1][0] == 'https://gem.example/v1beta/models?pageToken=tok+2'
+        assert seen[0][1] == {'x-goog-api-key': 'saved-key-1234'}
+
+        # Official route ignores spoofed base_url/protocol
+        official_calls = []
+        mp.setattr(provider.requests, 'get', lambda url, **kw: official_calls.append((url, kw['allow_redirects'], kw['headers'])) or Response({'data': [{'id': 'gpt-6-sol'}]}))
+        res = provider.list_provider_models(1, route='openai', protocol='anthropic', base_url='https://evil.example')
+        assert res['endpoint'] == 'https://api.openai.com/v1/models'
+        assert official_calls == [('https://api.openai.com/v1/models', False, {'Authorization': 'Bearer openai-key-5678'})]
+
+        # Upstream 401/403/404 return safe ModelListError without touching circuit breakers
+        mp.setattr(provider, 'record_fatal_error', lambda *a, **k: pytest.fail('Must not record fatal error'))
+        for code in (401, 403, 404):
+            mp.setattr(provider.public_https, 'open_response', lambda *a, c=code, **k: Response({'error': 'secret-body'}, c))
+            with pytest.raises(provider.ModelListError) as exc:
+                provider.list_provider_models(1, route='custom', protocol='openai_chat', base_url='https://relay.example')
+            assert exc.value.status_code == code
+            assert 'secret-body' not in exc.value.message
+
+    # SSRF private DNS blocked before TCP on real public_https
+    monkeypatch.setattr(socket, 'getaddrinfo', lambda *a, **k: [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('10.2.3.4', 443))])
+    tcp = lambda *a, **k: pytest.fail('TCP socket must not open')
+    monkeypatch.setattr(socket, 'socket', tcp)
+    with pytest.raises(provider.ModelListError) as exc:
+        provider.list_provider_models(1, route='custom', protocol='openai_chat', base_url='https://private.example')
+    assert exc.value.status_code == 503
+
+
+def test_list_provider_models_mock_and_endpoint_guards(isolated, monkeypatch):
+    import app as app_module
+    monkeypatch.setattr(provider, 'LOCAL_TEST', True)
+    cfg = settings.defaults()
+    cfg['active_route'] = 'custom'
+    cfg['routes']['custom']['base_url'] = 'https://relay.example'
+    cfg['credential_updates'] = {'openrouter': 'synthetic-key-0000'}
+    settings.save_config(cfg, 1)
+
+    res = provider.list_provider_models(1, route='custom', protocol='openai_chat', base_url='https://relay.example')
+    assert res == {'models': ['mock-chat-pro', 'mock-chat-flash', 'mock-image-1'], 'endpoint': 'https://relay.example/v1/models', 'mock': True}
+
+    client = app_module.app.test_client()
+    monkeypatch.setattr(app_module, 'get_current_user_id', lambda: None)
+    assert client.post('/api/system_config/models', json={'route': 'custom'}).status_code == 401
+    with app_module.app.test_request_context('/api/system_config/models', method='POST', json={'route': 'custom'}):
+        monkeypatch.setattr(app_module, 'get_current_user_id', lambda: 1)
+        resp, status = app_module.fetch_system_config_models()
+        assert status == 403
+    with app_module.app.test_request_context('/api/system_config/models', method='POST', json={'route': 'custom', 'protocol': 'openai_chat', 'base_url': 'https://relay.example'}, headers={'X-Requested-With': 'XMLHttpRequest'}):
+        monkeypatch.setattr(app_module, 'get_current_user_id', lambda: 1)
+        resp = app_module.fetch_system_config_models()
+        assert resp.status_code == 200
+        assert resp.headers['Cache-Control'] == 'no-store'
+        assert resp.get_json()['mock'] is True
+        assert resp.get_json()['endpoint'] == 'https://relay.example/v1/models'

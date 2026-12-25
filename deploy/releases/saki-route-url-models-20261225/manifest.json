@@ -1,0 +1,62 @@
+{
+  "core/model_settings.py": {
+    "before": "b75f1b8fac0db2812046442603ce195f64306fa0be0a94ec579d15ce8827a440",
+    "after": "3b03d73e0a6eb3aad2db069d803e61ed27b96649b480b7b7f176f3002f0b8871"
+  },
+  "services/migration_engine.py": {
+    "before": "17e8d33bc48ca485e2330d43c06910d50f6583f32daddf4070a2c105b37003f9",
+    "after": "5470550b835290e6d86d28b86ee0b9bdb8634edaa2729cf3da5f63fa04b115a0"
+  },
+  "services/model_provider.py": {
+    "before": "988904908f9deafa8c6b45e834468f9780aac02e6a5e1d4eb96c51e38a8350a1",
+    "after": "8cc11ad5036aaea9da0334dec2227abad31816783a8c1495afcacdb69923c5fd"
+  },
+  "services/ai_client.py": {
+    "before": "a120b604c38409acd86ae8c313867316a2b6003ef60d8045f7f76a0181bf2516",
+    "after": "59e5ba8e725bc23c65a7e61936e136ecb54939e8e4318f0e97bd4d72613b62ca"
+  },
+  "blueprints/forum.py": {
+    "before": "3c26229e59c9e2ca904d6d9367305ab25777c9460cbc234975b87cd350359582",
+    "after": "77033ba81869a6ccbe1db09a952ea62c46efc9db7c8c9956d5caecff7102ef48"
+  },
+  "app.py": {
+    "before": "f18f9c7465d64c7e84617ce3dafc6576e6c1a0e7dbe8cb26e32b644c1386e8f2",
+    "after": "6fc5f2c9a7348b9576ded5e0f6319344258a4bfd58cb67ebec2b3ad6e47d7692"
+  },
+  "templates/model_settings.html": {
+    "before": "ef5592fc860925fe20234c7d198d1185392a37febd47462c4ca64e1a83d2da42",
+    "after": "cc9f43885e3303f8039d65164fde5910103a3b2a55c4706bc4c4c43d5ba3c95c"
+  },
+  "static/model-settings.js": {
+    "before": "142c880659760d0a67f5fadeea9812506efe67a43ab67d4757da253f6a1cd121",
+    "after": "31a6f06f67103026d0c42a8fa6989b9e5957f884901ccadda92560e612e9426c"
+  },
+  "static/model-settings.css": {
+    "before": "d0f55cd52f7f460166a627b60ca6e8fd630cf4e45fbe0c3f3b7075db81139ea6",
+    "after": "d7b11ca1f8d3809694ab9683a2e972f85801fe2a23c4a69206df9e5cfa2fc2eb"
+  },
+  "static/locales/ui.json": {
+    "before": "63fd7cb81e5a35ebb9cdb4467d20f66bd3d2fcc2f609a92ea3d17c016611b014",
+    "after": "f9a52bd144fa0eca67a89cee8c8fdfe99545ee9c4e1fc33b4d15f9d99fb21875"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "068b0955c0d7e5aa75beb377519384bbf224c033edd83a3b378cd4754b62a3d9",
+    "after": "9a02b6129333ff5cb2d64a020c082c024cbc1877aa76d987e5c3be2c023eb6b0"
+  },
+  "templates/guide/en.html": {
+    "before": "2f57fff3c7bbe7e6288c8bc27a114393a688606746c0f965773ea3570e4bd17f",
+    "after": "a2dbc0ec32d6d6d53d8ef9acec093a4aa3fff92b7fd9e0c215fd0ac736828edf"
+  },
+  "templates/guide/ja.html": {
+    "before": "678a619b62557f91240945a7e55c634b32af177d38803f05a1d8d6a6ca573af2",
+    "after": "465250f19ca2f262f9eaec0796c0cc9a61e694f2ddc028d9bb173e0e3b56b967"
+  },
+  "CHANGELOG.md": {
+    "before": "4242e0e69b1e16927245b68d27e8d981148e8c747386c73601326c7668bccf2a",
+    "after": "b82923323ecd35eb3edddc7c43963763aca6ca5768825ce9c1ee15f8354951f5"
+  },
+  "docs/changes/CHG-20261225-010-route-base-url-and-model-list.md": {
+    "before": null,
+    "after": "d760a6ff79450d9488831ee4ad8d475c33a54c8f4b6b4cee7fa1b91ecc1fb3b7"
+  }
+}

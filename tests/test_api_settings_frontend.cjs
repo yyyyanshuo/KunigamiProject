@@ -49,6 +49,31 @@ const base=process.env.SAKI_BROWSER_URL||'http://127.0.0.1:5098';
      assert.equal(await page.locator('#model-chat').inputValue(),selected);
      if(lang==='en')assert(!/[\u4e00-\u9fff]/.test(await module.innerText()),await module.innerText());
     }
+    if(name==='custom'){
+     assert.equal(await module.locator('.model-reset').count(),0);
+     assert(!(await page.locator('#model-chat').innerText()).includes('推荐')&&!(await page.locator('#model-chat').innerText()).includes('Recommended')&&!(await page.locator('#model-chat').innerText()).includes('おすすめ'));
+     await page.locator('#custom-route-url').fill('https://example.com');
+     await page.locator('#custom-route-protocol').selectOption('openai_chat');
+     assert((await page.locator('#route-endpoint-notice').innerText()).includes('https://example.com/v1/chat/completions'));
+     await page.locator('#custom-route-protocol').selectOption('anthropic');
+     assert((await page.locator('#route-endpoint-notice').innerText()).includes('https://example.com/v1/messages'));
+     await page.locator('#custom-route-protocol').selectOption('gemini');
+     assert((await page.locator('#route-endpoint-notice').innerText()).includes('https://example.com/v1beta/models/{model}:generateContent'));
+     assert(!(await page.locator('#custom-url-hint').evaluate(e=>e.classList.contains('is-warning'))));
+     await page.locator('#custom-route-url').fill('https://example.com/v1');
+     assert(await page.locator('#custom-url-hint').evaluate(e=>e.classList.contains('is-warning')));
+     await page.locator('#custom-route-url').fill('https://example.com/v1beta');
+     assert(!(await page.locator('#custom-url-hint').evaluate(e=>e.classList.contains('is-warning'))));
+     await page.locator('#custom-route-protocol').selectOption('openai_chat');
+     await page.locator('#custom-route-url').fill('https://ark.cn-beijing.volces.com/api/v3');
+     assert((await page.locator('#route-endpoint-notice').innerText()).includes('https://ark.cn-beijing.volces.com/api/v3/chat/completions'));
+     await page.locator('#route-key-input').fill('synthetic-fetch-key');
+     await page.locator('#fetch-models-btn').click();
+     await page.waitForFunction(()=>document.querySelector('#model-chat option[value="mock-chat-pro"]')!==null);
+     assert.equal(await page.locator('#model-chat option[value="mock-chat-flash"]').count(),1);
+     assert((await page.locator('#fetch-models-status').innerText()).includes('3'));
+     await page.locator('#route-key-input').fill('');
+    }
 
    }
    if(lang==='en')assert(!/[\u4e00-\u9fff]/.test(await module.innerText()),await module.innerText());
@@ -69,6 +94,10 @@ const base=process.env.SAKI_BROWSER_URL||'http://127.0.0.1:5098';
   await route('openai');assert.equal(await page.locator('#image-daily-limit').inputValue(),'20');await fillModel('chat','private-openai-model');await page.locator('#route-key-input').fill('synthetic-openai-2222');
   await route('gemini');assert.equal(await page.locator('#custom-model-chat').inputValue(),'private-gemini-model');assert.equal(await page.locator('#route-key-input').inputValue(),'synthetic-gemini-1111');
   await route('custom');await page.locator('#custom-route-url').fill('https://relay.example/v1');await page.locator('#custom-route-protocol').selectOption('anthropic');await page.locator('#route-key-input').fill('synthetic-custom-3333');
+  await page.locator('#fetch-models-btn').click();
+  await page.waitForFunction(()=>document.querySelector('#model-chat option[value="mock-chat-pro"]')!==null);
+  assert(await page.locator('#model-chat option[value="mock-chat-flash"]').count()===1);
+  assert((await page.locator('#fetch-models-status').innerText()).includes('3'));
   await fillModel('chat','custom-model');await page.locator('#model-image').selectOption('');await save();
   let config=await(await context.request.get('/api/system_config')).json();
   assert.equal(config.image_daily_limit,20);
@@ -77,11 +106,15 @@ const base=process.env.SAKI_BROWSER_URL||'http://127.0.0.1:5098';
   let creds=(await(await context.request.get('/api/user/profile_settings')).json()).credentials;
   assert.equal(creds.gemini.last_four,'1111');assert.equal(creds.openai.last_four,'2222');assert.equal(creds.openrouter.last_four,'3333');
   await open();assert.equal(await page.locator('#route-key-input').inputValue(),'');
+  assert.equal(await page.locator('#model-chat option[value="mock-chat-pro"]').count(),0);
   assert.equal(await page.locator('#image-daily-limit').inputValue(),'20');
   await page.locator('#image-daily-limit').fill('30');
-  // Cancel discards model edits, staged key replacement, and deletion.
+  // Cancel discards model edits, fetched models, staged key replacement, and deletion.
+  await page.locator('#fetch-models-btn').click();
+  await page.waitForFunction(()=>document.querySelector('#model-chat option[value="mock-chat-pro"]')!==null);
   await fillModel('chat','cancel-me');await page.locator('#route-key-input').fill('cancelled-secret');await page.locator('#route-key-delete').click();
   await module.locator('.btn-cancel').click();await module.locator('.btn-edit-toggle').click();
+  assert.equal(await page.locator('#model-chat option[value="mock-chat-pro"]').count(),0);
   assert.equal(await page.locator('#model-chat').inputValue(),'custom-model');assert.equal(await page.locator('#route-key-input').inputValue(),'');
   assert((await page.locator('#route-key-status').innerText()).includes('3333'));
   assert.equal(await page.locator('#image-daily-limit').inputValue(),'20');

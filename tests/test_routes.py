@@ -287,9 +287,12 @@ class TestRouteRegistration:
                      '/api/onboarding/<action>','/api/admin/onboarding'):
             assert self._rule_exists(path), path
 
+    def test_system_config_models_route(self):
+        assert self._rule_exists("/api/system_config/models", {"POST"})
+
     def test_total_route_count(self):
         count = sum(1 for _ in self.app.url_map.iter_rules())
-        assert count == 270, f"Expected 270 routes, got {count}"
+        assert count == 271, f"Expected 271 routes, got {count}"
 
 
 class TestRouteEndpoints:
@@ -369,3 +372,8 @@ class TestRouteEndpoints:
     def test_system_config_get(self):
         resp = self.client.get("/api/system_config")
         assert resp.status_code in (200, 302, 401)
+
+    def test_system_config_models_requires_auth(self):
+        resp = self.client.post("/api/system_config/models", json={"route": "openai"},
+                                content_type="application/json")
+        assert resp.status_code in (302, 401), f"Expected 302 or 401, got {resp.status_code}"

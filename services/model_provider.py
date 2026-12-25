@@ -1,7 +1,7 @@
 """Protocol adapters for official providers and user-selected custom endpoints."""
 import base64
 import json
-from urllib.parse import quote
+from urllib.parse import urlencode
 import requests
 from core import public_https
 from core.runtime import LOCAL_TEST
@@ -9,7 +9,18 @@ from core.context import get_current_user_id, mark_api_fatal_error
 from core.credentials import get_user_credential, CredentialError
 from core.circuit_breaker import (check_circuit_breaker, record_fatal_error,
     reset_route_success, clear_circuit_breaker_info, set_circuit_breaker_info)
-from core.model_settings import load_config, validate_base_url, model_settings_lock
+from core.model_settings import (
+    DEFAULT_MODELS, MODEL_CATALOG, PROTOCOLS, PROVIDERS,
+    load_config, model_settings_lock, resolve_endpoint_url, validate_base_url,
+)
+
+
+class ModelListError(Exception):
+    """Safe, user-facing failure from an upstream model-list probe."""
+    def __init__(self, status_code, message):
+        super().__init__(message)
+        self.status_code = status_code
+        self.message = message
 
 
 def connection(user_id=None):
@@ -75,15 +86,11 @@ def build_request(protocol, base, key, model, messages, max_tokens=4096, tempera
         payload = {'model': model, 'messages': [{'role': m['role'], 'content': _blocks(m['content'], protocol, m['role'])} for m in normal], 'max_tokens': max_tokens}
         if systems:
             payload['system'] = systems
-        endpoint = '/messages'
     elif protocol == 'gemini':
         headers['x-goog-api-key'] = key
         payload = {'contents': [{'role': 'model' if m['role'] == 'assistant' else 'user', 'parts': _gemini_parts(m['content'])} for m in normal], 'generationConfig': {'maxOutputTokens': max_tokens, 'temperature': temperature}}
         if systems:
             payload['systemInstruction'] = {'parts': [{'text': systems}]}
-        # Accept either the API origin or an explicitly versioned Gemini base.
-        version = '' if base.endswith(('/v1beta', '/v1')) else '/v1beta'
-        endpoint = version + '/models/' + quote(model, safe='') + (':streamGenerateContent?alt=sse' if stream else ':generateContent')
     elif protocol == 'openai_responses':
         headers['Authorization'] = 'Bearer ' + key
         payload = {'model': model, 'input': [{'role': m['role'], 'content': _blocks(m['content'], protocol, m['role'])} for m in normal], 'max_output_tokens': max_tokens, 'store': False}
@@ -91,19 +98,18 @@ def build_request(protocol, base, key, model, messages, max_tokens=4096, tempera
             payload['instructions'] = systems
         if model.startswith(('gpt-5', 'gpt-6')):
             payload['reasoning'] = {'effort': 'low'}
-        endpoint = '/responses'
     else:
         headers['Authorization'] = 'Bearer ' + key
         payload = {'model': model, 'messages': messages, 'max_tokens': max_tokens, 'temperature': temperature}
         if route == 'deepseek':
             # Keep short reply budgets available for visible output.
             payload['thinking'] = {'type': 'disabled'}
-        endpoint = '/chat/completions'
     if stream and protocol != 'gemini':
         payload['stream'] = True
         if protocol == 'openai_chat':
             payload['stream_options'] = {'include_usage': True}
-    return base.rstrip('/') + endpoint, headers, payload
+    url = resolve_endpoint_url(protocol, base, action='chat', model=model, stream=stream, route=route)
+    return url, headers, payload
 
 
 def parse_response(protocol, data):
@@ -283,13 +289,15 @@ def generate_image_bytes(prompt, model, user_id=None):
     if protocol == 'anthropic':
         return None
     if protocol == 'gemini':
-        url, headers, payload = build_request(protocol, base, key, model, [{'role': 'user', 'content': prompt}])
+        _, headers, payload = build_request(protocol, base, key, model, [{'role': 'user', 'content': prompt}], route=route)
+        url = resolve_endpoint_url(protocol, base, action='image', model=model, route=route)
         payload['generationConfig'] = {'responseModalities': ['TEXT', 'IMAGE']}
         if model.startswith('imagen-'):
-            url = url.rsplit(':', 1)[0] + ':predict'
             payload = {'instances': [{'prompt': prompt}], 'parameters': {'sampleCount': 1}}
     else:
-        url = base + '/images/generations'
+        url = resolve_endpoint_url(protocol, base, action='image', route=route)
+        if url is None:
+            return None
         headers = {'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'}
         payload = {'model': model, 'prompt': prompt, 'n': 1}
         if route == 'xai':
@@ -317,3 +325,122 @@ def generate_image_bytes(prompt, model, user_id=None):
                 if image.status_code == 200:
                     return b''.join(public_https.limited_chunks(image, public_https.IMAGE_LIMIT))
     return None
+
+
+def _extract_model_ids(protocol, data):
+    raw_ids = []
+    if not isinstance(data, dict):
+        return raw_ids
+    if protocol == 'gemini':
+        items = data.get('models') if isinstance(data.get('models'), list) else []
+        for item in items:
+            if isinstance(item, dict) and isinstance(item.get('name'), str):
+                name = item['name'].strip()
+                raw_ids.append(name[7:] if name.startswith('models/') else name)
+    else:
+        items = data.get('data') if isinstance(data.get('data'), list) else data.get('models') if isinstance(data.get('models'), list) else []
+        for item in items:
+            if isinstance(item, dict) and isinstance(item.get('id'), str):
+                raw_ids.append(item['id'])
+            elif isinstance(item, str):
+                raw_ids.append(item)
+    return raw_ids
+
+
+def _models_response(route, url, headers):
+    options = {'headers': headers, 'timeout': (10, 20)}
+    if route == 'custom':
+        return public_https.open_response('GET', url, **options)
+    return requests.get(url, allow_redirects=False, stream=True, **options)
+
+
+def list_provider_models(user_id=None, *, route=None, protocol=None, base_url=None, api_key=None):
+    """Fetch available model IDs from the selected route without affecting circuit breakers."""
+    uid = user_id or get_current_user_id()
+    with model_settings_lock(uid):
+        config = load_config(uid)
+        target_route = config['active_route'] if route is None else route
+        if not isinstance(target_route, str) or target_route not in PROVIDERS:
+            raise ValueError('请选择有效线路')
+        if target_route == 'custom':
+            target_protocol = config['routes']['custom']['protocol'] if protocol is None else protocol
+            if not isinstance(target_protocol, str) or target_protocol not in PROTOCOLS:
+                raise ValueError('接口格式无效')
+            raw_base = config['routes']['custom']['base_url'] if base_url is None else base_url
+            if not isinstance(raw_base, str) or not raw_base.strip():
+                raise ValueError('请先填写 API 地址')
+            target_base = validate_base_url(raw_base)
+        else:
+            target_protocol = PROVIDERS[target_route]['protocol']
+            target_base = PROVIDERS[target_route]['base_url']
+        if api_key is not None:
+            if not isinstance(api_key, str):
+                raise ValueError('API Key 长度不正确')
+            draft_key = api_key.strip()
+            if draft_key and len(draft_key) > 4096:
+                raise ValueError('API Key 长度不正确')
+        else:
+            draft_key = ''
+        key = draft_key or (get_user_credential(uid, PROVIDERS[target_route]['credential']) if uid else '')
+    if not key:
+        raise ValueError('请先填写或保存当前线路的 API Key')
+
+    url = resolve_endpoint_url(target_protocol, target_base, action='models', route=target_route)
+    if LOCAL_TEST:
+        if target_route == 'custom':
+            mock_models = ['mock-chat-pro', 'mock-chat-flash', 'mock-image-1']
+        else:
+            mock_models = list(dict.fromkeys([
+                *MODEL_CATALOG.get(target_route, {}),
+                *(m for m in DEFAULT_MODELS[target_route].values() if m),
+            ]))
+        return {'models': mock_models, 'endpoint': url, 'mock': True}
+
+    if target_protocol == 'anthropic':
+        headers = {'x-api-key': key, 'anthropic-version': '2023-06-01'}
+    elif target_protocol == 'gemini':
+        headers = {'x-goog-api-key': key}
+    else:
+        headers = {'Authorization': 'Bearer ' + key}
+
+    collected = []
+    seen = set()
+    page_url = url
+    try:
+        for page in range(5):
+            with _models_response(target_route, page_url, headers) as response:
+                status = response.status_code
+                if status != 200:
+                    if status == 401:
+                        raise ModelListError(401, 'API Key 无效或未通过认证')
+                    if status == 403:
+                        raise ModelListError(403, '该 API 地址拒绝访问模型列表接口，可继续手动填写模型 ID')
+                    if status in (404, 405):
+                        raise ModelListError(404, '该 API 地址不支持获取模型列表，可继续手动填写模型 ID')
+                    if status == 429:
+                        raise ModelListError(429, '请求过于频繁，请稍后重试')
+                    raise ModelListError(502, '获取模型列表失败，请检查地址与网络后重试')
+                data = json.loads(b''.join(public_https.limited_chunks(response, public_https.MODEL_LIMIT)))
+            for raw_id in _extract_model_ids(target_protocol, data):
+                model_id = raw_id.strip()
+                if not model_id or len(model_id) > 200 or any(ord(c) < 32 or ord(c) == 127 for c in model_id):
+                    continue
+                if model_id not in seen:
+                    seen.add(model_id)
+                    collected.append(model_id)
+                    if len(collected) >= 500:
+                        return {'models': collected, 'endpoint': url, 'mock': False}
+            if target_protocol != 'gemini' or not isinstance(data, dict):
+                break
+            token = data.get('nextPageToken')
+            if not isinstance(token, str) or not token.strip() or page >= 4:
+                break
+            sep = '&' if '?' in url else '?'
+            page_url = f"{url}{sep}{urlencode({'pageToken': token.strip()})}"
+    except ModelListError:
+        raise
+    except requests.Timeout:
+        raise ModelListError(504, '请求超时，请稍后重试。') from None
+    except (requests.RequestException, ValueError, TypeError, KeyError):
+        raise ModelListError(503, '获取模型列表失败，请检查地址与网络后重试') from None
+    return {'models': collected, 'endpoint': url, 'mock': False}

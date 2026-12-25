@@ -1,5 +1,9 @@
 # 更新日志 (Changelog)
 
+## 2026-12-25 - saki-route-url-models-20261225
+
+- [统一线路 API 地址规范化与路径解析、实时预览最终请求地址并支持拉取模型列表](docs/changes/CHG-20261225-010-route-base-url-and-model-list.md)
+
 ## 2026-12-25 - saki-profile-guides-20261225
 
 - [个人主页将新手入门和使用文档合并为一行](docs/changes/CHG-20261225-009-profile-guides.md)

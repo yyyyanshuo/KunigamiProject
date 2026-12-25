@@ -73,9 +73,9 @@
   <p><strong>DeepSeek</strong> · 新账号默认选择 DeepSeek，已有账号保留原配置。填入 DeepSeek API Key 并保存即可，无需填写地址或模型 ID。聊天、翻译、识图、语音电话中的文字回复、朋友圈、记忆和论坛推荐 <code>deepseek-flash</code>，人设生成推荐 <code>deepseek-v4-pro</code>。文字任务可切换模型，识图仅使用 Flash，不支持生图。</p>
   <p>进入<strong>个人主页 → 线路与模型设置 → 配置</strong>，按下面的顺序操作。</p>
   <ol>
-    <li><strong>选择线路：</strong>DeepSeek、Gemini、ChatGPT、Claude、Grok 或“自填写”。选择自填写时，还需填入线路名称、HTTPS API 地址和服务商支持的接口格式。</li>
+    <li><strong>选择线路：</strong>DeepSeek、Gemini、ChatGPT、Claude、Grok 或“自填写”。选择自填写时，还需填入线路名称、HTTPS API 地址和服务商支持的接口格式。只填域名时，OpenAI 兼容和 Claude 协议会自动补 <code>/v1</code>，Gemini 协议会自动补 <code>/v1beta</code>；地址已带 <code>/v1</code>、其他自定义路径前缀（如 <code>/api/v3</code>）或完整接口路径时，会按所填地址拼接且不重复追加。Gemini 协议若填写以 <code>/v1</code> 结尾的地址会跳过 <code>/v1beta</code>，如遇 403/404 可去掉 <code>/v1</code> 或改填 <code>/v1beta</code>。下方会实时显示最终请求地址。</li>
     <li><strong>填写 API Key：</strong>填入当前线路对应的 Key。不同服务商的 Key 不能混用；自填写线路须使用对应服务商提供的 Key。已保存的完整 Key 不会回显。</li>
-    <li><strong>选择模型：</strong>分别为聊天、翻译、识图、人设、语音电话、朋友圈、记忆、生图和论坛选择模型。若列表中没有所需模型，可添加服务商实际支持的模型 ID。</li>
+    <li><strong>获取并选择模型：</strong>点击<strong>获取模型列表</strong>可按当前线路与 Key（含未保存的新 Key）尝试读取服务商返回的模型列表；部分服务商未开放模型列表接口时，失败提示不会阻断保存，也不计入熔断，可继续手动填写服务商支持的模型 ID。自填写线路不标记官方“推荐”模型。分别为聊天、翻译、识图、人设、语音电话、朋友圈、记忆、生图和论坛选择模型。</li>
     <li>按需设置每日生图上限，点击<strong>保存配置</strong>。Key 和模型设置保存后才会生效。</li>
   </ol>
   <h3>如何选择模型？以 Gemini 为例</h3>

@@ -893,22 +893,30 @@ def rewrite_links(ctx, stage, mapping, report):
 def valid_base_url(value):
     """Mirror of core/model_settings.validate_base_url: public HTTPS only."""
     from urllib.parse import urlsplit
-    parsed = urlsplit(value)
-    if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password \
-            or parsed.query or parsed.fragment:
+    if not isinstance(value, str):
         return False
-    host = parsed.hostname.lower()
-    if host == 'localhost' or host.endswith(('.localhost', '.local', '.internal')):
+    if '\\' in value or any(ord(c) < 32 or ord(c) == 127 for c in value):
+        return False
+    cleaned = value.strip()
+    if not cleaned:
+        return False
+    try:
+        parsed = urlsplit(cleaned)
+        port = parsed.port
+    except ValueError:
+        return False
+    if (parsed.scheme != 'https' or not parsed.hostname
+            or parsed.username is not None or parsed.password is not None
+            or '%' in parsed.netloc or parsed.query or parsed.fragment or port == 0):
+        return False
+    host = parsed.hostname.lower().rstrip('.')
+    if not host or host == 'localhost' or host.endswith(('.localhost', '.local', '.internal')):
         return False
     try:
         if not ipaddress.ip_address(host).is_global:
             return False
     except ValueError:
         pass
-    try:
-        parsed.port
-    except ValueError:
-        return False
     return True
 
 

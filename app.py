@@ -2405,6 +2405,38 @@ def handle_system_config():
     except CredentialError:
         return jsonify(error=tr('凭证保存失败，请稍后重试')), 503
 
+@app.route("/api/system_config/models", methods=["POST"])
+def fetch_system_config_models():
+    from core.localization import tr
+    from services.model_provider import list_provider_models, ModelListError
+    uid = get_current_user_id()
+    if not uid:
+        return jsonify(error=tr('请先登录')), 401
+    if not _is_same_origin_json_request():
+        return jsonify(error=tr('请求来源校验失败')), 403
+    payload = request.get_json(silent=True)
+    if payload is None:
+        payload = {}
+    if not isinstance(payload, dict):
+        return jsonify(error=tr('请求参数无效')), 400
+    try:
+        result = list_provider_models(
+            uid,
+            route=payload.get('route'),
+            protocol=payload.get('protocol'),
+            base_url=payload.get('base_url'),
+            api_key=payload.get('api_key'),
+        )
+        response = jsonify(status='success', models=result['models'], endpoint=result['endpoint'], mock=result['mock'])
+        response.headers['Cache-Control'] = 'no-store'
+        return response
+    except ValueError as exc:
+        return jsonify(error=tr(str(exc))), 400
+    except ModelListError as exc:
+        return jsonify(error=tr(exc.message)), exc.status_code
+    except CredentialError:
+        return jsonify(error=tr('凭证读取失败，请稍后重试')), 503
+
 # --- 【新增】一键切换 System Prompt v1/v2 ---
 @app.route("/api/toggle_prompt_v2", methods=["POST"])
 def toggle_prompt_v2():
