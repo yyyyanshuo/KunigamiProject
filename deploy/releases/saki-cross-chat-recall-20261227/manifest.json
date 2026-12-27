@@ -1,0 +1,38 @@
+{
+  "app.py": {
+    "before": "6fc5f2c9a7348b9576ded5e0f6319344258a4bfd58cb67ebec2b3ad6e47d7692",
+    "after": "e5d9e5dcb635854474c309f5fc0c32e6265952e2664fb7159e0514c7a9e7ae85"
+  },
+  "CHANGELOG.md": {
+    "before": "b82923323ecd35eb3edddc7c43963763aca6ca5768825ce9c1ee15f8354951f5",
+    "after": "7bec83d92d1026e301c36bd959e5beb70db38c978d84b5bbfc89dbaf4717b222"
+  },
+  "blueprints/group.py": {
+    "before": "3026369062fa190646d5eb3d8e1e0bc79701f4a6cf010f62d17851b3f7e52960",
+    "after": "532051c4695a0ce8fdd951dc877ec95514006a88972969c114d29e24a26d6cb8"
+  },
+  "services/history_retrieval.py": {
+    "before": "8b3b31eea765d2798efa859e94681c28f9c83bb47974a0210b7a524024fede79",
+    "after": "226b6a9e1c105da3a75d7be7d118f40102cf71f158c64520aa5762a8db19cf8c"
+  },
+  "services/prompt_builder.py": {
+    "before": "fdc9349171a96ce90dc9791d670ed733e15c6342ebbfa6e9422e47a90e5839ba",
+    "after": "00a330434ef79307ea166e06008396dbb138670550f2c69f0ae597be4296bc33"
+  },
+  "templates/guide/en.html": {
+    "before": "a2dbc0ec32d6d6d53d8ef9acec093a4aa3fff92b7fd9e0c215fd0ac736828edf",
+    "after": "c25a54a15c349457c8b7e4d7b25a35049a7f23f18f76a593d4837a443923c304"
+  },
+  "templates/guide/ja.html": {
+    "before": "465250f19ca2f262f9eaec0796c0cc9a61e694f2ddc028d9bb173e0e3b56b967",
+    "after": "2b0be42d9fcb794b30d3ba8a6ccff4041c8c8d7feecf4aa9a28b5c22524f8f6b"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "9a02b6129333ff5cb2d64a020c082c024cbc1877aa76d987e5c3be2c023eb6b0",
+    "after": "17260aadbfdaf35ac5b9de87eb5a5542d4ba7e44b398a3968ef108919866cc6e"
+  },
+  "docs/changes/CHG-20261227-001-cross-chat-recall.md": {
+    "before": null,
+    "after": "9fbca602cb19a8b64e8aca565f0dad42f55f264255f4bc57b022bba11a90f797"
+  }
+}

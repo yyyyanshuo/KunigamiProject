@@ -1124,7 +1124,7 @@ def generate_group_replies(group_id, data, *, call_active=None, call_history=Non
             recent_texts += [turn["content"] for turn in call_turns]
             user_latest = user_msg or None
         sys_prompt = build_system_prompt_v2(
-            speaker_id, include_global_format=True, recent_messages=recent_texts,
+            speaker_id, include_global_format=True, recent_messages=recent_texts, include_direct_history=True,
             user_latest_input=user_latest, group_id=group_id, call_mode=call_active is not None,
             exclude_call_id=call_id,
         )

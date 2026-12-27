@@ -4658,7 +4658,7 @@ def trigger_active_chat(char_id, user_id=None):
     user_last = history_rows[-1]["content"] if history_rows and history_rows[-1]["role"] == "user" else None
 
     # 【全局采用 v2】直接使用v2系统提示
-    base_system_prompt = build_system_prompt_v2(char_id, recent_messages=recent_texts, user_latest_input=user_last, user_id=user_id)
+    base_system_prompt = build_system_prompt_v2(char_id, recent_messages=recent_texts, user_latest_input=user_last, user_id=user_id, include_direct_history=True)
     messages = [
         {"role": "system", "content": base_system_prompt},
         {"role": "system", "content": PROACTIVE_USER_TIME_SYSTEM_MESSAGE},
@@ -5145,8 +5145,7 @@ def trigger_group_active_chat(group_id, user_id=None, *, initiator_id):
             conn.close()
 
             recent_texts = [r["content"] for r in history_rows] if history_rows else []
-            user_latest = next((r["content"] for r in reversed(history_rows) if r["role"] == "user"), None)
-            sys_prompt = build_system_prompt_v2(speaker_id, include_global_format=True, recent_messages=recent_texts, user_latest_input=user_latest, group_id=group_id, user_id=user_id)
+            sys_prompt = build_system_prompt_v2(speaker_id, include_global_format=True, recent_messages=recent_texts, user_latest_input=None, group_id=group_id, user_id=user_id, include_direct_history=True)
             other_members = [m for m in all_members if m != speaker_id and m != "user"]
             rel_prompt = build_group_relationship_prompt(speaker_id, other_members)
 

@@ -1,10 +1,12 @@
+import json
 import sqlite3
+from pathlib import Path
 from contextlib import closing
 from datetime import date, datetime, timezone
 
 from core.time_utils import get_zone
 from services import history_retrieval as retrieval
-from services.history_retrieval import history_windows, parse_query, rank_records
+from services.history_retrieval import chat_windows, parse_query, rank_records
 
 
 def test_explicit_context_limit_returns_localized_milestone_guidance():
@@ -73,10 +75,25 @@ def test_windows_exclude_recent_and_merge_overlaps(tmp_path):
              f"2026-11-25 12:{index:02d}:00")
             for index in range(1, 41)
         ])
-    windows = history_windows(path, get_zone("Asia/Shanghai"), parse_query('{"groups":[["munich"]]}'))
-    assert [[int(content.split()[-1]) for _, content, _ in window] for window in windows] == [
-        list(range(2, 13)), list(range(16, 21)),
-    ]
+    windows = list(chat_windows({None: path}, get_zone("Asia/Shanghai"), parse_query('{"groups":[["munich"]]}'),
+                                loaded_ids=set(range(21, 41))))
+    assert [int(content.split()[-1]) for _, window in windows for _, _, content, _ in window] == list(range(1, 21))
+
+
+def test_group_window_and_neighbor_match(tmp_path):
+    path = tmp_path / "group.db"
+    with sqlite3.connect(path) as db:
+        db.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY, role, content, timestamp)")
+        db.executemany("INSERT INTO messages VALUES (?, ?, ?, ?)", [
+            (i, "hero", {15: "遅刻", 16: "争执"}.get(i, str(i)), f"2026-12-02 12:{i:02d}:00")
+            for i in range(1, 31)
+        ])
+    query = parse_query(json.dumps({"groups": [[f"late{i}" for i in range(10)] + ["遅刻"], ["争执"]]}))
+    [(source, window)] = chat_windows({"other": path, "missing": tmp_path / "missing.db"},
+                                      get_zone("Asia/Shanghai"), query, loaded_ids=set(range(1, 31)))
+    assert source == "other" and len(window) == 21
+    assert [window[i][2] for i in (0, 10, 11, -1)] == ["5", "遅刻", "争执", "25"]
+    assert not (tmp_path / "missing.db").exists()
 
 
 def test_budget_keeps_whole_entries_and_orders_them(monkeypatch):
@@ -108,17 +125,20 @@ def test_three_localized_guides_describe_history_recall(app_client):
         response = app_client.get("/guide")
         assert response.status_code == 200
         section = response.get_data(as_text=True).split('id="memory">', 1)[1].split("</section>", 1)[0]
-        assert text in section
+        group_label = {"zh-CN": "群名和发言者", "ja": "グループ名と発言者", "en": "group names and speakers"}
+        assert text in section and "10" in section and group_label[language] in section
 
 
 def test_direct_prompt_recalls_history_and_keeps_recent_on_query_failure(accounts_client, monkeypatch):
     import app as application
-    from core import user_resources
+    from core import user_resources, languages, utils
     from core.time_utils import beijing_now
     from core.utils import get_paths
     from services import ai_client, prompt_builder
     from services.milestones import save_diary_milestones
 
+    monkeypatch.setattr(languages, "DATA_ROOT", str(Path(application.USERS_ROOT).parent))
+    monkeypatch.setattr(utils, "USERS_ROOT", application.USERS_ROOT)
     monkeypatch.setattr(user_resources, "USERS_ROOT", application.USERS_ROOT)
     assert accounts_client.post("/api/characters/add", json={
         "id": "recall_test", "name": "Recall",
@@ -134,9 +154,24 @@ def test_direct_prompt_recalls_history_and_keeps_recent_on_query_failure(account
             for i in range(20)
         ])
         save_diary_milestones(connection, "2001-01-02", ["Chronological milestone marker"])
+    catalog = Path(application.USERS_ROOT) / "1/configs/groups.json"
+    catalog.write_text(json.dumps({
+        "group_a": {"name": "旅行", "members": ["recall_test"], "language": "de"},
+        "group_b": {"name": "电影", "members": ["recall_test"], "language": "ko"},
+        "group_c": {"name": "无关", "members": ["other"]},
+    }))
+    for group in ("group_a", "group_b", "group_c"):
+        folder = catalog.parent.parent / "groups" / group
+        folder.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(folder / "chat.db") as db:
+            db.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY, role, content, timestamp)")
+            db.execute("INSERT INTO messages VALUES (2, 'recall_test', ?, '2001-01-01 09:00:00')",
+                       (f"Munich 争执 {group}",))
     calls = []
+    queries = []
 
     def model(*args, **kwargs):
+        queries.append(args[0][0]["content"])
         calls.append(kwargs)
         return '{"groups":[["Munich","München"],["argument","争执"]]}'
 
@@ -146,12 +181,35 @@ def test_direct_prompt_recalls_history_and_keeps_recent_on_query_failure(account
     prompt = prompt_builder.build_messages_for_chat_v2("recall_test", query_text, user_id=1)[0]["content"]
     assert len(calls) == 1 and calls[0]["user_id"] == 1
     assert "Historical Munich argument marker" in prompt
+    assert '"de"' in queries[0] and '"ko"' in queries[0]
+    assert "【群聊 · 旅行】【Recall】" in prompt and "【群聊 · 电影】【Recall】" in prompt
+    assert "Munich 争执 group_c" not in prompt
+    group_prompt = prompt_builder.build_system_prompt_v2(
+        "recall_test", group_id="group_a", user_id=1, recent_messages=["recent actor line"],
+        include_direct_history=True)
+    assert "recent actor line" in queries[-1]
+    assert "Historical Munich argument marker" in group_prompt
+    assert group_prompt.count("Munich 争执 group_a") == 1
+    assert "【群聊 · 旅行】【Recall】Munich 争执 group_a" in group_prompt
+    assert "【群聊 · 电影】【Recall】" in group_prompt and "Munich 争执 group_c" not in group_prompt
     assert "Recent marker 00" in prompt and "Recent marker 19" in prompt
     timeline = prompt.split("【时间线 / Timeline】", 1)[1]
     assert timeline.index("Historical Munich argument marker") < timeline.index("Chronological milestone marker")
+    assert timeline.index("Historical Munich argument marker") < timeline.index("Munich 争执 group_b") < timeline.index("Chronological milestone marker")
     assert timeline.index("Chronological milestone marker") < timeline.index("Recent marker 00")
     assert "[2001-01-02] 【里程碑】 Chronological milestone marker" in timeline
     monkeypatch.setattr(ai_client, "call_gemini", lambda *a, **k: "[ERROR] offline fixture")
     fallback = prompt_builder.build_messages_for_chat_v2("recall_test", query_text, user_id=1)[0]["content"]
     assert "Historical Munich argument marker" not in fallback
     assert "Recent marker 00" in fallback and "Recent marker 19" in fallback
+
+def test_tight_budget_prioritizes_hits_across_chats(monkeypatch):
+    stamp = datetime(2026, 12, 25, tzinfo=timezone.utc)
+    def window(hit):
+        return [(stamp, retrieval.ChatWindow([("chat", text, stamp) for text in ("abc", hit, "xyz")],
+                                             [1, 0, 1]))]
+
+    monkeypatch.setattr(retrieval, "HISTORY_BUDGET_BYTES", 38)
+    selected = retrieval.apply_history_budget([window("one"), window("two")],
+                                               render=lambda events: "".join(e[1] for e in events))
+    assert [event[1] for _, events in selected for event in events] == ["one", "two"]

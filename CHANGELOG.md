@@ -1,5 +1,9 @@
 # 更新日志 (Changelog)
 
+## 2026-12-27 - saki-cross-chat-recall-20261227
+
+- 2026-12-27 · [单聊与群聊跨会话召回、多语言检索及逐条时间线](docs/changes/CHG-20261227-001-cross-chat-recall.md)
+
 ## 2026-12-25 - saki-route-url-models-20261225
 
 - [统一线路 API 地址规范化与路径解析、实时预览最终请求地址并支持拉取模型列表](docs/changes/CHG-20261225-010-route-base-url-and-model-list.md)
