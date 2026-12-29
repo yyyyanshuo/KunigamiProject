@@ -1,5 +1,9 @@
 # 更新日志 (Changelog)
 
+## 2026-12-29 - saki-voice-tone-20261229
+
+- 2026-12-29 · [统一语音通话与语音消息的英文语气标签](docs/changes/CHG-20261229-001-voice-tone.md)
+
 ## 2026-12-27 - saki-cross-chat-recall-20261227
 
 - 2026-12-27 · [单聊与群聊跨会话召回、多语言检索及逐条时间线](docs/changes/CHG-20261227-001-cross-chat-recall.md)

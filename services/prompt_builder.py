@@ -36,6 +36,7 @@ from services.qq_music import music_share_for_ai
 from services.voice_calls import voice_call_for_ai, parse_voice_call_tag
 from services.schedule import UNDATED_SCHEDULE_KEY, normalize_schedule_data
 from services.persona_locks import LOCK_OPEN, PERSONA_LOCK_MODEL_INSTRUCTION
+from services.voice_tone_prompt import tone_prompt
 from services.milestones import list_milestones
 from services.legacy_memory import long_memory_frozen_since
 from services.history_retrieval import analyze_history_query, apply_history_budget, ChatWindow, chat_windows, rank_records
@@ -1407,22 +1408,22 @@ def build_system_prompt_v2(
             if lang == "ja":
                 prompt_parts.append(
                     "\n\n【Voice / 音声】\n"
-                    "- 音声：[voice](テキスト)(トーン/感情の説明)。実際の音声を送信するために使用。トーンの説明はできるだけ詳細に自然に（例：「優しさの中に笑みを含めて」「声を潜めて、少し緊張気味に」）、モデルがそのトーンを再現する。\n"
-                    "- 例：/こんにちは/[voice](お元気ですか)(明るく元気に)/元気だよ/\n"
+                    f"- 音声：[voice](テキスト)(声の調子)。 {tone_prompt(lang)}\n"
+                    "- 例：/こんにちは/[voice](お元気ですか)(cheerfully)/元気だよ/\n"
                     "- ⚠️ 必ず半角の()を使用し、全角の（）は不可。テキストが先、トーンが後。"
                 )
             elif lang == "en":
                 prompt_parts.append(
                     "\n\n【Voice / 语音】\n"
-                    "- Voice: [voice](text)(tone/emotion description). Used to send real voice messages. The tone description can be as detailed and natural as possible (e.g. \"gently with a smile in your voice\", \"lowering your voice, a bit nervous\"), the model will reproduce that tone.\n"
+                    f"- Voice message: [voice](text)(tone). {tone_prompt(lang)}\n"
                     "- Example: /Hello/[voice](How are you)(cheerfully)/I'm fine/\n"
                     "- ⚠️ Use half-width () only, NOT full-width （）. Text first, tone second."
                 )
             else:
                 prompt_parts.append(
                     "\n\n【Voice / 语音】\n"
-                    "- 语音：[voice](文本)(语气/情绪描述)。用于发送真实语音。语气描述可以尽可能详细自然（如\"温柔中带着笑意\"\"压低声音、有点紧张\"），模型会还原该语气。\n"
-                    "- 示例：/你好/[voice](最近怎么样)(开心地)/我很好/\n"
+                    f"- 发送语音消息：[voice](文本)(语气)。 {tone_prompt(lang)}\n"
+                    "- 示例：/你好/[voice](最近怎么样)(cheerfully)/我很好/\n"
                     "- ⚠️ 必须使用半角()，禁止全角（）。文本在前，语气在后。"
                 )
 

@@ -10,6 +10,7 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 
 from core.config import USERS_ROOT
+from services.voice_tone_prompt import speech_with_tone
 
 
 CALL_ID_RE = re.compile(r"^call_[a-f0-9]{32}$")
@@ -228,7 +229,6 @@ def parse_call_model_output(content: str) -> dict:
             cursor += 1
         if depth == 0:
             tone = re.sub(r"\s+", " ", cleaned[start:cursor - 1]).strip()
-            tone = tone.replace("[", "").replace("]", "")[:100]
             cleaned = cleaned[:marker_match.start()] + cleaned[cursor:]
     cleaned = re.sub(r"\s+", " ", cleaned).strip(" /\r\n\t")
     return {"controls": controls, "tone": tone, "text": cleaned}
@@ -244,9 +244,7 @@ def consume_call_user_tag(content: str) -> tuple[str, bool]:
 
 def tts_text_with_tone(text: str, tone: str) -> str:
     spoken = str(text or "").strip()
-    direction = re.sub(r"\s+", " ", str(tone or "")).strip()
-    direction = direction.replace("[", "").replace("]", "")[:100]
-    return f"[{direction}]\n{spoken}" if direction else spoken
+    return speech_with_tone(spoken, tone, separator="\n")
 
 
 def normalize_call_spoken_text(text: str) -> str:
@@ -439,7 +437,7 @@ def set_opening(user_id, call_id: str, *, text: str = "", tone: str = "") -> dic
     try:
         conn.execute(
             "UPDATE voice_calls SET opening_text = ?, opening_tone = ? WHERE call_id = ?",
-            (str(text or "")[:4000], str(tone or "")[:100], call_id),
+            (str(text or "")[:4000], str(tone or ""), call_id),
         )
         conn.commit()
     finally:
@@ -564,7 +562,7 @@ def append_turn(
                 call_id, sequence, role, content, tone, client_turn_id, created_at, speaker_id
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (call_id, sequence, role, clean_content, str(tone or "")[:100], turn_key, _now_iso(), speaker_id),
+            (call_id, sequence, role, clean_content, str(tone or ""), turn_key, _now_iso(), speaker_id),
         )
         conn.commit()
         return _row_dict(

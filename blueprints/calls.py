@@ -17,6 +17,7 @@ from core.credentials import (
 )
 from core.time_utils import beijing_now
 from core.utils import _get_characters_config_file, get_paths, get_groups_config_for_current_user, ensure_group_chat_storage, get_group_avatar
+from services.voice_tone_prompt import tone_prompt, validated_tone
 from services.voice_calls import (
     VoiceCallConflict,
     VoiceCallError,
@@ -271,6 +272,7 @@ def _call_language_rule(uid: int, char_id: str) -> str:
 def _parse_call_reply(uid: int, char_id: str, raw: str) -> dict:
     normalized = normalize_legacy_voice_for_call(raw)
     parsed = parse_call_model_output(normalize_untagged_tone_for_call(normalized))
+    parsed["tone"] = validated_tone(parsed["tone"])
     try:
         parsed["text"], _, _ = process_agent_actions(char_id, parsed["text"], uid)
     except Exception:
@@ -285,7 +287,7 @@ def _generate_incoming_action_reply(uid: int, call: dict, action: str):
         event_prompt = (
             "系统事件：用户刚刚接听了你主动拨出的语音电话。现在电话已经接通。"
             "请立刻说一句自然的开场白，通常 1～3 句，不要等待用户先说话。"
-            "可以在正文前使用一次 [CALL_TONE](自然语言语气描述)，但不要输出任何其他标签，"
+            f"{tone_prompt()}\n可以在正文前使用一次 [CALL_TONE](coldly)，但不要输出任何其他标签，"
             "也不要解释这是系统事件。"
         )
     elif action == "rejected":
@@ -556,7 +558,7 @@ def decide_outgoing_call(call_id):
         "当前情绪、当前时间与状态，自主决定是否接听；不要为了配合系统而一律接听。\n"
         "只允许二选一：\n"
         "1. 接听：输出 [CALL_ACCEPT]。可以再输出一条接通后立刻说的话；若有台词，"
-        "可在前面输出 [CALL_TONE](自然语言语气描述)。语气说明不是台词，只能写在该标签内，"
+        f"可在前面输出 [CALL_TONE](slightly annoyed)。{tone_prompt()}\n语气说明不是台词，只能写在该标签内，"
         "绝不能以普通正文形式写出“用某种声音／某种声で”等描述。\n"
         "2. 拒绝：输出 [CALL_REJECT]。后面可以写一句简短自然的拒绝原因，这句话会作为普通聊天消息发给用户。\n"
         "不要输出 [CALL_USER] 或 [END_CALL]，不要解释标签规则。"
@@ -832,8 +834,8 @@ def create_call_turn(call_id):
         "你现在正与用户进行实时一对一语音电话。只回复适合直接说出口的内容，通常 1～3 句，"
         "自然、及时，不要使用斜线分段。普通聊天里的所有特殊消息格式在通话中均不可用；"
         "不要输出图片、表情、文件、转账、[voice] 或任何其他聊天气泡标签。\n"
-        "若需要控制 Eleven v3 的说话方式，可在正文前输出一次 "
-        "[CALL_TONE](任意自然语言语气描述)，描述可以细致、有动作感或包含括号。正文仍写正常台词。\n"
+        "若需要指定语气，可在正文前输出一次 "
+        f"[CALL_TONE](softly)。{tone_prompt()}\n正文仍写正常台词。\n"
         "语气描述绝不是台词：只能存在于 [CALL_TONE](...) 内，禁止把它作为正文前缀输出；"
         "尤其不要写成“用……的声音说”“……声で”“in a ... voice”后再接台词。\n"
         "当你根据人设和当前状态想主动挂断时，在本轮加 [END_CALL]；可以先写最后一句台词。"

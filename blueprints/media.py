@@ -31,6 +31,7 @@ from core.utils import (
 )
 from cos_utils import upload_to_cos, get_cos_list
 from agent_utils import parse_music_tags
+from services.voice_tone_prompt import speech_with_tone
 from services.elevenlabs import (
     ElevenLabsAPIError,
     create_realtime_scribe_token,
@@ -1509,7 +1510,7 @@ def _voice_settings_for_emotion(voice_emotion):
     }
 
 
-def _character_tts_response(char_id, *, model_id, use_emotion, text_override=None):
+def _character_tts_response(char_id, *, model_id, use_emotion, text_override=None, use_tone=False):
     api_key, key_error = _get_private_elevenlabs_key()
     if key_error:
         return key_error
@@ -1526,6 +1527,8 @@ def _character_tts_response(char_id, *, model_id, use_emotion, text_override=Non
     text = _prepare_tts_text(data.get("text") if text_override is None else text_override)
     if not text:
         return jsonify({"error": "没有可生成语音的文本", "code": "tts_text_empty"}), 400
+    if use_tone and "tone" in data:
+        text = speech_with_tone(text, data["tone"])
     if len(text) > TTS_MAX_TEXT_CHARS:
         return jsonify({
             "error": f"单次语音文本不能超过 {TTS_MAX_TEXT_CHARS} 个字符",
@@ -1571,7 +1574,7 @@ def char_tts(char_id):
 
 @media_bp.route("/api/<char_id>/tts_voice", methods=["POST"])
 def char_tts_voice(char_id):
-    return _character_tts_response(char_id, model_id="eleven_v3", use_emotion=False)
+    return _character_tts_response(char_id, model_id="eleven_v3", use_emotion=False, use_tone=True)
 
 
 @media_bp.route("/api/voice_clone", methods=["POST"])

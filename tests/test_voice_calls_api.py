@@ -257,7 +257,7 @@ def test_character_can_start_call_without_personal_key(tmp_path, monkeypatch):
     assert call["initiator"] == "assistant"
 
 
-def test_character_decision_accepts_with_natural_tone(tmp_path, monkeypatch):
+def test_character_decision_discards_non_english_tone(tmp_path, monkeypatch):
     import blueprints.calls as calls
 
     monkeypatch.setattr(voice_calls, "USERS_ROOT", str(tmp_path))
@@ -289,7 +289,7 @@ def test_character_decision_accepts_with_natural_tone(tmp_path, monkeypatch):
     payload = response.get_json()
     assert response.status_code == 200
     assert payload["decision"] == "accepted"
-    assert payload["opening_turn"]["tone"] == "压低声音（像刚醒）"
+    assert payload["opening_turn"]["tone"] == ""
     assert prompt_options["call_mode"] is True
     assert voice_calls.get_call(91, CALL_ID)["status"] == "active"
 
@@ -312,7 +312,7 @@ def test_user_accepting_incoming_call_triggers_one_spoken_opening(
 
     def fake_model(uid, char_id, messages):
         model_calls.append(messages)
-        return "[CALL_TONE](嬉しそうに)もしもし、出てくれたんだ。", "relay", "call-model"
+        return "[CALL_TONE](cheerfully)もしもし、出てくれたんだ。", "relay", "call-model"
 
     monkeypatch.setattr(calls, "_run_call_model", fake_model)
     client = _logged_in_client(monkeypatch)
@@ -325,7 +325,7 @@ def test_user_accepting_incoming_call_triggers_one_spoken_opening(
     assert response.status_code == 200
     assert payload["call"]["status"] == "active"
     assert payload["opening_turn"]["content"] == "もしもし、出てくれたんだ"
-    assert payload["opening_turn"]["tone"] == "嬉しそうに"
+    assert payload["opening_turn"]["tone"] == "cheerfully"
     assert "必须使用日语" in model_calls[0][0]["content"]
     assert [message["role"] for message in model_calls[0]] == ["system", "user"]
     assert "用户刚刚接听" in model_calls[0][1]["content"]

@@ -45,6 +45,8 @@ for language, brand, title in [('ja', '咲き', '使い方ガイド'),
     assert response.headers['Content-Language'] == language
     source = response.get_data(as_text=True)
     page = Page(source)
+    assert 'voice' in page.ids
+    assert 'slightly annoyed' in source.split('id="voice"', 1)[1].split('</section>', 1)[0]
     assert 'character-state' in page.ids
     assert {'en': 'once per sleep cycle', 'ja': '睡眠周期ごとに', 'zh-CN': '同一睡眠周期'}[language] in source
     for anchor in ('onboarding', 'models', 'chat-transfers', 'vision-prompt-presets', 'moments'):

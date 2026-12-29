@@ -21,7 +21,6 @@ def test_call_model_output_extracts_natural_tone_and_controls():
     assert parsed["tone"] == "压低声音（像刚醒），带一点沙哑和不耐烦"
     assert parsed["text"] == "喂……你最好是真的有重要的事。"
     assert voice_calls.tts_text_with_tone(parsed["text"], parsed["tone"]) == (
-        "[压低声音（像刚醒），带一点沙哑和不耐烦]\n"
         "喂……你最好是真的有重要的事。"
     )
 

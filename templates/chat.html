@@ -4951,12 +4951,11 @@
             }
             playBtn.style.cursor = 'wait';
             try {
-              const ttsText = '[' + voiceTone + ']' + voiceText;
               const ttsTarget = isGroupMode ? role : currentId;
               const res = await fetch(`/api/${ttsTarget}/tts_voice`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text: ttsText })
+                body: JSON.stringify({ text: voiceText, tone: voiceTone })
               });
               if (!res.ok) {
                 const err = await res.json().catch(() => ({}));

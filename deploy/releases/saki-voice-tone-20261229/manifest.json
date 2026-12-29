@@ -1,0 +1,46 @@
+{
+  "CHANGELOG.md": {
+    "before": "10baca2a9e42562df8479594e94f3ce9c3e3a65afcb3c1392fd19e0bcebdffa5",
+    "after": "f57d708a1ad8fbf562b3b900052e32e7f94a773082a378ae053e56912d188ff0"
+  },
+  "blueprints/calls.py": {
+    "before": "d7981add4c71333777b4323ceb6a3270dca07a3882d32c630798338a058e662f",
+    "after": "9d567f7e294328248425c25081b477175fee647dfb0230ff3fe705fbad0970cc"
+  },
+  "blueprints/media.py": {
+    "before": "84a569c3b7ba71a290c7e6a05c31b5fd909c81e89d86444a2b4438b3a50267e3",
+    "after": "657bce0d16fceadc727375a6b64abeabb5e5f7fbb6b15b5c78b0a82e9a6933ef"
+  },
+  "services/prompt_builder.py": {
+    "before": "00a330434ef79307ea166e06008396dbb138670550f2c69f0ae597be4296bc33",
+    "after": "f907929d0f23afd238caf86d0e8157fb05b3434f587cadbee9882d00c2f4f9e4"
+  },
+  "services/voice_calls.py": {
+    "before": "b4b863482644f5ebc7b32cd4a9f79be3dc030e714865967cd88dcbd44fae1a43",
+    "after": "240d4d88c5e75944c87611ec9cf710fe8034252375e7c38aac1ae559c425a781"
+  },
+  "templates/chat.html": {
+    "before": "cf6fc03d92614749fcc690e96df845c0c6df28e350e775bb6ffdc5271ebfe3c7",
+    "after": "c47bfb9fc2ad5441c1e27a4683a1d3b95246edf56d196ae16a561eeb54045583"
+  },
+  "templates/guide/en.html": {
+    "before": "8fc5206bff2d971670b676583b3c8c6aa6626ed8c16a20fe4386d79867d598c5",
+    "after": "1de61548edc686b4b53312e4bc4fd45fb137780613bff25eca4d4996b48f3882"
+  },
+  "templates/guide/ja.html": {
+    "before": "431f098312937cbaec6e6298cfc5668b5a6ca26490a5a24fad81610a1362fdf0",
+    "after": "21cf8e65de39837c4a2347cbe4ba3b50939f379d9e9e9e74d54a85a3fa5f7dae"
+  },
+  "templates/guide/zh-CN.html": {
+    "before": "3ad607612a2fe0dc4bfd8130a94f4f46dbe7214fad766ac8c95e7bc32dfd116b",
+    "after": "a45a45ff4913c8245852f78e23a0bcfe4f51dcfe1083c97aeff3d9fc59cb71c4"
+  },
+  "services/voice_tone_prompt.py": {
+    "before": null,
+    "after": "ef52f591382d130a45523f23af8f559d049be0ca90eef3510351aaf07b93d5b8"
+  },
+  "docs/changes/CHG-20261229-001-voice-tone.md": {
+    "before": null,
+    "after": "7223ee7948963045f5fa414de4231ba486fbf6814113a080fdc5573e4166cd91"
+  }
+}
