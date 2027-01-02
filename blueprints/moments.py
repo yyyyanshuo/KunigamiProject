@@ -1780,15 +1780,13 @@ def get_moments():
     except Exception as e:
         print(f"moments_data.json load error: {e}")
         return jsonify(moments)
-    for post in raw:
+    # Stable ordering keeps equal timestamps in file order, including across pages.
+    if filter_char_id != "all":
+        raw = [post for post in raw if post.get("char_id", "") == filter_char_id]
+    raw.sort(key=lambda post: post.get("timestamp", ""), reverse=True)
+    start = (page - 1) * page_size
+    for post in raw[start:start + page_size]:
         char_id = post.get("char_id", "")
-        # 角色筛选逻辑
-        if filter_char_id != "all":
-            if filter_char_id == "user":
-                if char_id != "user": continue
-            elif char_id != filter_char_id:
-                continue
-
         blocked = blocked_ids(post)
         comments_ok = []
         for src_idx, c in enumerate(post.get("comments", [])):
@@ -1839,13 +1837,25 @@ def get_moments():
                                     'avatar': avatars.get(cid, '/static/default_avatar.png')}
                                    for cid in sorted(blocked)]
         })
-    moments.sort(key=lambda x: x["timestamp"], reverse=True)
+    if request.args.get("furigana") == "1":
+        from core.furigana import annotate, KANA, KANJI
 
-    # 分页截取
-    start = (page - 1) * page_size
-    end = start + page_size
-    paged = moments[start:end]
-    return jsonify(paged)
+        def add_reading(item, author):
+            text = item["content"]
+            if author == "user" or not text or not KANA.search(text) or not KANJI.search(text):
+                return
+            try:
+                display = annotate(text)
+            except Exception:
+                return  # Readings are optional. Keep the original text available.
+            if display != text:
+                item["display_content"] = display
+
+        for moment in moments:
+            add_reading(moment, moment["char_id"])
+            for comment in moment["comments"]:
+                add_reading(comment, comment["commenter_id"])
+    return jsonify(moments)
 
 
 @moments_bp.route("/api/moments/like", methods=["POST"])

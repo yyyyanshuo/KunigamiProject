@@ -1250,46 +1250,16 @@
                 if (transRow) transRow.style.display = needsSendTranslation() ? 'flex' : 'none';
             }
 
-            async function addFurigana(text) {
-                if (!window.SakiFuriganaEnabled || !text) return text || '';
-                try {
-                    const r = await fetch('/api/furigana', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ text: text })
-                    });
-                    const data = await r.json();
-                    return data && data.result ? data.result : text;
-                } catch (e) {
-                    return text;
-                }
+            function fetchMoments(page, filter) {
+                const params = new URLSearchParams({page});
+                if (filter) params.set('filter_char_id', filter);
+                if (window.SakiFuriganaEnabled) params.set('furigana', '1');
+                return fetch('/api/moments?' + params).then(r => r.json());
             }
 
-            async function decorateMomentsBatch(moments) {
-                if (!window.SakiFuriganaEnabled || !Array.isArray(moments)) return moments || [];
-                return Promise.all(moments.map(async (m) => {
-                    const copy = Object.assign({}, m);
-                    
-                    // 保护图片标签，防止被假名解析器破坏
-                    let text = copy.content || '';
-                    const protectedImages = window.KunigamiImageTags.protect(text);
-                    let imgTags = protectedImages.tags.map(tag => tag.raw);
-                    text = protectedImages.text;
-                    
-                    let furiText = copy.char_id !== USER_ID ? await addFurigana(text) : text;
-                    
-                    imgTags.forEach((tag, idx) => {
-                        furiText = furiText.replace(`__IMG_${idx}__`, tag);
-                    });
-                    copy.display_content = furiText;
-
-                    copy.comments = await Promise.all((copy.comments || []).map(async (c) => {
-                        const cc = Object.assign({}, c);
-                        cc.display_content = cc.commenter_id !== USER_ID ? await addFurigana(cc.content || '') : cc.content;
-                        return cc;
-                    }));
-                    return copy;
-                }));
+            function displayText(item) {
+                if (!item.display_content) return escapeHtml(item.content);
+                return escapeHtml(item.display_content).replace(/&lt;(\/?(?:ruby|rt))&gt;/g, '<$1>');
             }
 
             function renderMoments(moments, options) {
@@ -1341,7 +1311,7 @@
                                 '<div class="comment-body">' +
                                 '<span class="comment-remark">' + escapeHtml(c.remark) + '</span>' +
                                 replyLabel +
-                                '<span class="comment-text">' + (c.display_content || escapeHtml(c.content)) + '</span>' +
+                                '<span class="comment-text">' + displayText(c) + '</span>' +
                                 commentMenu +
                                 transResult +
                                 '</div></div>';
@@ -1411,7 +1381,7 @@
                         postActionsMenu +
                         '</div>' +
                         '</div>' +
-                        '<div class="moment-content">' + window.KunigamiImageTags.strip(m.display_content || escapeHtml(m.content || '')).trim() + '</div>' +
+                        '<div class="moment-content">' + window.KunigamiImageTags.strip(displayText(m)).trim() + '</div>' +
                         renderGridImages(m) +
                         postTransResult +
                         likersHtml +
@@ -1569,11 +1539,11 @@
                 loading = true;
                 updateLoadMoreBtn();
 
-                const url = '/api/moments?page=' + nextPage + '&filter_char_id=' + currentFilterCharId;
-                console.log("Fetching moments from:", url);
-                fetch(url)
-                    .then(r => r.json())
+                const requestedFilter = currentFilterCharId;
+                fetchMoments(nextPage, requestedFilter)
                     .then(async moments => {
+                        await languageReady;
+                        if (requestedFilter !== currentFilterCharId) return;
                         if (!moments || moments.length === 0) {
                             if (nextPage === 1) {
                                 renderMoments([]);
@@ -1583,7 +1553,6 @@
                             }
                             return;
                         }
-                        moments = await decorateMomentsBatch(moments);
                         allMoments = allMoments.concat(moments);
                         currentPage = nextPage;
                         renderMoments(allMoments, opts);
@@ -1594,6 +1563,7 @@
                     .finally(() => {
                         loading = false;
                         updateLoadMoreBtn();
+                        if (requestedFilter !== currentFilterCharId) loadNextPage(true);
                     });
             }
 
@@ -1610,8 +1580,7 @@
                 listEl.innerHTML = SakiI18n.fragment('<p class="empty-state">加载中…</p>');
 
                 function loadPage(page) {
-                    fetch('/api/moments?page=' + page)
-                        .then(function(r) { return r.json(); })
+                    fetchMoments(page)
                         .then(async function(moments) {
                             if (!moments || moments.length === 0) {
                                 if (page === 1) {
@@ -1619,7 +1588,7 @@
                                 }
                                 return;
                             }
-                            moments = await decorateMomentsBatch(moments);
+                            await languageReady;
                             allMoments = allMoments.concat(moments);
                             currentPage = page;
                             renderMoments(allMoments, { scrollTo: target });
@@ -3149,14 +3118,14 @@
                 });
             }
 
+            const languageReady = loadUserLanguage();
+            loadNextPage(true);
             attachMomentEvents();
             attachComposeEvent();
             initCharFilter();
             initActiveMomentsToggle();
             initForceMoment();
-            loadUserLanguage().finally(function() {
-                loadNextPage(true);
-            });
+
         })();
     </script>
   <!-- AI巡航悬浮球 -->

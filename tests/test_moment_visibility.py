@@ -58,6 +58,26 @@ def case(accounts_client, tmp_path, monkeypatch):
     return accounts_client, moments, path, post, queue
 
 
+def test_filtered_page_only_processes_visible_items(case, monkeypatch):
+    client, moments, path, post, _ = case
+    rows = [dict(post, content=f"今日です{i}") for i in range(12)]
+    rows.insert(0, dict(post, char_id="user"))
+    rows[-1]["timestamp"] = "2026-12-31 12:00:00"
+    path.write_text(json.dumps(rows), encoding="utf8")
+    clean = Mock(wraps=moments.clean_moments_agent_instructions)
+    monkeypatch.setattr(moments, "clean_moments_agent_instructions", clean)
+    annotate = Mock(side_effect=["reading", RuntimeError()])
+    monkeypatch.setattr("core.furigana.annotate", annotate)
+    url = "/api/moments?filter_char_id=author&page=2"
+    result = client.get(url + "&furigana=1").json
+    assert [row["content"] for row in result] == ["今日です9", "今日です10"]
+    assert clean.call_count == 4  # two posts and their two comments
+    assert result[0]["display_content"] == "reading"
+    assert "display_content" not in result[1]
+    assert "display_content" not in client.get(url).json[0]
+    assert annotate.call_count == 2
+
+
 @pytest.mark.parametrize('route,extra', [
     ('post/ai_comment', {'commenter_id':'blocked'}),
     ('comment/ai_reply', {'replying_char_id':'blocked','comment_index':0}),

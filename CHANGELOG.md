@@ -1,5 +1,9 @@
 # 更新日志 (Changelog)
 
+## 2027-01-02 - saki-moments-loading-20270102
+
+- 2027-01-02 · [朋友圈先分页再处理互动，随列表返回日语注音](docs/changes/CHG-20270102-001-moments-loading.md)
+
 ## 2026-12-29 - saki-voice-tone-20261229
 
 - 2026-12-29 · [统一语音通话与语音消息的英文语气标签](docs/changes/CHG-20261229-001-voice-tone.md)
